@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only queue of verified results without published pre-race forecasts."""
+"""Read-only queue of verified results without a K-Dreams forecast."""
 import argparse
 import json
 import re
@@ -9,6 +9,17 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+def is_kdreams(record):
+    source = (record or {}).get("officialVerification", {}).get("source", "")
+    if not isinstance(source, str):
+        return False
+    try:
+        p = urlsplit(source)
+        return p.scheme == "https" and p.netloc == "keirin.kdreams.jp"
+    except ValueError:
+        return False
+
 
 def queue(results, lines, limit=20, offset=0, rider_feed=None):
     if not 5 <= limit <= 20 or offset < 0:
@@ -27,14 +38,17 @@ def queue(results, lines, limit=20, offset=0, rider_feed=None):
     result = index(results)
     line = index(lines)
     missing = [r for k,r in result.items() if k not in line]
+    pending = [r for k,r in result.items() if not is_kdreams(line.get(k))]
     def priority(r):
         grade = str(r.get("grade", "")) + str(r.get("className", ""))
         a7 = int(r.get("size", 0)) == 7 and ("A級" in grade or "A3" in grade or "A1" in grade or "A2" in grade)
         midnight = "ミッドナイト" in str(r.get("meetingType", "")) + str(r.get("className", ""))
-        return (not a7, not midnight, r["key"])
-    missing.sort(key=priority)
+        return (not is_kdreams(r), not a7, not midnight, r["key"])
+    pending.sort(key=priority)
     candidates = [{k:r.get(k) for k in ("key","date","track","track_code","race","size","grade","className","preRaceFormation")}
-                  for r in missing[offset:offset+limit]]
+                  for r in pending[offset:offset+limit]]
+    for candidate in candidates:
+        candidate["candidateReason"] = "legacy_other_source" if candidate["key"] in line else "missing_line"
     if rider_feed is not None:
         columns = rider_feed["columns"]
         fields = ("name", "prefecture", "period", "date", "track", "trackCode", "race", "number")
@@ -61,7 +75,7 @@ def queue(results, lines, limit=20, offset=0, rider_feed=None):
                 {field: r[field] for field in ("number", "name", "prefecture", "period")}
                 for r in sorted(riders, key=lambda r: int(r["number"]))]
     return {"results":len(result),"lines":len(line),"common":len(result.keys() & line.keys()),
-            "missing":len(missing),"offset":offset,"nextOffset":offset+limit if offset+limit<len(missing) else None,
+            "missing":len(missing),"missingKdreams":len(pending),"legacyOtherSource":len(pending)-len(missing),"offset":offset,"nextOffset":offset+limit if offset+limit<len(pending) else None,
             "formalPass":False,"candidates":candidates}
 
 def archive_candidates(archives, lines, limit):
@@ -134,7 +148,7 @@ def archive_summary(limit):
 def self_test():
     rows = [{"key":f"2026-01-01|22|{n}","size":7,"grade":"A級"} for n in range(1,8)]
     r = {"races":rows}
-    l = {"races":[{"id":rows[0]["key"]}]}
+    l = {"races":[{"id":rows[0]["key"],"officialVerification":{"source":"https://keirin.kdreams.jp/test"}}]}
     q = queue(r,l,5)
     assert q["missing"] == 6 and q["common"] == 1 and len(q["candidates"]) == 5
     assert q["nextOffset"] == 5 and not q["formalPass"]
@@ -153,6 +167,15 @@ def self_test():
     assert candidate["referenceIdentityComplete"] and len(candidate["referenceRiders"]) == 7
     reference["rows"].append(reference["rows"][0])
     assert not queue(r,l,5,rider_feed=reference)["candidates"][0]["referenceIdentityComplete"]
+    legacy = {"races": l["races"] + [{"id":rows[2]["key"],"officialVerification":{"source":"https://keirin.netkeiba.com/test"}}]}
+    rows[2]["officialVerification"] = {"source":"https://keirin.kdreams.jp/test"}
+    migrated = queue(r,legacy,5)
+    assert migrated["missing"] == 5 and migrated["missingKdreams"] == 6
+    assert migrated["legacyOtherSource"] == 1
+    assert migrated["candidates"][0]["key"] == rows[2]["key"]
+    assert migrated["candidates"][0]["candidateReason"] == "legacy_other_source"
+    assert not any(x["key"] == rows[0]["key"] for x in migrated["candidates"])
+    assert not is_kdreams({"officialVerification":{"source":"https://keirin.kdreams.jp.evil.example/test"}})
     day = "2026-01-01"
     race = {"date": day, "key": f"{day}|22|1", "className": "A3", "startTime": "18:00",
             "entries": [{"number": n} for n in range(1, 8)]}
