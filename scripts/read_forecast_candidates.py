@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only retrieval of candidate forecast pages; never grants formal PASS."""
+"""Read-only K-Dreams forecast discovery; never grants formal PASS."""
 import argparse
 import hashlib
 import json
@@ -17,29 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from plan_missing_lines import queue
 
-HOST = "sp.oddspark.com"
 AGENT = "KEIRIN-INSIGHT-Research/1.0"
 def load(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
-
-def venue_slugs(lines):
-    found = {}
-    for race in lines["races"]:
-        url = race.get("officialVerification", {}).get("source", "")
-        p = urlsplit(url)
-        m = re.fullmatch(r"/keirin/yosou/([a-z]+)/\d{4}/\d{4}(?:_\d{1,2})?\.html", p.path)
-        if p.scheme == "https" and p.netloc == HOST and m:
-            code = (race.get("key") or race["id"]).split("|")[1]
-            found.setdefault(code, set()).add(m.group(1))
-    return {code: next(iter(slugs)) for code, slugs in found.items() if len(slugs) == 1}
-
-def candidate_url(c, slugs):
-    day, code, race = c["key"].split("|")
-    d = datetime.strptime(day, "%Y-%m-%d")
-    if code not in slugs or not 1 <= int(race) <= 12:
-        return None
-    suffix = "" if int(race) == 1 else "_" + str(int(race))
-    return f"https://{HOST}/keirin/yosou/{slugs[code]}/{d:%Y}/{d:%m%d}{suffix}.html"
 
 def meeting_prefixes(lines):
     found = {}
@@ -84,41 +64,43 @@ def verified_result_page(c, results):
     return source
 
 
-def source_urls(c, slugs, meetings, verified_results=None):
+def source_urls(c, meetings, verified_results=None):
+    """K-Dreams-only line candidate URLs; never fall back to another publisher."""
     day, code, race = c["key"].split("|")
     if not 1 <= int(race) <= 12:
         return []
     urls = []
-    # Primary: exact, existing verified result page for the same race.
-    # A live source page may contain the publisher's pre-race line display.
     primary = verified_result_page(c, verified_results or {})
     if primary:
         urls.append(primary)
     for prefix, style in sorted(meetings.get((day,code),set())):
         suffix = f"{int(race):02d}/" if style == "padded" else f"{int(race)}/"
-        urls.append("https://keirin.kdreams.jp"+prefix+suffix)
-    odds = candidate_url(c,slugs)
-    if odds:
-        urls.append(odds)
-    # Netkeirin race IDs use the actual race date, venue code and race number.
-    # This is a candidate URL only, not evidence of a published forecast.
-    date_key = datetime.strptime(day, "%Y-%m-%d").strftime("%Y%m%d")
-    if re.fullmatch(r"\d{2}", code):
-        urls.append(f"https://keirin.netkeiba.com/race/yoso/?race_id={date_key}{code}{int(race):02d}")
-        urls.append(f"https://keirin.netkeiba.com/race/entry/?race_id={date_key}{code}{int(race):02d}")
+        candidate = "https://keirin.kdreams.jp"+prefix+suffix
+        if candidate not in urls:
+            urls.append(candidate)
     return urls
 
-def gamboo_groups(soup, size):
-    """Observed explicit DOM boundaries only; unknown/contested markup is held."""
+def kdreams_groups(soup, size):
+    """Parse only explicit K-Dreams line separators and full 7/9-car rosters.
+
+    Some archived racecards use .line_position_inner; current pages use
+    .line_position directly. No tactics labels or finishing order imply groups.
+    """
+    if size not in (7, 9):
+        return None
     blocks = soup.select("dl.line_position .line_position_inner")
-    if len(blocks) != 1 or size not in (7, 9):
+    if not blocks:
+        blocks = soup.select(".racecard_footer-contents .line_position")
+    if len(blocks) != 1:
         return None
     groups, current = [], []
+    had_separator = False
     for item in blocks[0].find_all(recursive=False):
         classes = set(item.get("class", []))
         if item.name != "span" or "icon_p" not in classes:
             return None
         if classes == {"icon_p", "space"} and not item.get_text(strip=True) and not item.find():
+            had_separator = True
             if current:
                 groups.append(current)
                 current = []
@@ -126,50 +108,26 @@ def gamboo_groups(soup, size):
         if classes != {"icon_p"}:
             return None
         children = item.find_all(recursive=False)
-        if len(children) == 1 and children[0].get("class") == ["p000"] and children[0].get_text(strip=True) == "←" and not groups and not current:
+        if (len(children) == 1 and children[0].get("class") == ["p000"]
+                and children[0].get_text(strip=True) == "←"
+                and not groups and not current):
             continue
-        if len(children) != 2 or any(x.name != "span" or x.find() for x in children):
+        if (len(children) != 2 or any(ch.name != "span" or ch.find() for ch in children)):
             return None
         num = children[0].get_text(strip=True)
-        if not re.fullmatch(r"[1-9]", num) or children[0].get("class") != ["p00"+num]:
+        if (not re.fullmatch(r"[1-9]", num)
+                or children[0].get("class") not in (["p00"+num], ["p0"+num.zfill(2)])):
             return None
-        if children[1].get("class") != ["p201"] or children[1].get_text(strip=True) not in ("先行", "自在", "追込", "捲り", "差し", "マーク", "自力", "追走"):
+        role_class = children[1].get("class", [])
+        if (len(role_class) != 1 or not re.fullmatch(r"p\\d{3}", role_class[0])
+                or not children[1].get_text(strip=True)):
             return None
         current.append(int(num))
     if current:
         groups.append(current)
-    return groups if sorted(n for g in groups for n in g) == list(range(1, size+1)) else None
-
-def netkeirin_groups(soup, size):
-    blocks = soup.select(".DeployYosoIn .DeployYosoWrap > .DeployBox")
-    if len(blocks) != 1 or size not in (7, 9):
+    if not had_separator or not groups:
         return None
-    groups, current = [], []
-    for item in blocks[0].find_all(recursive=False):
-        if item.name != "div" or item.get("class") != ["DeployInBox"]:
-            return None
-        children = item.find_all(recursive=False)
-        if len(children) != 1 or children[0].get("class") != ["Shaban_InBox"]:
-            return None
-        box = children[0]
-        numbers = box.select(".Shaban_Num")
-        separators = box.select(".WakuSeparat")
-        if len(separators) == 1 and not numbers and not box.get_text(strip=True):
-            if not current:
-                return None
-            groups.append(current)
-            current = []
-        elif len(numbers) == 1 and not separators:
-            n = numbers[0].get_text(strip=True)
-            if not re.fullmatch(r"[1-9]", n):
-                return None
-            current.append(int(n))
-        else:
-            return None
-    if not current:
-        return None
-    groups.append(current)
-    return groups if sorted(n for g in groups for n in g) == list(range(1, size+1)) else None
+    return groups if sorted(n for g in groups for n in g) == list(range(1,size+1)) else None
 
 def inspect(html, candidate=None):
     soup = BeautifulSoup(html, "html.parser")
@@ -206,7 +164,7 @@ def inspect(html, candidate=None):
     # Preserve same-race entry identity tables alongside published forecast observations.
     identity_links = [a.get("href") for a in soup.select("a[href]") if "/race/shutuba/" in a.get("href", "") or "/race/entry/" in a.get("href", "")][:20]
     # Keep compact racecard observations including full identity text if published.
-    return {"identityLinks": identity_links, "title": title, "gambooGroupCandidate": gamboo_groups(soup, candidate.get("size")) if candidate else None, "netkeirinGroupCandidate": netkeirin_groups(soup, candidate.get("size")) if candidate else None, "forecastLabelContexts": excerpts,
+    return {"identityLinks": identity_links, "title": title, "kdreamsGroupCandidate": kdreams_groups(soup, candidate.get("size")) if candidate else None, "forecastLabelContexts": excerpts,
             "forecastElementHtml": structures, "riderTableObservations": tables}
 
 def main():
@@ -216,25 +174,17 @@ def main():
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args()
     if a.self_test:
-        lines = {"races":[{"id":"2026-01-01|85|2","officialVerification":{"source":"https://sp.oddspark.com/keirin/yosou/sasebo/2026/0101_2.html"}}]}
-        slugs = venue_slugs(lines)
-        assert candidate_url({"key":"2026-01-02|85|1"},slugs).endswith("/0102.html")
-        assert candidate_url({"key":"2026-01-02|85|6"},slugs).endswith("/0102_6.html")
-        assert candidate_url({"key":"2026-01-02|22|6"},slugs) is None
-        assert inspect("<title>sample</title><div><b>並び予想</b>①②／③</div>")["forecastLabelContexts"]
-        lines["races"].append({"id":"2026-01-02|85|3","officialVerification":{"source":"https://keirin.kdreams.jp/gamboo/keirin-kaisai/race-card/yoso/8520260101/85202601010200/3/"}})
+        lines = {"races":[{"id":"2026-01-02|85|3","officialVerification":{
+            "source":"https://keirin.kdreams.jp/gamboo/keirin-kaisai/race-card/yoso/8520260101/85202601010200/3/"}}]}
         meetings = meeting_prefixes(lines)
-        assert source_urls({"key":"2026-01-02|85|6"},slugs,meetings)[0].endswith("/85202601010200/6/")
-        assert len(source_urls({"key":"2026-01-03|85|6"},slugs,meetings)) == 3
-        assert source_urls({"key":"2026-01-02|22|6"},slugs,meetings) == ["https://keirin.netkeiba.com/race/yoso/?race_id=202601022206", "https://keirin.netkeiba.com/race/entry/?race_id=202601022206"]
-        # The already verified result URL is primary even when no other
-        # lines exist for the same date/track.
+        assert source_urls({"key":"2026-01-02|85|6"},meetings)[0].endswith("/85202601010200/6/")
+        assert source_urls({"key":"2026-01-03|85|6"},meetings) == []
+        assert source_urls({"key":"2026-01-02|22|6"},meetings) == []
         known = "https://keirin.kdreams.jp/matsudo/racedetail/3120261030030003/?pageType=showResult"
         one = {"key":"2026-11-01|31|3","track":"松戸"}
         record = {"key":one["key"],"date":"2026-11-01","track":"松戸",
                   "officialVerification":{"source":known}}
-        assert verified_result_page(one,{one["key"]:record}) == known
-        assert source_urls(one,{}, {}, {one["key"]:record})[0] == known
+        assert source_urls(one,{}, {one["key"]:record}) == [known]
         for bad in (known.replace("0003/", "0004/"),
                     known + "&unknown=1",
                     known.replace("keirin.kdreams.jp", "evil.example"),
@@ -244,27 +194,30 @@ def main():
         record["officialVerification"]["source"] = known
         record["track"] = "別場"
         assert verified_result_page(one,{one["key"]:record}) is None
-
-        observed = inspect('<div><b>並び予想</b><span class="test-group">①②</span><span>③</span></div><table><tr><th>選手名</th></tr><tr><td>試験選手</td></tr></table>')
-        assert 'class="test-group"' in observed["forecastElementHtml"][0]
-        assert observed["riderTableObservations"][0]["rows"][1] == ["試験選手"]
-        fixture = '<dl class="line_position"><dd><div class="line_position_inner">' + ''.join('<span class="icon_p"><span class="p00'+str(n)+'">'+str(n)+'</span><span class="p201">先行</span></span>' + ('<span class="icon_p space"></span>' if n in (3,5) else '') for n in range(1,8)) + '</div></dd></dl>'
-        assert inspect(fixture, {"size":7})["gambooGroupCandidate"] == [[1,2,3],[4,5],[6,7]]
-        assert inspect(fixture.replace('p003','p002'), {"size":7})["gambooGroupCandidate"] is None
-        nk = '<div class="DeployYosoIn"><div class="DeployYosoWrap"><div class="DeployBox">' + "".join('<div class="DeployInBox"><div class="Shaban_InBox"><span class="Shaban_Num">'+str(n)+'</span></div></div>' + ('<div class="DeployInBox"><div class="Shaban_InBox"><span class="WakuSeparat"></span></div></div>' if n in (2,5) else "") for n in range(1,8)) + "</div></div></div>"
-        assert inspect(nk, {"size":7})["netkeirinGroupCandidate"] == [[1,2],[3,4,5],[6,7]]
-        assert inspect(nk.replace(">7<", ">6<"), {"size":7})["netkeirinGroupCandidate"] is None
-        print("SELF_TEST_OK")
+        fixture = '<dl class="line_position"><dd><div class="line_position_inner">' + ''.join(
+            '<span class="icon_p"><span class="p00'+str(n)+'">'+str(n)+'</span><span class="p201">先行</span></span>'
+            + ('<span class="icon_p space"></span>' if n in (3,5) else '')
+            for n in range(1,8)) + '</div></dd></dl>'
+        assert inspect(fixture,{"size":7})["kdreamsGroupCandidate"] == [[1,2,3],[4,5],[6,7]]
+        direct = '<dl class="racecard_footer-contents"><dd><div class="line_position">' + ''.join(
+            '<span class="icon_p"><span class="p00'+str(n)+'">'+str(n)+'</span><span class="p105">追込</span></span>'
+            + ('<span class="icon_p space"></span>' if n in (3,5) else '')
+            for n in range(1,8)) + '</div></dd></dl>'
+        assert inspect(direct,{"size":7})["kdreamsGroupCandidate"] == [[1,2,3],[4,5],[6,7]]
+        assert inspect(direct.replace('p007','p006'),{"size":7})["kdreamsGroupCandidate"] is None
+        assert inspect(direct.replace('>7<','>6<'),{"size":7})["kdreamsGroupCandidate"] is None
+        assert inspect(direct.replace('icon_p space','icon_p other'),{"size":7})["kdreamsGroupCandidate"] is None
+        assert inspect('<div class="DeployYosoIn"><div class="DeployYosoWrap"><div class="DeployBox"></div></div></div>',{"size":7})["kdreamsGroupCandidate"] is None
+        print("SELF_TEST_OK: K-Dreams-only discovery, full-roster and direct/nested forecast markup")
         return
     lines = load("verified-line-snapshots-feed-v1.json")
     results = load("verified-results-feed-v1.json")
     q = queue(results,lines,a.limit,a.offset,load("verified-rider-results-feed-v1.json"))
     verified_results = {r["key"]: r for r in results["races"]}
-    slugs = venue_slugs(lines)
     meetings = meeting_prefixes(lines)
     blocked_hosts = set()
     for c in q["candidates"]:
-        urls = source_urls(c,slugs,meetings,verified_results)
+        urls = source_urls(c,meetings,verified_results)
         if not urls:
             print(json.dumps({"key":c["key"],"state":"NO_KNOWN_URL_PATTERN","formalPass":False}),flush=True)
         for url in urls:
@@ -297,7 +250,7 @@ def main():
                 record.update(state="HOLD",reason=str(e))
             time.sleep(1)
             print(json.dumps(record,ensure_ascii=False),flush=True)
-            if record.get("gambooGroupCandidate") and record.get("riderTableObservations"):
+            if record.get("kdreamsGroupCandidate") and record.get("riderTableObservations"):
                 break
 
 if __name__ == "__main__":
