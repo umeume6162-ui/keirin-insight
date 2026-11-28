@@ -105,8 +105,11 @@ def extract(html, day, code, track, race, class_name, cars, url):
     soup = BeautifulSoup(html, "html.parser")
     title = compact(soup.title.get_text(" ", strip=True) if soup.title else "")
     stamp = f"{int(day[:4])}年{int(day[5:7])}月{int(day[8:])}日"
+    # Some saved evidence titles put the date directly after the race token (e.g. "1R2026年11月23日").
+    # Whitespace is compacted above, so allow either a non-digit separator or the exact date year after R.
+    race_token = rf"(?<!\\d){int(race)}R(?=\\D|$|\\d{{4}}年)"
     if (track + "競輪" not in title or stamp not in title
-            or not re.search(rf"(?<!\d){int(race)}R(?!\d)", title)):
+            or not re.search(race_token, title)):
         raise ValueError("Race date/venue not found in title")
     entry, _ = exact_table(soup, ("車番", "選手名府県/年齢/期別", "級班", "直近4ヶ月の成績"))
     expected = {}
@@ -219,6 +222,10 @@ def self_test():
                   for n in range(1, 8))
     html = f"<html><head>{head}</head><body><table>{ehead}{ers}</table><table>{rhead}{rrs}</table></body></html>"
     obs = extract(html, day, code, track, race, grade, cars, url)
+    # Regression: saved titles may have no separator between "1R" and the date.
+    adjacent_date_html = html.replace("1R | 2026年", "1R 2026年")
+    adjacent_date_obs = extract(adjacent_date_html, day, code, track, race, grade, cars, url)
+    assert len(adjacent_date_obs["results"]) == cars
     assert len(obs["results"]) == 7 and obs["results"][0]["prefecture"] == "埼玉"
     assert obs["results"][0]["method"] == "差"
     # Synthetic fixtures exercise the explicit row-level foreign marker only.
