@@ -119,7 +119,7 @@ def kdreams_groups(soup, size):
                 or children[0].get("class") not in (["p00"+num], ["p0"+num.zfill(2)])):
             return None
         role_class = children[1].get("class", [])
-        if (len(role_class) != 1 or not re.fullmatch(r"p\\d{3}", role_class[0])
+        if (len(role_class) != 1 or not re.fullmatch(r"p\d{3}", role_class[0])
                 or not children[1].get_text(strip=True)):
             return None
         current.append(int(num))
