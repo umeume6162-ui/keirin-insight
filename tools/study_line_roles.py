@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import unicodedata
+from urllib.parse import urlsplit
 
 
 ROLES = ("three_rider_leader", "three_rider_second", "three_rider_third",
@@ -41,6 +42,13 @@ def summarize(results, lines, riders, *, compare_same_meeting=False):
         seen.add(key)
         line = line_by_key.get(key)
         if race.get("grade") != "A1/A2" or race.get("size") != 7 or not line:
+            continue
+        # K-Dreams is the sole comparable baseline for formal line studies.
+        # Preserve other publishers in source feeds but never pool their
+        # different forecast line formations into this statistic.
+        origin = line.get("officialVerification", {}).get("source", "")
+        if not isinstance(origin, str) or urlsplit(origin).scheme != "https" or urlsplit(origin).netloc != "keirin.kdreams.jp":
+            excluded["non_kdreams_forecast"] += 1
             continue
         groups = line.get("forecastGroups") or []
         shape = tuple(sorted(map(len, groups)))
