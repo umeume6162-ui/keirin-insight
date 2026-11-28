@@ -58,7 +58,9 @@ def validate_url(url, day, code, track, race):
     )
     if (parsed.scheme != "https" or parsed.netloc != "keirin.kdreams.jp"
             or parsed.username or parsed.password or parsed.fragment
-            or parse_qs(parsed.query) != {"pageType": ["showResult"]}
+            or parse_qs(parsed.query, keep_blank_values=True) not in (
+                {"pageType": ["showResult"]},
+                {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]})
             or match is None or int(match.group(2)) != int(race)):
         raise ValueError("Unverified K-Dreams source URL")
     date.fromisoformat(day)
@@ -104,9 +106,14 @@ def extract(html, day, code, track, race, class_name, cars, url):
         raise ValueError("Unsupported field size")
     soup = BeautifulSoup(html, "html.parser")
     title = compact(soup.title.get_text(" ", strip=True) if soup.title else "")
-    stamp = f"{int(day[:4])}年{int(day[5:7])}月{int(day[8:])}日"
-    if (track + "競輪" not in title or stamp not in title
-            or not re.search(rf"(?<!\d){int(race)}R(?!\d)", title)):
+    # Check the exact calendar date, accepting published 05日 and 5日
+    # formats. The requested date is never inferred from the URL.
+    date_tokens = re.findall(r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日", title)
+    expected_date = (int(day[:4]), int(day[5:7]), int(day[8:]))
+    race_token = rf"(?<!\d){int(race)}R(?=\D|$|\d{{4}}年)"
+    if (track + "競輪" not in title or len(date_tokens) != 1
+            or tuple(map(int, date_tokens[0])) != expected_date
+            or not re.search(race_token, title)):
         raise ValueError("Race date/venue not found in title")
     entry, _ = exact_table(soup, ("車番", "選手名府県/年齢/期別", "級班", "直近4ヶ月の成績"))
     expected = {}
@@ -197,6 +204,16 @@ def self_test():
     validate_url(another, "2026-10-01", "83", "久留米", 3)
     # Regression: a valid observed multi-venue result URL must survive the guard.
     assert re.fullmatch(r"/kurume/racedetail/83\d{12}(\d{2})/", urlsplit(another).path)
+    legacy = another.replace("pageType=showResult",
+                             "pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT")
+    validate_url(legacy, "2026-10-01", "83", "久留米", 3)
+    for unsafe in (legacy + "&empty=", legacy + "&other=1"):
+        try:
+            validate_url(unsafe, "2026-10-01", "83", "久留米", 3)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unknown query parameter accepted")
 
     for bad in (another.replace("0003/", "0004/"),
                 another.replace("keirin.kdreams.jp", "evil.example"),
@@ -221,6 +238,19 @@ def self_test():
     obs = extract(html, day, code, track, race, grade, cars, url)
     assert len(obs["results"]) == 7 and obs["results"][0]["prefecture"] == "埼玉"
     assert obs["results"][0]["method"] == "差"
+    zero_padded = html.replace("2026年11月23日", "2026年11月023日")
+    try:
+        extract(zero_padded, day, code, track, race, grade, cars, url)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid three-digit day accepted")
+    # Historical format may zero-pad single digit month/day.
+    october_url = "https://keirin.kdreams.jp/tamano/racedetail/6120261005010001/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"
+    october_html = html.replace("2026年11月23日", "2026年10月05日")
+    assert len(extract(october_html, "2026-10-05", code, track, race, grade, cars, october_url)["results"]) == 7
+    compact_title = html.replace("1R | 2026年", "1R 2026年")
+    assert len(extract(compact_title, day, code, track, race, grade, cars, url)["results"]) == 7
     # Synthetic fixtures exercise the explicit row-level foreign marker only.
     for original in ("外国/30/999", "外国/30/-", "外国//"):
         guest_html = html.replace("埼　玉/30/90", original, 1)
