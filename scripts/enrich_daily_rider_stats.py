@@ -22,7 +22,6 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
-from read_forecast_candidates import netkeirin_groups
 from discover_tospo_races import VENUE_CODES
 from auto_daily_results import canonical_rider_name, canonical_prefecture
 
@@ -105,6 +104,39 @@ class SourceShapeError(ValueError):
     def __init__(self, message, *details):
         super().__init__(message)
         self.details = details
+
+
+# Daily-only reference parser; never a formal K-Dreams forecast source.
+def netkeirin_groups(soup, size):
+    blocks = soup.select(".DeployYosoIn .DeployYosoWrap > .DeployBox")
+    if len(blocks) != 1 or size not in (7, 9):
+        return None
+    groups, current = [], []
+    for item in blocks[0].find_all(recursive=False):
+        if item.name != "div" or item.get("class") != ["DeployInBox"]:
+            return None
+        children = item.find_all(recursive=False)
+        if len(children) != 1 or children[0].get("class") != ["Shaban_InBox"]:
+            return None
+        box = children[0]
+        numbers = box.select(".Shaban_Num")
+        separators = box.select(".WakuSeparat")
+        if len(separators) == 1 and not numbers and not box.get_text(strip=True):
+            if not current:
+                return None
+            groups.append(current)
+            current = []
+        elif len(numbers) == 1 and not separators:
+            n = numbers[0].get_text(strip=True)
+            if not re.fullmatch(r"[1-9]", n):
+                return None
+            current.append(int(n))
+        else:
+            return None
+    if not current:
+        return None
+    groups.append(current)
+    return groups if sorted(n for g in groups for n in g) == list(range(1, size+1)) else None
 
 
 def extract(html,race,url,with_groups=False):
