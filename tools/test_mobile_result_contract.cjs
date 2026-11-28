@@ -30,6 +30,22 @@ assert.ok(home.includes('window.KIVerified.bundle()'),'home must use shared publ
 assert.ok(!home.includes('function verifyPublication(a,b,i,l){'),'home must not retain old two-source forecast validator');
 for(const label of ['媒体の並び予想','脚見せ','他媒体との一致も要求しません','forecastGroups'])assert.ok(forecast.includes(label),'forecast page missing '+label);
 assert.ok(forecast.includes('results.has(r.id)'),'orphan forecast must be visible without result');
+assert.ok(forecast.includes('sorted.filter(isKd)'),'default line view must show K-Dreams only');
+assert.ok(forecast.includes("toggle.addEventListener('click'"),'other publishers must require explicit toggle');
+assert.ok(forecast.includes("other=sorted.filter(r=>!isKd(r))"),'other publisher forecasts must stay separate');
+assert.ok(forecast.includes('Kドリームスの研究母数には含めません'),'other source reference must warn about cohort exclusion');
+const policyStart=forecast.indexOf('function isKd('),policyEnd=forecast.indexOf('function show(',policyStart);
+assert.ok(policyStart>=0&&policyEnd>policyStart,'must have independently testable K-Dreams source predicate');
+const policy={URL};
+require('node:vm').runInNewContext(forecast.slice(policyStart,policyEnd)+';this.check=isKd;',policy);
+for(const source of ['https://keirin.kdreams.jp/matsudo/racedetail/3120261030030003/?pageType=showResult']){
+ assert.equal(policy.check({officialVerification:{source}}),true,'K-Dreams source must be included');
+}
+for(const source of ['https://keirin.netkeiba.com/race/yoso/?race_id=202611013103','https://evil.example/x','http://keirin.kdreams.jp/x','https://keirin.kdreams.jp.evil.example/x',null]){
+ assert.equal(policy.check({officialVerification:{source}}),false,'non-K-Dreams forecasts cannot enter default cohort');
+}
+assert.equal(policy.check({}),false,'missing source must not enter K-Dreams cohort');
+
 console.log('OK: mobile UI labels, numbered car colors, pre-race forecast rendering guards (static HTML checks only; published feed validation is handled by check_publication_completeness.cjs).');
 
 // Exercise the actual inline classification function without browser/network dependencies.
