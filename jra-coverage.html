@@ -1,27 +1,35 @@
-<!doctype html>
-<html lang="ja">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>競馬の予想前データ | RACE INSIGHT</title>
-<link rel="stylesheet" href="./site-ui.css">
-<style>
-main { max-width: 38rem; margin-inline: auto; padding: 1rem; }
-label, select { display: block; }
-select { width: 100%; margin-block: .25rem 1rem; font: inherit; }
-dt { font-weight: 600; }
-dd { margin: 0 0 .75rem; }
-</style>
-<main>
-<a href="./index.html">競輪の予想・研究</a>
-<h1>競馬の予想前データ</h1>
-<div id="picker" hidden>
-<label for="race">開催日・競馬場・R</label>
-<select id="race"></select>
-</div>
-<p id="status" role="status">保存済みの検査集計を読み込んでいます…</p>
-<dl id="counts"></dl>
-</main>
-<script>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07131e"><title>JRA INSIGHT｜競馬の予想・研究</title><link rel="stylesheet" href="./site-ui.css"><style>
+.home .main-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.home main{padding-top:clamp(23px,5vw,54px)}
+.home h1{font-size:clamp(29px,5vw,48px);letter-spacing:-.035em}
+.home .lead{margin-bottom:22px}
+.picker{background:#0d2431;border-color:#3b6e6d;padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr)}
+.picker-controls,.race-preview{padding:clamp(16px,4vw,30px);min-width:0}
+.race-preview{border-left:1px solid #315554;background:#0a1d2a}
+.race-preview h2{margin:0}
+.date-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px}
+.date-row button{padding-inline:11px}
+.fields{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:10px;margin-top:12px}
+.field label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.field input,.field select{display:block;width:100%;min-width:0;min-height:44px;font-size:16px}
+.field input[type=date]{appearance:none;-webkit-appearance:none;text-align:center}
+.field input[type=date]::-webkit-date-and-time-value{margin:0;text-align:center}
+.field select:disabled{opacity:.62}
+.pick-status{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.pick-status:empty{display:none}
+.race-preview .actions{gap:8px;margin:16px 0 0}
+.race-preview .actions>*{min-height:44px;padding-inline:11px;font-size:14px}
+.preview-meta{color:var(--muted);margin:6px 0 0}
+.preview-content{margin-top:16px;border-top:1px solid var(--stroke);padding-top:13px}
+.preview-content[hidden],.race-preview [hidden]{display:none}
+.formation{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.formation span{padding:4px 9px;border:1px solid #437775;border-radius:7px;background:#153a40;color:#ddfff3;font-weight:800;letter-spacing:.04em}
+.preview-content textarea{box-sizing:border-box;width:100%;min-height:140px;padding:9px;color:var(--text);background:#081925;border:1px solid var(--stroke);border-radius:8px;font:inherit;font-size:16px}
+.home .research-links .link-card{min-height:94px}
+.home .site-footer{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:680px){.picker{grid-template-columns:1fr}.race-preview{border-left:0;border-top:1px solid #315554}.home .lead{margin-bottom:14px}}
+
+[hidden]{display:none!important}dt{font-weight:700}dd{margin:0 0 .75rem}</style></head><body class="home"><a class="skip" href="#main">本文へ移動</a><header class="site-header"><div class="header-inner"><a class="wordmark" href="./jra-coverage.html"><span>JRA</span> INSIGHT</a><nav class="main-nav" aria-label="主要ページ"><a href="./jra-coverage.html" aria-current="page">予想・研究</a><a href="https://www.jra.go.jp/keiba/">出馬表・結果</a><a href="#research">研究メニュー</a><a href="./index.html">競輪</a></nav></div></header><main id="main" class="shell"><h1>競馬の予想・研究</h1><p class="lead">レースを選んで、発走前データの収録・検査状況を確認できます。</p><section class="surface picker"><div class="picker-controls"><h2>レースを選ぶ</h2><div id="picker" hidden><div class="date-row"><div class="field"><label for="day">開催日</label><input class="form-input" id="day" type="date"></div><button id="today" type="button">今日</button><button id="tomorrow" type="button">明日</button></div><div class="fields"><div class="field"><label for="venue">競馬場</label><select class="form-input" id="venue" disabled></select></div><div class="field"><label for="race">レース</label><select class="form-input" id="race" disabled></select></div></div></div></div><section class="race-preview"><h2>レースの予想・資料</h2><p id="status" role="status">保存済みの検査集計を読み込んでいます…</p><dl id="counts"></dl><p class="muted">公開情報は検査集計のみです。個別馬データ・予想結果は未接続です。</p></section></section><section id="research"><div class="section-head"><h2>予想の根拠を研究する</h2></div><div class="cards research-links"><a class="link-card" href="./horse.html"><strong>個人研究台帳</strong><span>出走馬成績・予想・結果検証・コース研究（要アクセス権）</span></a><a class="link-card" href="https://www.jra.go.jp/keiba/"><strong>JRA公式情報</strong><span>出馬表・結果を確認する</span></a></div></section></main><script>
 "use strict";
 const feed = "https://raw.githubusercontent.com/umeume6162-ui/jra-insight/main/public-prediction-audits.json";
 const fields = [
@@ -46,6 +54,11 @@ const race = document.getElementById("race");
 const counts = document.getElementById("counts");
 const status = document.getElementById("status");
 let reports = new Map();
+const day=document.getElementById("day"), venue=document.getElementById("venue");
+function options(el,placeholder,items){el.replaceChildren(new Option(placeholder,""),...items.map(([v,l])=>new Option(l,v)));el.disabled=!items.length;}
+function refreshDay(){const codes=[...new Set([...reports.keys()].filter(k=>k.startsWith(day.value+"-")).map(k=>k.split("-")[3]))];options(venue,"競馬場を選択",codes.map(v=>[v,venues[v]]));if(codes.length===1)venue.value=codes[0];refreshVenue();}
+function refreshVenue(){const keys=[...reports.keys()].filter(k=>k.startsWith(day.value+"-"+venue.value+"-")).sort();options(race,"Rを選択",keys.map(k=>[k,Number(k.slice(-2))+"R"]));render();}
+day.addEventListener("change",refreshDay);venue.addEventListener("change",refreshVenue);for(const [id,offset] of [["today",0],["tomorrow",1]])document.getElementById(id).addEventListener("click",()=>{day.value=new Date(Date.now()+offset*86400000).toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay();});
 
 function labelRace(key) {
   const match = /^(\d{4}-\d{2}-\d{2})-([A-Z]+)-(0[1-9]|1[0-2])$/.exec(key);
@@ -67,7 +80,7 @@ function valid(row) {
 function render() {
   const row = reports.get(race.value);
   counts.replaceChildren();
-  if (!row) return;
+  if (!row) {status.textContent="開催日・競馬場・レースを選択してください。検査集計がない日は選択できません。";return;}
   status.textContent = states[row.state] + (row.asOf ? " 検査基準 " + row.asOf.slice(0, 16).replace("T", " ") + " JST。" : " 検査基準時刻は未記録です。");
   for (const [key, label] of fields) {
     const title = document.createElement("dt");
@@ -85,7 +98,7 @@ fetch(feed).then(response => {
 }).then(data => {
   if (data.schema !== "jra-public-prediction-coverage-v1") throw new Error("Unknown schema");
   const entries = Object.entries(data.reports || {}).sort(([a], [b]) => b.localeCompare(a));
-  if (!entries.length || !entries.every(([,row]) => valid(row))) throw new Error("Invalid coverage rows");
+  if (!entries.length || !entries.every(([key,row]) => {labelRace(key);return valid(row);})) throw new Error("Invalid coverage rows");
   race.replaceChildren(...entries.map(([key]) => {
     const option = document.createElement("option");
     option.value = key;
@@ -94,9 +107,9 @@ fetch(feed).then(response => {
   }));
   reports = new Map(entries);
   document.getElementById("picker").hidden = false;
-  render();
+  day.value=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
+  refreshDay();
 }).catch(() => {
   status.textContent = "公開用の検査集計を読み込めませんでした。";
 });
-</script>
-</html>
+</script></body></html>
