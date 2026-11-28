@@ -16,6 +16,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+# Shared race-class compatibility policy; source-specific parsing stays here.
+from collect_lotoplace_result import grade_matches
+
 EXCEPTIONS = {
     "失": "失格", "失格": "失格",
     "欠": "欠車", "欠車": "欠車",
@@ -43,22 +46,6 @@ def validate_url(url, event_date, code, race):
     if q.get("race_id") != [expected_id]:
         raise ValueError("Result URL race_id differs from requested date/track/race")
     return url
-
-
-def grade_matches(source_grade, expected_class):
-    from_source = compact(source_grade)
-    target = compact(expected_class)
-    accepted = {
-        "A3": {"A3"}, "A1A2": {"A1", "A2"},
-        "S": {"S1", "S2", "SS"}, "L1": {"L1", "L2"}, "L2": {"L1", "L2"},
-        "A1": {"A1", "A2"}, "A2": {"A1", "A2"}, "S1": {"S1", "S2", "SS"}, "S2": {"S1", "S2", "SS"}, "SS": {"S1", "S2", "SS"}
-    }
-    # A1/A2 競走 can contain both rider grades even when the sheet label is A1 or A2.
-    # S1/S2 races also mix rider grades. Keep A, S and L groups separate;
-    # never relax rider identity or race keys.
-    if target not in accepted:
-        raise ValueError("Unsupported race class for source verification")
-    return from_source in accepted[target]
 
 
 def extract(html, event_date, code, track, race, class_name, expected_cars, url):
