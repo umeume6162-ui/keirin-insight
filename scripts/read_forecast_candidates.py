@@ -8,7 +8,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 import requests
 from bs4 import BeautifulSoup
 from result_robots import require_robots_access
@@ -56,11 +56,44 @@ def meeting_prefixes(lines):
             found.setdefault((day,code),set()).add((m.group(1),"padded"))
     return found
 
-def source_urls(c, slugs, meetings):
+def verified_result_page(c, results):
+    """Reuse only the exact source URL already recorded for this formal result.
+
+    This is a read-only forecast discovery candidate, never a source of
+    automatic line PASS. The page must still be fetched and checked.
+    """
+    item = results.get(c["key"])
+    if not item:
+        return None
+    source = item.get("officialVerification", {}).get("source", "")
+    if not isinstance(source, str):
+        return None
+    day, code, race = c["key"].split("|")
+    p = urlsplit(source)
+    if (p.scheme != "https" or p.netloc != "keirin.kdreams.jp"
+            or p.username or p.password or p.fragment
+            or parse_qs(p.query, keep_blank_values=True) not in (
+                {"pageType": ["showResult"]},
+                {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]})
+            or not re.fullmatch(
+                r"/[a-z][a-z0-9-]*/racedetail/" + re.escape(code)
+                + r"\\d{12}" + f"{int(race):02d}" + r"/", p.path)):
+        return None
+    if item.get("date") != day or item.get("track") != c.get("track"):
+        return None
+    return source
+
+
+def source_urls(c, slugs, meetings, verified_results=None):
     day, code, race = c["key"].split("|")
     if not 1 <= int(race) <= 12:
         return []
     urls = []
+    # Primary: exact, existing verified result page for the same race.
+    # A live source page may contain the publisher's pre-race line display.
+    primary = verified_result_page(c, verified_results or {})
+    if primary:
+        urls.append(primary)
     for prefix, style in sorted(meetings.get((day,code),set())):
         suffix = f"{int(race):02d}/" if style == "padded" else f"{int(race)}/"
         urls.append("https://keirin.kdreams.jp"+prefix+suffix)
@@ -194,6 +227,24 @@ def main():
         assert source_urls({"key":"2026-01-02|85|6"},slugs,meetings)[0].endswith("/85202601010200/6/")
         assert len(source_urls({"key":"2026-01-03|85|6"},slugs,meetings)) == 3
         assert source_urls({"key":"2026-01-02|22|6"},slugs,meetings) == ["https://keirin.netkeiba.com/race/yoso/?race_id=202601022206", "https://keirin.netkeiba.com/race/entry/?race_id=202601022206"]
+        # The already verified result URL is primary even when no other
+        # lines exist for the same date/track.
+        known = "https://keirin.kdreams.jp/matsudo/racedetail/3120261030030003/?pageType=showResult"
+        one = {"key":"2026-11-01|31|3","track":"松戸"}
+        record = {"key":one["key"],"date":"2026-11-01","track":"松戸",
+                  "officialVerification":{"source":known}}
+        assert verified_result_page(one,{one["key"]:record}) == known
+        assert source_urls(one,{}, {}, {one["key"]:record})[0] == known
+        for bad in (known.replace("0003/", "0004/"),
+                    known + "&unknown=1",
+                    known.replace("keirin.kdreams.jp", "evil.example"),
+                    known.replace("showResult", "odds")):
+            record["officialVerification"]["source"] = bad
+            assert verified_result_page(one,{one["key"]:record}) is None
+        record["officialVerification"]["source"] = known
+        record["track"] = "別場"
+        assert verified_result_page(one,{one["key"]:record}) is None
+
         observed = inspect('<div><b>並び予想</b><span class="test-group">①②</span><span>③</span></div><table><tr><th>選手名</th></tr><tr><td>試験選手</td></tr></table>')
         assert 'class="test-group"' in observed["forecastElementHtml"][0]
         assert observed["riderTableObservations"][0]["rows"][1] == ["試験選手"]
@@ -206,12 +257,14 @@ def main():
         print("SELF_TEST_OK")
         return
     lines = load("verified-line-snapshots-feed-v1.json")
-    q = queue(load("verified-results-feed-v1.json"),lines,a.limit,a.offset,load("verified-rider-results-feed-v1.json"))
+    results = load("verified-results-feed-v1.json")
+    q = queue(results,lines,a.limit,a.offset,load("verified-rider-results-feed-v1.json"))
+    verified_results = {r["key"]: r for r in results["races"]}
     slugs = venue_slugs(lines)
     meetings = meeting_prefixes(lines)
     blocked_hosts = set()
     for c in q["candidates"]:
-        urls = source_urls(c,slugs,meetings)
+        urls = source_urls(c,slugs,meetings,verified_results)
         if not urls:
             print(json.dumps({"key":c["key"],"state":"NO_KNOWN_URL_PATTERN","formalPass":False}),flush=True)
         for url in urls:
