@@ -228,6 +228,31 @@ def self_test():
     assert len(adjacent_date_obs["results"]) == cars
     assert len(obs["results"]) == 7 and obs["results"][0]["prefecture"] == "埼玉"
     assert obs["results"][0]["method"] == "差"
+    # Nine-car fixture: use the same real parser path and enforce full coverage.
+    nine_ers = "".join(
+        f"<tr><td></td><td>{n}</td><td>選手 {n} 埼　玉/30/90</td><td>S1</td><td></td></tr>"
+        for n in range(1, 10))
+    nine_rrs = "".join(
+        f"<tr><td>{n}</td><td>{n}</td><td>選手 {n}</td><td>{'差' if n == 1 else ''}</td></tr>"
+        for n in range(1, 10))
+    nine_html = (
+        f"<html><head>{head}</head><body><table>{ehead}{nine_ers}</table>"
+        f"<table>{rhead}{nine_rrs}</table></body></html>"
+    )
+    nine = extract(nine_html, day, code, track, race, "S1", 9, url)
+    assert len(nine["results"]) == 9
+    assert [x["number"] for x in nine["results"]] == list(range(1, 10))
+    for bad_nine in (
+        nine_html.replace("<td>9</td><td>9</td>", "<td>9</td><td>8</td>"),
+        nine_html.replace("<td>9</td><td>選手 9</td>", "<td>9</td><td>別人</td>"),
+        nine_html.replace("1R |", "2R |"),
+    ):
+        try:
+            extract(bad_nine, day, code, track, race, "S1", 9, url)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Incorrect nine-car result accepted")
     # Synthetic fixtures exercise the explicit row-level foreign marker only.
     for original in ("外国/30/999", "外国/30/-", "外国//"):
         guest_html = html.replace("埼　玉/30/90", original, 1)
