@@ -77,7 +77,7 @@ def verified_result_page(c, results):
                 {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]})
             or not re.fullmatch(
                 r"/[a-z][a-z0-9-]*/racedetail/" + re.escape(code)
-                + r"\\d{12}" + f"{int(race):02d}" + r"/", p.path)):
+                + r"\d{12}" + f"{int(race):02d}" + r"/", p.path)):
         return None
     if item.get("date") != day or item.get("track") != c.get("track"):
         return None
