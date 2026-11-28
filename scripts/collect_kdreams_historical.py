@@ -1,74 +1,33 @@
 #!/usr/bin/env python3
 """Historical K-Dreams *read-only* result adapter.
 
-Existing daily K-Dreams collector remains untouched. This shim fixes URL
-recognition only inside the historical extraction call. It NEVER promotes
-PASS, edits Sheets, or writes official feeds. It can parse preserved HTML or
-probe one explicitly supplied public URL (robots checked by existing fetch).
+Shared daily K-Dreams parser and URL/date validation are reused unchanged.
+This read-only adapter never promotes PASS, edits Sheets or writes official feeds.
+It accepts preserved HTML or one explicit robots-checked public URL.
 """
 import argparse
 import json
-import re
-from bs4 import BeautifulSoup
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
-from unittest.mock import patch
 
 import collect_kdreams_result as kdreams
 
 
 def validate_historical_url(url, day, code, track, race):
-    """Validate an OBSERVED URL; never synthesize its meeting-start date."""
-    from datetime import date
-    date.fromisoformat(day)
-    code = str(code).zfill(2)
-    path = urlsplit(url)
-    match = re.fullmatch(
-        r"/[a-z][a-z0-9-]*/racedetail/" + re.escape(code)
-        + r"\d{12}(\d{2})/", path.path
-    )
-    query = parse_qs(path.query, keep_blank_values=True)
-    if (path.scheme != "https" or path.netloc != "keirin.kdreams.jp"
-            or path.username or path.password or path.fragment
-            or match is None or int(match.group(1)) != int(race)
-            or query not in (
-                {"pageType": ["showResult"]},
-                {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]},
-            )):
-        raise ValueError("Historical K-Dreams URL rejected")
+    """Backwards-compatible name for the shared, strict URL guard."""
+    return kdreams.validate_url(url, day, code, track, race)
 
 
 def parse_historical_html(html, *, url, day, code, track, race, grade, cars):
+    """Parse preserved HTML through the same race/identity checks as daily intake."""
     validate_historical_url(url, day, code, track, race)
-    # K-Dreams real titles often zero-pad the day: 2026年10月05日.
-    # Only normalize the *title date* AFTER confirming it denotes the exact
-    # requested day; never rewrite the date, racecard, or result rows.
-    from datetime import date
-    d = date.fromisoformat(day)
-    soup = BeautifulSoup(html, "html.parser")
-    if soup.title is None:
-        raise ValueError("Missing race source title")
-    title = soup.title.get_text(" ", strip=True)
-    date_in_title = re.findall(r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日", title)
-    if len(date_in_title) != 1 or tuple(map(int,date_in_title[0])) != (
-            d.year,d.month,d.day):
-        raise ValueError("Race date mismatch in original K-Dreams title")
-    # The pre-existing parser checks an unpadded literal date string. Update
-    # only a temporary parsed copy to maintain the unchanged shared parser.
-    source_date = "".join((str(d.year), "年", str(d.month), "月", str(d.day), "日"))
-    source_title_date = re.search(r"(?<!\d)\d{4}年\d{1,2}月\d{1,2}日",title)
-    soup.title.string = title[:source_title_date.start()] + source_date + title[source_title_date.end():]
-    html = str(soup)
-    # Avoid changing the daily collector. Its extraction does full source table
-    # checks and calls validate_url internally; override only for this call.
-    with patch.object(kdreams, "validate_url", validate_historical_url):
-        observation = kdreams.extract(
-            html, day, str(code).zfill(2), track, int(race), grade, int(cars), url
-        )
-    assert len(observation["results"]) == int(cars)
-    assert sorted(int(x["number"]) for x in observation["results"]) == list(
-        range(1, int(cars) + 1)
+    observation = kdreams.extract(
+        html, day, str(code).zfill(2), track, int(race), grade, int(cars), url
     )
+    if len(observation["results"]) != int(cars):
+        raise ValueError("Incomplete observed K-Dreams result")
+    if sorted(int(x["number"]) for x in observation["results"]) != list(
+            range(1, int(cars) + 1)):
+        raise ValueError("Unexpected observed car numbers")
     return {
         "schema": "ki-kdreams-historical-observation-v1",
         "verificationState": "SOURCE_OBSERVED_NOT_FORMAL_PASS",
@@ -79,7 +38,6 @@ def parse_historical_html(html, *, url, day, code, track, race, grade, cars):
             "note": "HTML input must be an actual page preserved with reliable date and origin.",
         },
     }
-
 
 def self_test():
     urls = (
