@@ -107,7 +107,7 @@ def extract(html, day, code, track, race, class_name, cars, url):
     stamp = f"{int(day[:4])}年{int(day[5:7])}月{int(day[8:])}日"
     # Some saved evidence titles put the date directly after the race token (e.g. "1R2026年11月23日").
     # Whitespace is compacted above, so allow either a non-digit separator or the exact date year after R.
-    race_token = rf"(?<!\\d){int(race)}R(?=\\D|$|\\d{{4}}年)"
+    race_token = rf"(?<!\d){int(race)}R(?=\D|$|\d{{4}}年)"
     if (track + "競輪" not in title or stamp not in title
             or not re.search(race_token, title)):
         raise ValueError("Race date/venue not found in title")
