@@ -54,6 +54,52 @@ def append_observation(rows, day, metrics):
     seq = max((r.get('sequence',1) for r in rows if r['date']==day),default=0)+1
     return list(rows)+[dict(date=day,sequence=seq,**metrics)]
 
+def quantity_candidate(old, day, totals):
+    """Build a provisional copy from allowlisted totals; never publish."""
+    from copy import deepcopy
+    allowed = {'ki': {'cards','results','form','races','lines','identity'},
+               'jra': {'results','horses','pedigree','tracks'}}
+    if set(totals) != set(allowed) or any(set(totals[s]) != allowed[s] for s in allowed):
+        raise ValueError('incomplete or unexpected quantity fields')
+    new = deepcopy(old)
+    if day < old['asOf']:
+        raise ValueError('snapshot date regressed')
+    for sport, names in allowed.items():
+        for name in names:
+            value = totals[sport][name]
+            if type(value) is not int or value < 0:
+                raise ValueError('unconfirmed or invalid total')
+            item = new[sport][name]
+            if value != item['total']:
+                # Related coverage, period and quality require fresh measurements.
+                raise ValueError('changed total requires complete metric refresh: '+sport+'/'+name)
+            item['history'] = append_observation(item['history'],day,{'total':value})
+    # Candidate is deliberately not a publishable snapshot: other metrics may be stale.
+    preserve(old,new)
+    return new
+
+def candidate_self_test():
+    from copy import deepcopy
+    names = {'ki': ('cards','results','form','races','lines','identity'),
+             'jra': ('results','horses','pedigree','tracks')}
+    old = {'schema':'race-data-volume-v1','asOf':'2026-11-29'}
+    totals = {}
+    for sport, fields in names.items():
+        old[sport] = {n:dict(total=1,unit='R',countBasis=n,history=[dict(date=old['asOf'],total=1)]) for n in fields}
+        totals[sport] = {n:1 for n in fields}
+    assert quantity_candidate(old,old['asOf'],totals)==old
+    candidate = quantity_candidate(old,'2026-11-30',totals)
+    assert candidate['ki']['cards']['history'][-1]['sequence']==1
+    assert len(old['ki']['cards']['history'])==1
+    bad = deepcopy(totals)
+    bad['ki']['cards']=2
+    try:
+        quantity_candidate(old,old['asOf'],bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('changed total without quality refresh accepted')
+
 def observation_self_test():
     old = [{'date':'2026-11-29','total':1}]
     assert append_observation(old,'2026-11-29',{'total':1}) == old
@@ -71,6 +117,7 @@ def observation_self_test():
 
 def self_test():
     observation_self_test()
+    candidate_self_test()
     duplicate = {'metrics':[{'label':'x','history':[]},{'label':'x','history':[]}]}
     try:
         preserve({}, duplicate)
