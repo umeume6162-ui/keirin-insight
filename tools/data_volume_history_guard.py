@@ -78,6 +78,38 @@ def quantity_candidate(old, day, totals):
     preserve(old,new)
     return new
 
+def daily_quality_candidate(old, day, entry_rows, entry_races, result_rows, result_races, line_rows, joined):
+    """Dry-run daily ledger metrics only; preserve all other sections."""
+    from copy import deepcopy
+    counts = (entry_rows, entry_races, result_rows, result_races, line_rows, joined)
+    if any(type(v) is not int or v < 0 for v in counts):
+        raise ValueError('invalid daily counts')
+    if not (entry_races <= entry_rows and result_races <= result_rows and line_rows <= entry_rows and joined <= result_rows):
+        raise ValueError('invalid daily denominators')
+    new = deepcopy(old)
+    cards, results = new['ki']['cards'], new['ki']['results']
+    if day < old['asOf']:
+        raise ValueError('snapshot date regressed')
+    for item,total in ((cards,entry_races),(results,result_rows)):
+        if total != item['total']:
+            item['change'] = total-item['total']
+        item['total'] = total
+        item['daily'] = None
+        item['acquiredToday'] = None
+        item['history'] = append_observation(item['history'],day,{'total':total})
+    coverage = cards['coverage'][0]
+    if coverage['label'] != 'ライン項目記載率' or results['joinRate'][0]['label'] != '出走表・結果の本人情報結合率':
+        raise ValueError('daily metric label changed')
+    ratio = dict(numerator=line_rows,denominator=entry_rows)
+    coverage['history'] = append_observation(coverage['history'],day,ratio)
+    coverage.update(ratio)
+    cards['missing'][0]['count'] = entry_rows-line_rows
+    results['joinRate'][0].update(numerator=joined,denominator=result_rows)
+    cards['notes'] = f'出走表{entry_rows:,}行。ライン記載{line_rows:,}行。'
+    results['notes'] = f'{result_races:,}R。V99と合算しない。当日取得日付件数は未確認。'
+    preserve(old,new)
+    return new
+
 def candidate_self_test():
     from copy import deepcopy
     names = {'ki': ('cards','results','form','races','lines','identity'),
