@@ -419,6 +419,10 @@ def preview_ki_verified_volume(root):
                   idPersonJoin={'numerator':len(people & identity),'denominator':len(people)})
     if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
         raise ValueError('Formal feed summary mismatch')
+    from datetime import date
+    days = {date.fromisoformat(key.split('｜')[0]).isoformat() for key in rk}
+    counts['period'] = dict(first=min(days) if days else None,
+                            last=max(days) if days else None, days=len(days))
     print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
     return counts
 
@@ -581,6 +585,7 @@ def preview_integrated_volume(secret, root):
         first, last = summary['first'], summary['last']
         return '{}～{}（{}開催日）'.format(first, last, summary['days']) if first and last else None
     jr['period'] = event_period(jra['period'])
+    ki['races']['period'] = event_period(formal['period'])
     jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数は未確認。'
     ki['cards']['period'] = event_period(entries)
     ki['results']['period'] = event_period(results)
