@@ -531,6 +531,14 @@ def validate_integrated_sources(old, candidate, ledger, formal, jra):
         raise ValueError('unresolved V99 baseline changed')
 
 
+def v99_baseline_diagnostic(published, observed):
+    if any(type(n) is not int or n < 0 for n in (published, observed)):
+        raise ValueError('invalid V99 count')
+    return dict(publishedRows=published, keyValidRows=observed,
+                definitionGap=observed-published, dailyNewSaved=None,
+                comparable=False, status='DEFINITION_UNRESOLVED')
+
+
 def preview_integrated_volume(secret, root):
     """Read-only integration preview. Never replace the published quantity JSON."""
     import sys
@@ -598,6 +606,8 @@ def preview_integrated_volume(secret, root):
     ki['cards']['period'] = event_period(entries)
     ki['results']['period'] = event_period(results)
     # V99 definition remains unresolved; retain its published section unchanged.
+    v99_diagnostic = v99_baseline_diagnostic(old['ki']['form']['total'], ledger['ledgers']['V99選手結果蓄積']['rows'])
+    print('V99_BASELINE_DIAGNOSTIC', json.dumps(v99_diagnostic, ensure_ascii=False))
     # A repeated observation must not invent a new delta.
     for sport, names in [('ki', ('cards','results','races','lines','identity')), ('jra', ('results','horses','pedigree','tracks'))]:
         for name in names:
@@ -617,6 +627,9 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    gap = v99_baseline_diagnostic(20244, 20929)
+    assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
+    assert v99_baseline_diagnostic(10, 8)['definitionGap'] == -2
     assert formal_event_day('2026-11-01|31|4') == '2026-11-01'
     for key in ('2026-11-01｜31｜4','2026-02-30|31|4','2026-11-01|31|13'):
         try:
