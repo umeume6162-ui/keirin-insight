@@ -502,6 +502,43 @@ def preview_integrated_volume(secret, root):
     candidate = daily_quality_candidate(old, day, entries['rows'], entries['races'],
                                         results['rows'], results['races'],
                                         ledger['lineField']['numerator'], ledger['identityJoin']['numerator'])
+    from data_volume_history_guard import append_observation
+    def total(item, value):
+        if type(value) is not int or value < 0:
+            raise ValueError('invalid aggregate total')
+        if item['total'] != value:
+            item['change'] = value - item['total']
+        item['total'] = value
+        item['daily'] = None
+        item['acquiredToday'] = None
+        item['period'] = None
+        item['history'] = append_observation(item['history'], day, {'total': value})
+    def ratio(items, label, value):
+        matches = [item for item in items if item['label'] == label]
+        if len(matches) != 1:
+            raise ValueError('metric label mismatch: ' + label)
+        item = matches[0]
+        if set(value) != {'numerator', 'denominator'}:
+            raise ValueError('invalid ratio fields')
+        item['history'] = append_observation(item.get('history', []), day, value)
+        item.update(value)
+    ki = candidate['ki']
+    for name in ('races', 'lines', 'identity'):
+        total(ki[name], formal[name])
+    ratio(ki['races']['joinRate'], '正式結果とラインのレースキー結合率', formal['lineJoin'])
+    ratio(ki['identity']['joinRate'], '正式選手IDと正式出走結果の行単位結合率', formal['idRowJoin'])
+    ratio(ki['identity']['joinRate'], '正式結果収録選手のID結合率', formal['idPersonJoin'])
+    ki['races']['notes'] = '正式選手結果{}行。日次・V99とは合算禁止。'.format(formal['riderRows'])
+    ki['lines']['notes'] = '結果のみ{}R、ラインのみ{}R。'.format(formal['races']-formal['lineJoin']['numerator'], formal['lines']-formal['lineJoin']['numerator'])
+    for name in ('results', 'horses', 'pedigree', 'tracks'):
+        total(candidate['jra'][name], jra['totals'][name])
+    jr = candidate['jra']['results']
+    for field, label in [('騎手','騎手名記載率'), ('調教師','調教師名記載率'), ('走破時計','走破時計記載率'), ('上がり3F','上がり3F記載率'), ('馬ID','馬ID記載率'), ('血統充足','血統充足率')]:
+        ratio(jr['coverage'], label, jra['quality'][field])
+    ratio(jr['joinRate'], '馬マスター結合率', jra['quality']['馬マスター結合'])
+    ratio(candidate['quality']['jra'], 'レース収録頭数一致率（正式照合とは別）', jra['headcount'])
+    ratio(candidate['quality']['jra'], '取消・除外考慮後の頭数整合率（正式照合とは別）', jra['adjusted'])
+    jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数・収録期間は未確認。'
     preserve(old, candidate)
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
