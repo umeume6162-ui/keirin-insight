@@ -649,6 +649,17 @@ def preview_integrated_volume(secret, root):
             out.write('| 項目 | 件数 | 単位 |\n|---|---:|---|\n')
             for label, value, unit in rows:
                 out.write(f'| {label} | {value:,} | {unit} |\n')
+            out.write('\n### データ品質（正式照合率とは別）\n\n')
+            out.write('| 指標 | 分子 / 分母 | 割合 |\n|---|---:|---:|\n')
+            metrics = [
+                *ki['cards']['coverage'], *ki['results']['joinRate'],
+                *ki['races']['joinRate'], *ki['identity']['joinRate'],
+                *jr['coverage'], *jr['joinRate'], *candidate['quality']['jra'],
+            ]
+            for metric in metrics:
+                n, d = metric['numerator'], metric['denominator']
+                rate = f'{100*n/d:.2f}%' if n is not None and d else '不明'
+                out.write(f"| {metric['label']} | {n if n is not None else '不明'} / {d if d is not None else '不明'} | {rate} |\n")
             out.write('\n- 保存前構造・原本照合検査：合格\n')
             out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
             out.write('- 正式公開書込：無効（読み取り専用）\n')
