@@ -631,6 +631,27 @@ def preview_integrated_volume(secret, root):
         dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
         v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
         publishable=False), ensure_ascii=False))
+    # GitHub job summary contains aggregate counts only, never source rows.
+    summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary_path:
+        rows = [
+            ('競輪正式結果', formal['races'], 'R'),
+            ('競輪正式ライン', formal['lines'], 'R'),
+            ('競輪正式選手ID', formal['identity'], '人'),
+            ('競馬出走馬成績', jra['totals']['results'], '行'),
+            ('競馬馬マスター', jra['totals']['horses'], '頭'),
+            ('V99公開基準', v99_diagnostic['publishedRows'], '行'),
+            ('V99原本有効', ledger['ledgers']['V99選手結果蓄積']['rows'], '行'),
+            ('V99基準差（当日増分ではない）', v99_diagnostic['definitionGap'], '行'),
+        ]
+        with open(summary_path, 'a', encoding='utf-8') as out:
+            out.write('## 競輪・競馬 数量ドライラン\\n\\n'.replace('\\n', '\n'))
+            out.write('| 項目 | 件数 | 単位 |\n|---|---:|---|\n')
+            for label, value, unit in rows:
+                out.write(f'| {label} | {value:,} | {unit} |\n')
+            out.write('\n- 保存前構造・原本照合検査：合格\n')
+            out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
+            out.write('- 正式公開書込：無効（読み取り専用）\n')
     return candidate
 
 
