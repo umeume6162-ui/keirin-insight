@@ -132,7 +132,7 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
             def read_kdreams():
                 return kdreams.extract(kdreams.fetch(kd_url), day, code, track,
                                       number, class_name, cars, kd_url)
-            sources.append(("kdreams", read_kdreams))
+            sources.insert(0, ("kdreams", read_kdreams))
     # Discovery is unrestricted, but extraction is limited to evidence-backed
     # public URLs and implemented, strict source-specific parsers. Unknown sites
     # are candidates for research, not guessed HTML extraction or a PASS.
@@ -154,7 +154,7 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
                 def read_observed_kdreams(link=url):
                     return kdreams.extract(kdreams.fetch(link), day, code,
                                            track, number, class_name, cars, link)
-                sources.append((f"observed_kdreams_{index}", read_observed_kdreams))
+                sources.insert(index, (f"observed_kdreams_{index}", read_observed_kdreams))
             else:
                 raise ValueError("Observed source lacks a verified result adapter")
     if not sources or len(sources) > 22:
