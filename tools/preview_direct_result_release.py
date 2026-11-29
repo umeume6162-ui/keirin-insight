@@ -102,6 +102,9 @@ def main():
     held = load(args.evidence)
     if not isinstance(held, list) or not held:
         raise ValueError("Provide at least one held evidence row")
+    # Check the untouched feeds before recalculating summaries in the preview.
+    publication_check = ["node", str(ROOT / "tools/check_publication_completeness.cjs")]
+    subprocess.run(publication_check, cwd=args.base, check=True)
     official, riders = (load(args.base / name) for name in (RESULTS, RIDERS))
     keys = {r["key"] for r in official["races"]}
     additions = []
@@ -127,7 +130,7 @@ def main():
             shutil.copyfile(args.base / name, stage / name)
         for name, data in ((RESULTS, official), (RIDERS, riders)):
             (stage / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        subprocess.run(["node", str(ROOT / "tools/check_publication_completeness.cjs")], cwd=stage, check=True)
+        subprocess.run(publication_check, cwd=stage, check=True)
     print(json.dumps({"race_keys": [race["key"] for race, _ in additions],
                       "rider_rows": sum(len(rows) for _, rows in additions),
                       "published": False, "accepted": False}, ensure_ascii=False))
