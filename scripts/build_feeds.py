@@ -490,6 +490,14 @@ def preview_ki_ledger_volume(secret):
 
         if invalid or sum(keys.values()) != len(keys):
             raise ValueError('KI ledger invalid or duplicate keys: '+name)
+        if name == names[2]:
+            legacy = normalize(values)
+            legacy_keys = {(d['開催日'], int(d['場コード']), int(d['R']), int(d['車番'])) for d in legacy}
+            print('V99_SAME_SNAPSHOT_COMPARISON', json.dumps(dict(
+                legacyRows=len(legacy), keyValidRows=len(keys),
+                legacyOnly=len(legacy_keys-set(keys)), keyValidOnly=len(set(keys)-legacy_keys),
+                normalizedLegacyDuplicates=len(legacy)-len(legacy_keys),
+                historicalBaselineComparable=False), ensure_ascii=False))
         identities[name] = identity_rows
         summaries[name] = dict(rows=len(keys),races=len({k[:3] for k in keys}),first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates))
         print('KI_LEDGER_PERIOD_PREVIEW',json.dumps(dict(tab=name,first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates)),ensure_ascii=False))
