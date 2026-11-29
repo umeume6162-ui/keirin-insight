@@ -362,6 +362,12 @@ def preview_jra_volume(secret):
     print('JRA_ADJUSTED_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=adjusted,denominator=len(race_ledger),explicitNonstarters=sum(nonstarters.values())),ensure_ascii=False))
 
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
+    race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
+    if any(row['レースID'] not in race_dates for row in results):
+        raise ValueError('JRA result missing race ledger key')
+    from datetime import date
+    days = {date.fromisoformat(race_dates[row['レースID']]).isoformat() for row in results}
+    period = dict(first=min(days) if days else None, last=max(days) if days else None, days=len(days))
     print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
     master = {row['公式馬ID']: row for row in horses}
     denominator = len(results)
@@ -373,7 +379,7 @@ def preview_jra_volume(secret):
     print('JRA_QUALITY_PREVIEW', json.dumps(quality, ensure_ascii=False))
 
     print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
-    return dict(totals=totals,quality=quality,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
+    return dict(totals=totals,quality=quality,period=period,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
 
 
 
@@ -539,6 +545,22 @@ def preview_integrated_volume(secret, root):
     ratio(candidate['quality']['jra'], 'レース収録頭数一致率（正式照合とは別）', jra['headcount'])
     ratio(candidate['quality']['jra'], '取消・除外考慮後の頭数整合率（正式照合とは別）', jra['adjusted'])
     jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数・収録期間は未確認。'
+    # Daily ledger dates are event dates, not acquisition or save dates.
+    def event_period(summary):
+        first, last = summary['first'], summary['last']
+        return '{}～{}（{}開催日）'.format(first, last, summary['days']) if first and last else None
+    jr['period'] = event_period(jra['period'])
+    jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数は未確認。'
+    ki['cards']['period'] = event_period(entries)
+    ki['results']['period'] = event_period(results)
+    # V99 definition remains unresolved; retain its published section unchanged.
+    # A repeated observation must not invent a new delta.
+    for sport, names in [('ki', ('cards','results','races','lines','identity')), ('jra', ('results','horses','pedigree','tracks'))]:
+        for name in names:
+            item = candidate[sport][name]
+            previous = old[sport][name]
+            if item['total'] == previous['total'] and item['history'] != previous['history']:
+                item['change'] = 0
     preserve(old, candidate)
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
