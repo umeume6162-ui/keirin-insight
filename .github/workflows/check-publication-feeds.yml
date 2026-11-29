@@ -56,6 +56,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -128,6 +130,61 @@ jobs:
                   ratio(metric)
                   history(metric.get('history', []), True)
           print('DATA_VOLUME_SCHEMA_OK; historical preservation and source accuracy require separate comparison')
+          PY
+
+      - name: Check data volume history preservation
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import os
+          from pathlib import Path
+          
+          def histories(obj, path=()):
+              if isinstance(obj, dict):
+                  for k, v in obj.items():
+                      if k in ('history', 'qualityHistory'):
+                          yield path + (k,), v
+                      else:
+                          yield from histories(v, path + (k,))
+              elif isinstance(obj, list):
+                  for i, v in enumerate(obj):
+                      key = v.get('label', i) if isinstance(v, dict) else i
+                      yield from histories(v, path + (key,))
+          
+          def preserve(old, new):
+              current = dict(histories(new))
+              for key, rows in histories(old):
+                  if key not in current or current[key][:len(rows)] != rows:
+                      raise ValueError('history removed, changed or reordered: ' + str(key))
+          
+          def self_test():
+              old = {'history':[{'date':'2026-11-29','total':1}]}
+              preserve(old, {'history':old['history'] + [{'date':'2026-11-30','total':2}]})
+              for bad in ({'history':[]}, {'history':[{'date':'2026-11-29','total':2}]}, {}):
+                  try:
+                      preserve(old, bad)
+                  except ValueError:
+                      continue
+                  raise AssertionError('negative history test failed')
+          
+          self_test()
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          kind = os.environ['GITHUB_EVENT_NAME']
+          baseline = '0a0c02d2cd404729379563e173addb4042d2844a'
+          if kind == 'push':
+              before = event['before']
+          elif kind == 'pull_request':
+              before = event['pull_request']['base']['sha']
+          else:
+              before = baseline
+          if not before or set(before) == {'0'}:
+              before = baseline
+          new = json.loads(Path('data-volume.json').read_text())
+          for ref in dict.fromkeys((baseline, before)):
+              old = json.loads(subprocess.check_output(['git','show',ref+':data-volume.json'], text=True))
+              preserve(old, new)
+          print('DATA_VOLUME_HISTORY_PRESERVED; append-only comparison and negative tests passed')
           PY
 
   deployed:
