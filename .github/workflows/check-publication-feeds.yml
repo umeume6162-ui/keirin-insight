@@ -139,6 +139,9 @@ jobs:
       - name: Check Python syntax without writing bytecode
         run: python -c "import ast; from pathlib import Path; ast.parse(Path('scripts/build_feeds.py').read_text(encoding='utf-8'))"
 
+      - name: Test integrated quantity source reconciliation offline
+        run: PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --integrated-source-self-test
+
       - name: Check data volume history preservation
         run: |
           python - <<'PY'
