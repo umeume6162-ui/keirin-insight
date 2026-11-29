@@ -425,7 +425,26 @@ def preview_ki_ledger_volume(secret):
             raise ValueError('KI ledger missing header')
         rows = [r for r in values[1:] if any(cleaned(x) for x in r)]
         print('KI_LEDGER_RAW_PREVIEW', json.dumps({'tab':name,'nonblankRows':len(rows)},ensure_ascii=False))
-    print('KI_LEDGER_RAW_PREVIEW_ONLY; not validated unique counts; no writes')
+        headers = values[0]
+        expected = {
+            'KI｜日次出走表': ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','発走前ライン','元URL','取得日時JST','収集状態','レースキー','ソースID'],
+            'KI｜日次結果': ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','着順原文','決まり手','個人状況・例外','元URL','取得日時JST','レースキー'],
+            'V99選手結果蓄積': HEADERS
+        }[name]
+        if headers != expected:
+            raise ValueError('KI ledger header mismatch: '+name)
+        keys = Counter()
+        invalid = 0
+        for row in rows:
+            d = dict(zip(headers,[cleaned(x) for x in row]+['']*max(0,len(headers)-len(row))))
+            day,code,race,num = (d[k] for k in ('開催日','場コード','R','車番'))
+            if not (re.fullmatch(r'20\\d{2}-\\d{2}-\\d{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
+                invalid += 1
+                continue
+            keys[(day,int(code),int(race),int(num))] += 1
+        print('KI_LEDGER_KEY_PREVIEW',json.dumps(dict(tab=name,uniqueKeys=len(keys),duplicateRows=sum(keys.values())-len(keys),invalidRows=invalid,races=len({k[:3] for k in keys})),ensure_ascii=False))
+
+    print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
 
 
 def main():
