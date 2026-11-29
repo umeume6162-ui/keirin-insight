@@ -635,20 +635,35 @@ def preview_integrated_volume(secret, root):
     summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary_path:
         rows = [
+            ('競輪日次出走表', entries['races'], 'R'),
+            ('競輪日次結果', results['rows'], '行'),
+            ('競輪正式選手結果', formal['riderRows'], '行'),
             ('競輪正式結果', formal['races'], 'R'),
             ('競輪正式ライン', formal['lines'], 'R'),
             ('競輪正式選手ID', formal['identity'], '人'),
             ('競馬出走馬成績', jra['totals']['results'], '行'),
             ('競馬馬マスター', jra['totals']['horses'], '頭'),
+            ('競馬血統', jra['totals']['pedigree'], '頭'),
+            ('競馬コースマスター', jra['totals']['tracks'], '件'),
             ('V99公開基準', v99_diagnostic['publishedRows'], '行'),
             ('V99原本有効', ledger['ledgers']['V99選手結果蓄積']['rows'], '行'),
             ('V99基準差（当日増分ではない）', v99_diagnostic['definitionGap'], '行'),
         ]
         with open(summary_path, 'a', encoding='utf-8') as out:
             out.write('## 競輪・競馬 数量ドライラン\\n\\n'.replace('\\n', '\n'))
+            out.write(f'観測日（日本時間）：{day}／原本読取時点の累計。取得日・保存日とは別。\n\n')
             out.write('| 項目 | 件数 | 単位 |\n|---|---:|---|\n')
             for label, value, unit in rows:
                 out.write(f'| {label} | {value:,} | {unit} |\n')
+            out.write('\n### 収録開催期間（取得・保存期間ではない）\n\n')
+            out.write('| 対象 | 開催期間 |\n|---|---|\n')
+            for label, period in [('競輪日次出走表', ki['cards']['period']),
+                                  ('競輪日次結果', ki['results']['period']),
+                                  ('競輪正式結果', ki['races']['period']),
+                                  ('V99原本有効', event_period(ledger['ledgers']['V99選手結果蓄積'])),
+                                  ('競馬出走馬成績', jr['period'])]:
+                out.write(f"| {label} | {period or '不明'} |\n")
+            out.write('\n各集計は重複する可能性があり、合算不可。\n')
             out.write('\n### データ品質（正式照合率とは別）\n\n')
             out.write('| 指標 | 分子 / 分母 | 割合 |\n|---|---:|---:|\n')
             metrics = [
