@@ -307,6 +307,17 @@ def self_test_auto():
         pass
     else:
         raise AssertionError("Conflicting publications accepted")
+    # A third agreeing publication must not conceal an earlier conflict.
+    calls.clear()
+    try:
+        collect_auto("2026-09-10", "27", "京王閣", 2, "A3", 7,
+                     sources=[("a", read("a", changed)),
+                              ("b", read("b", official)),
+                              ("c", read("c", journalist))], allow_single=True)
+    except ValueError:
+        assert calls == ["a", "b"]
+    else:
+        raise AssertionError("Earlier conflict concealed by third source")
     # An explicitly discovered venue URL is validated, not guessed.
     observed = "https://keirin.kdreams.jp/kurume/racedetail/8320261001010002/?pageType=showResult"
     def fake_observed(url):
