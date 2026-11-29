@@ -1,6 +1,198 @@
 {
   "schema": "race-data-volume-v1",
-  "asOf": null,
-  "ki": {},
-  "jra": {}
+  "asOf": "2026-11-29",
+  "ki": {
+    "cards": {
+      "total": 301,
+      "unit": "R",
+      "countBasis": "日次出走表のレース数",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 301
+        }
+      ],
+      "notes": "出走表2,107行。当日取得日付0行、前回比0行（行単位）。",
+      "coverage": [
+        {
+          "label": "ライン項目記載率",
+          "numerator": 987,
+          "denominator": 2107
+        }
+      ],
+      "missing": [
+        {
+          "label": "ライン空欄（ライン不要競走を含む可能性あり）",
+          "count": 1120,
+          "unit": "行"
+        }
+      ]
+    },
+    "results": {
+      "total": 1001,
+      "unit": "行",
+      "countBasis": "日次結果保存行数",
+      "daily": null,
+      "change": 0,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 1001
+        }
+      ],
+      "acquiredToday": 63,
+      "notes": "143R。V99と合算しない。"
+    },
+    "form": {
+      "total": 20244,
+      "unit": "行",
+      "countBasis": "V99選手結果蓄積",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 20244
+        }
+      ],
+      "notes": "日次結果と重複範囲未確認。"
+    }
+  },
+  "jra": {
+    "results": {
+      "total": 2654,
+      "unit": "行",
+      "countBasis": "全出走馬成績",
+      "daily": null,
+      "change": 0,
+      "period": "2026-11-07～2026-11-28（8開催日）",
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 2654
+        }
+      ],
+      "acquiredToday": 24,
+      "coverage": [
+        {
+          "label": "騎手名記載率",
+          "numerator": 2654,
+          "denominator": 2654
+        },
+        {
+          "label": "調教師名記載率",
+          "numerator": 2654,
+          "denominator": 2654
+        },
+        {
+          "label": "走破時計記載率",
+          "numerator": 2638,
+          "denominator": 2654
+        },
+        {
+          "label": "上がり3F記載率",
+          "numerator": 2583,
+          "denominator": 2654
+        },
+        {
+          "label": "馬ID記載率",
+          "numerator": 99,
+          "denominator": 2654
+        },
+        {
+          "label": "血統充足率",
+          "numerator": 42,
+          "denominator": 2654
+        }
+      ],
+      "joinRate": [
+        {
+          "label": "馬マスター結合率",
+          "numerator": 42,
+          "denominator": 2654
+        }
+      ]
+    },
+    "horses": {
+      "total": 43,
+      "unit": "頭",
+      "countBasis": "馬マスター保存数",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 43
+        }
+      ]
+    },
+    "pedigree": {
+      "total": 43,
+      "unit": "頭",
+      "countBasis": "父・母・母父記載済み馬マスター",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 43
+        }
+      ]
+    },
+    "tracks": {
+      "total": 60,
+      "unit": "件",
+      "countBasis": "コースマスター保存数（公式照合合格数ではない）",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "確認済み集計（正式照合合格数とは別）",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 60
+        }
+      ]
+    }
+  },
+  "asOfPrecision": "date",
+  "quality": {
+    "ki": [
+      {
+        "label": "ID記載率",
+        "numerator": 461,
+        "denominator": 1445
+      },
+      {
+        "label": "台帳の公式照合済み割合",
+        "numerator": 279,
+        "denominator": 1445
+      }
+    ],
+    "jra": [
+      {
+        "label": "レース収録頭数一致率（正式照合とは別）",
+        "numerator": 178,
+        "denominator": 187
+      }
+    ]
+  },
+  "notes": [
+    "集計基準日は日本時間。正確な時刻は未記録。",
+    "当日取得日付件数と新規保存件数は別。",
+    "未確認値はnullまたは未掲載。"
+  ]
 }
