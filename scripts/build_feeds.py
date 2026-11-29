@@ -319,6 +319,7 @@ def preview_jra_volume(secret):
     from google.oauth2 import service_account
     from google.auth.transport.requests import AuthorizedSession
     specs = [
+        ('全レース台帳', 'Z', ['レースID','開催日','競馬場','開催回','日次','R','レース名','競走区分','年齢条件','クラス','芝ダート障害','距離m','コース','馬場状態','天候','頭数','ペース','前半3F','後半3F','勝ち時計','1着馬ID','2着馬ID','3着馬ID','取得日','出典URL','検証状態']),
         ('全出走馬成績', 'AA', ['レースID','馬ID','馬番','枠番','馬名','年齢','性別','斤量','騎手','調教師','着順','走破時計','着差','1角','2角','3角','4角','上がり3F','人気','馬体重','増減','父','母','母父','取得日','出典URL','検証状態']),
         ('馬マスター', 'M', ['公式馬ID','馬名','性別','生年月日','父','母','母父','生産者ID','調教師ID','現役状態','出典URL','取得日','検証状態']),
         ('コースマスター', 'O', ['コースID','競馬場','コース','種別','回り','一周m','直線m','高低差m','幅最小m','幅最大m','距離原文','諸元原文','出典URL','取得日','検証状態'])
@@ -340,7 +341,7 @@ def preview_jra_volume(secret):
             raise ValueError('JRA preview header mismatch: ' + name)
         tables.append([dict(zip(headers, [cleaned(x) for x in row] + [''] * (len(headers)-len(row))))
                        for row in values[1:] if any(cleaned(x) for x in row)])
-    results, horses, tracks = tables
+    race_ledger, results, horses, tracks = tables
     def unique(rows, fields):
         keys = [tuple(row[k] for k in fields) for row in rows]
         if any(not all(k) for k in keys) or len(keys) != len(set(keys)):
@@ -349,6 +350,12 @@ def preview_jra_volume(secret):
     totals = dict(results=unique(results, ['レースID','馬番']),
                   horses=unique(horses, ['公式馬ID']),
                   tracks=unique(tracks, ['コースID']))
+    unique(race_ledger, ['レースID'])
+    race_counts = Counter(row['レースID'] for row in results)
+    if any(not row['頭数'].isdigit() for row in race_ledger):
+        raise ValueError('JRA race headcount missing or invalid')
+    simple = sum(race_counts[row['レースID']] == int(row['頭数']) for row in race_ledger)
+    print('JRA_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=simple,denominator=len(race_ledger)),ensure_ascii=False))
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
     print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
     master = {row['公式馬ID']: row for row in horses}
