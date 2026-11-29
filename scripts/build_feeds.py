@@ -400,6 +400,31 @@ def preview_ki_verified_volume(root):
     print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
 
 
+
+def preview_ki_ledger_volume(secret):
+    """Read complete existing daily/V99 ledgers; report counts separately."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    names = ['KI｜日次出走表','KI｜日次結果','V99選手結果蓄積']
+    creds = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+    with AuthorizedSession(creds) as session:
+        response = session.get('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+'/values:batchGet',
+            params=[('ranges', "'"+name+"'!A1:AZ") for name in names], timeout=60)
+        if response.status_code != 200:
+            raise ValueError('KI ledger preview HTTP '+str(response.status_code))
+        ranges = response.json()['valueRanges']
+    if len(ranges) != len(names):
+        raise ValueError('KI ledger preview missing range')
+    for name,item in zip(names,ranges):
+        values = item.get('values',[])
+        if not values or not any(values[0]):
+            raise ValueError('KI ledger missing header')
+        rows = [r for r in values[1:] if any(cleaned(x) for x in r)]
+        print('KI_LEDGER_RAW_PREVIEW', json.dumps({'tab':name,'nonblankRows':len(rows)},ensure_ascii=False))
+    print('KI_LEDGER_RAW_PREVIEW_ONLY; not validated unique counts; no writes')
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
@@ -408,7 +433,11 @@ def main():
     parser.add_argument('--allow-rebuild',action='store_true',help='Manual repair only, not used by automation')
     parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
     parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
+    parser.add_argument('--ki-ledger-volume-preview', action='store_true', help='Read-only daily and V99 ledger row preview')
     args=parser.parse_args()
+    if args.ki_ledger_volume_preview:
+        preview_ki_ledger_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+        return
     if args.jra_volume_preview:
         preview_jra_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
         return
