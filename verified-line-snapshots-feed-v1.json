@@ -1074,14 +1074,14 @@
       "trackCode": "75",
       "race": 3,
       "size": 7,
-      "verifiedDate": "2026-11-24",
+      "verifiedDate": "2026-11-29",
       "officialVerification": {
         "status": "verified",
-        "source": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_3.html",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020003/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT",
         "method": "published_single_source_forecast",
         "forecastType": "media_prediction",
         "matchingSources": [
-          "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_3.html"
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020003/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"
         ],
         "fields": [
           "completePreRaceLineGroups",
@@ -1090,10 +1090,22 @@
         ],
         "sourceProof": {
           "kind": "published_pre_race_forecast",
-          "provider": "オッズパーク競輪",
-          "retrievedDate": "2026-11-24",
-          "evidenceRef": "ODDSPARK-20261124-75-03-FULL-LINE",
-          "comparison": "Source page displays all 7 entrants' names, comments and ordered pre-race line groups; rider identities cross-checked with verified rider results."
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-11-29",
+          "retrievedAt": "2026-11-28T16:53:43.695444+00:00",
+          "evidenceRef": "KDREAMS-LINE-20261129-75-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!U7",
+          "archivedOriginalHtml": false,
+          "comparison": "7/7 rider identities and published groups matched; retrospective retrieval, not pre-start capture or actual race order.",
+          "sha256": "02effbda997175b9b7e54d85c7ed16064c31775eee8afbfac7a1a0bde2f142e5",
+          "previousSourceProof": {
+            "kind": "published_pre_race_forecast",
+            "provider": "オッズパーク競輪",
+            "retrievedDate": "2026-11-24",
+            "evidenceRef": "ODDSPARK-20261124-75-03-FULL-LINE",
+            "comparison": "Source page displays all 7 entrants' names, comments and ordered pre-race line groups; rider identities cross-checked with verified rider results."
+          },
+          "previousSource": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_3.html"
         }
       },
       "forecastGroups": [
@@ -1193,14 +1205,14 @@
       "trackCode": "75",
       "race": 4,
       "size": 7,
-      "verifiedDate": "2026-11-24",
+      "verifiedDate": "2026-11-29",
       "officialVerification": {
         "status": "verified",
-        "source": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_4.html",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020004/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT",
         "method": "published_single_source_forecast",
         "forecastType": "media_prediction",
         "matchingSources": [
-          "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_4.html"
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020004/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"
         ],
         "fields": [
           "completePreRaceLineGroups",
@@ -1209,10 +1221,22 @@
         ],
         "sourceProof": {
           "kind": "published_pre_race_forecast",
-          "provider": "オッズパーク競輪",
-          "retrievedDate": "2026-11-24",
-          "evidenceRef": "ODDSPARK-20261124-75-04-FULL-LINE",
-          "comparison": "Source page displays all 7 entrants' names, comments and ordered pre-race line groups; rider identities cross-checked with verified rider results."
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-11-29",
+          "retrievedAt": "2026-11-28T16:53:45.731632+00:00",
+          "evidenceRef": "KDREAMS-LINE-20261129-75-4",
+          "sourceSnapshot": "KI｜レース結果手動照合!U8",
+          "archivedOriginalHtml": false,
+          "comparison": "7/7 rider identities and published groups matched; retrospective retrieval, not pre-start capture or actual race order.",
+          "sha256": "d289fee4be1ec3e8a78f8bed88a0cb5708ec81768611fd418143bb0190391f40",
+          "previousSourceProof": {
+            "kind": "published_pre_race_forecast",
+            "provider": "オッズパーク競輪",
+            "retrievedDate": "2026-11-24",
+            "evidenceRef": "ODDSPARK-20261124-75-04-FULL-LINE",
+            "comparison": "Source page displays all 7 entrants' names, comments and ordered pre-race line groups; rider identities cross-checked with verified rider results."
+          },
+          "previousSource": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_4.html"
         }
       },
       "forecastGroups": [
@@ -1435,14 +1459,14 @@
       "trackCode": "75",
       "race": 6,
       "size": 7,
-      "verifiedDate": "2026-11-24",
+      "verifiedDate": "2026-11-29",
       "officialVerification": {
         "status": "verified",
-        "source": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_6.html",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020006/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT",
         "method": "published_single_source_forecast",
         "forecastType": "media_prediction",
         "matchingSources": [
-          "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_6.html"
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261004020006/?pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"
         ],
         "fields": [
           "completePreRaceLineGroups",
@@ -1451,10 +1475,22 @@
         ],
         "sourceProof": {
           "kind": "published_pre_race_forecast",
-          "provider": "オッズパーク競輪",
-          "retrievedDate": "2026-11-24",
-          "evidenceRef": "ODDSPARK-20261124-75-06-FULL-LINE",
-          "comparison": "Actual published ordered groups and seven named riders checked against 7 verified rider-result entries; media prediction, not observed race order."
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-11-29",
+          "retrievedAt": "2026-11-28T16:53:50.313088+00:00",
+          "evidenceRef": "KDREAMS-LINE-20261129-75-6",
+          "sourceSnapshot": "KI｜レース結果手動照合!U10",
+          "archivedOriginalHtml": false,
+          "comparison": "7/7 rider identities and published groups matched; retrospective retrieval, not pre-start capture or actual race order.",
+          "sha256": "8c5d40551224478867f812cdad8cd8c53bcd17ed5d9e7784940b929d528c3321",
+          "previousSourceProof": {
+            "kind": "published_pre_race_forecast",
+            "provider": "オッズパーク競輪",
+            "retrievedDate": "2026-11-24",
+            "evidenceRef": "ODDSPARK-20261124-75-06-FULL-LINE",
+            "comparison": "Actual published ordered groups and seven named riders checked against 7 verified rider-result entries; media prediction, not observed race order."
+          },
+          "previousSource": "https://sp.oddspark.com/keirin/yosou/matsuyama/2026/1005_6.html"
         }
       },
       "forecastGroups": [
