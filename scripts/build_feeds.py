@@ -373,6 +373,7 @@ def preview_jra_volume(secret):
     print('JRA_QUALITY_PREVIEW', json.dumps(quality, ensure_ascii=False))
 
     print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
+    return dict(totals=totals,quality=quality,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
 
 
 
@@ -413,6 +414,7 @@ def preview_ki_verified_volume(root):
     if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
         raise ValueError('Formal feed summary mismatch')
     print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
+    return counts
 
 
 
@@ -432,6 +434,7 @@ def preview_ki_ledger_volume(secret):
     if len(ranges) != len(names):
         raise ValueError('KI ledger preview missing range')
     identities = {}
+    summaries = {}
     line_count = 0
     for name,item in zip(names,ranges):
         values = item.get('values',[])
@@ -470,11 +473,13 @@ def preview_ki_ledger_volume(secret):
         if invalid or sum(keys.values()) != len(keys):
             raise ValueError('KI ledger invalid or duplicate keys: '+name)
         identities[name] = identity_rows
+        summaries[name] = dict(rows=len(keys),races=len({k[:3] for k in keys}),first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates))
         print('KI_LEDGER_PERIOD_PREVIEW',json.dumps(dict(tab=name,first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates)),ensure_ascii=False))
     entries, results = identities[names[0]], identities[names[1]]
     joined = sum(1 for k,v in results.items() if all(v) and entries.get(k)==v)
     print('KI_DAILY_QUALITY_PREVIEW',json.dumps(dict(lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results))),ensure_ascii=False))
     print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
+    return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results)))
 
 
 def main():
