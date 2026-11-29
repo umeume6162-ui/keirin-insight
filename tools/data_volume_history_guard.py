@@ -35,7 +35,42 @@ def preserve(old, new):
                         if candidate.get(field) != item[field]:
                             raise ValueError('count definition changed: ' + sport + '/' + name + '/' + field)
 
+def append_observation(rows, day, metrics):
+    """Append a changed observation without modifying the existing history."""
+    from datetime import date
+    date.fromisoformat(day)
+    if not metrics or set(metrics) & {'date','sequence'}:
+        raise ValueError('invalid observation metrics')
+    if any(v is not None and (type(v) is not int or v < 0) for v in metrics.values()):
+        raise ValueError('invalid observation count')
+    if ('numerator' in metrics) != ('denominator' in metrics):
+        raise ValueError('incomplete ratio')
+    if metrics.get('numerator') is not None and metrics.get('denominator') is not None and metrics['numerator'] > metrics['denominator']:
+        raise ValueError('ratio exceeds denominator')
+    if rows and day < rows[-1]['date']:
+        raise ValueError('observation date regressed')
+    if rows and rows[-1]['date'] == day and all(rows[-1].get(k) == v for k,v in metrics.items()) and all(k in rows[-1] for k in metrics):
+        return list(rows)
+    seq = max((r.get('sequence',1) for r in rows if r['date']==day),default=0)+1
+    return list(rows)+[dict(date=day,sequence=seq,**metrics)]
+
+def observation_self_test():
+    old = [{'date':'2026-11-29','total':1}]
+    assert append_observation(old,'2026-11-29',{'total':1}) == old
+    new = append_observation(old,'2026-11-29',{'total':2})
+    assert new[-1] == {'date':'2026-11-29','sequence':2,'total':2}
+    assert append_observation(new,'2026-11-29',{'total':2}) == new
+    assert append_observation(new,'2026-11-30',{'total':2})[-1]['sequence']==1
+    preserve({'history':old},{'history':new})
+    for day,metrics in [('2026-11-28',{'total':1}),('2026-11-29',{'numerator':3,'denominator':2}),('2026-11-29',{'total':-1})]:
+        try:
+            append_observation(new,day,metrics)
+        except ValueError:
+            continue
+        raise AssertionError('invalid observation accepted')
+
 def self_test():
+    observation_self_test()
     duplicate = {'metrics':[{'label':'x','history':[]},{'label':'x','history':[]}]}
     try:
         preserve({}, duplicate)
