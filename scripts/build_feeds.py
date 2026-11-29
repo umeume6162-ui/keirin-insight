@@ -351,6 +351,15 @@ def preview_jra_volume(secret):
                   tracks=unique(tracks, ['コースID']))
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
     print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
+    master = {row['公式馬ID']: row for row in horses}
+    denominator = len(results)
+    quality = {field: {'numerator': sum(bool(row[field]) for row in results), 'denominator': denominator}
+               for field in ('騎手','調教師','走破時計','上がり3F','馬ID')}
+    matched = [row for row in results if row['馬ID'] and row['馬ID'] in master]
+    quality['馬マスター結合'] = {'numerator': len(matched), 'denominator': denominator}
+    quality['血統充足'] = {'numerator': sum(all(row[k] for k in ('父','母','母父')) for row in results), 'denominator': denominator}
+    print('JRA_QUALITY_PREVIEW', json.dumps(quality, ensure_ascii=False))
+
     print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
 
 
