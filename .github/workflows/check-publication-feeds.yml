@@ -169,6 +169,32 @@ jobs:
                   raise AssertionError('negative history test failed')
           
           self_test()
+          def quality_self_test():
+              from copy import deepcopy
+              old = {'qualityHistory': [
+                  {'date':'2026-11-29','sequence':1,'numerator':1,'denominator':3},
+                  {'date':'2026-11-29','sequence':2,'numerator':2,'denominator':3}
+              ]}
+              good = deepcopy(old)
+              good['qualityHistory'].append({'date':'2026-11-30','sequence':1,'numerator':3,'denominator':3})
+              preserve(old, good)
+              for field, value in [('numerator',0),('denominator',4),('sequence',3)]:
+                  bad = deepcopy(old)
+                  bad['qualityHistory'][0][field] = value
+                  try:
+                      preserve(old, bad)
+                  except ValueError:
+                      continue
+                  raise AssertionError('quality mutation not detected: ' + field)
+              bad = deepcopy(old)
+              bad['qualityHistory'].reverse()
+              try:
+                  preserve(old, bad)
+              except ValueError:
+                  return
+              raise AssertionError('history reorder not detected')
+
+          quality_self_test()
           event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           kind = os.environ['GITHUB_EVENT_NAME']
           baseline = '0a0c02d2cd404729379563e173addb4042d2844a'
@@ -185,6 +211,44 @@ jobs:
               old = json.loads(subprocess.check_output(['git','show',ref+':data-volume.json'], text=True))
               preserve(old, new)
           print('DATA_VOLUME_HISTORY_PRESERVED; append-only comparison and negative tests passed')
+          PY
+
+  jra-readonly-probe:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-jra-read]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: JRA read-only access probe
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python - <<'PY'
+          import os, json
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          try:
+              creds = service_account.Credentials.from_service_account_info(
+                  json.loads(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON']),
+                  scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+              url = 'https://sheets.googleapis.com/v4/spreadsheets/1pOure7IU_kS9EL1wmg4yDQaJGBw40YBagO3yfsxpcq4/values:batchGet'
+              with AuthorizedSession(creds) as session:
+                  response = session.get(url, params={'ranges': ["'現行仕様'!A1:B2", "'全出走馬成績'!A1:B2"]}, timeout=30)
+              print('JRA_READ_HTTP', response.status_code)
+              if response.status_code != 200:
+                  raise SystemExit('JRA_READ_NOT_CONFIRMED')
+              ranges = response.json().get('valueRanges', [])
+              if len(ranges) != 2 or not all(x.get('values') for x in ranges):
+                  raise SystemExit('JRA_READ_EMPTY')
+              print('JRA_READ_OK; two existing ranges; no values or credentials logged; no writes')
+          except Exception as exc:
+              raise SystemExit('JRA_READ_ERROR: ' + type(exc).__name__) from None
           PY
 
   deployed:
