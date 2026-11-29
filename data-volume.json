@@ -21,7 +21,21 @@
         {
           "label": "ライン項目記載率",
           "numerator": 1057,
-          "denominator": 2107
+          "denominator": 2107,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "sequence": 1,
+              "numerator": 987,
+              "denominator": 2107
+            },
+            {
+              "date": "2026-11-29",
+              "sequence": 2,
+              "numerator": 1057,
+              "denominator": 2107
+            }
+          ]
         }
       ],
       "missing": [
