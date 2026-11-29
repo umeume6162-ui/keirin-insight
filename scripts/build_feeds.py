@@ -387,13 +387,16 @@ def preview_ki_verified_volume(root):
     keys = [(r['date'],r['trackCode'],r['race'],r['number']) for r in rr]
     if len(keys) != len(set(keys)) or any(not all(k) for k in keys):
         raise ValueError('Formal rider key missing or duplicated')
-    identity = {id_key(r) for r in ids['riders']}
+    # Preserve the published quantity metric: whitespace only, no prefecture aliases.
+    def volume_identity(r):
+        return tuple(re.sub(r'\s+', '', str(r[k])) for k in ('name','prefecture','period'))
+    identity = {volume_identity(r) for r in ids['riders']}
     if len(identity) != len(ik):
         raise ValueError('Formal ID identity duplicate')
-    people = {id_key(r) for r in rr}
+    people = {volume_identity(r) for r in rr}
     counts = dict(races=len(rk), lines=len(lk), identity=len(ik), riderRows=len(rr),
                   lineJoin={'numerator':len(rk & lk),'denominator':len(rk)},
-                  idRowJoin={'numerator':sum(id_key(r) in identity for r in rr),'denominator':len(rr)},
+                  idRowJoin={'numerator':sum(volume_identity(r) in identity for r in rr),'denominator':len(rr)},
                   idPersonJoin={'numerator':len(people & identity),'denominator':len(people)})
     if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
         raise ValueError('Formal feed summary mismatch')
