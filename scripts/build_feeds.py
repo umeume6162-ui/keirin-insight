@@ -561,10 +561,11 @@ def preview_integrated_volume(secret, root):
             previous = old[sport][name]
             if item['total'] == previous['total'] and item['history'] != previous['history']:
                 item['change'] = 0
-    preserve(old, candidate)
+    from data_volume_history_guard import validate_candidate
+    validate_candidate(old, candidate)
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
-        dailyCandidateValidated=True, formal=formal, jra=jra,
+        dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
         v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
         publishable=False), ensure_ascii=False))
     return candidate
