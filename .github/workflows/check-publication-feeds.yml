@@ -163,6 +163,27 @@ jobs:
           print('DATA_VOLUME_HISTORY_PRESERVED; append-only comparison and negative tests passed')
           PY
 
+  jra-volume-preview:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-jra-volume]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: Read-only JRA volume preview
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python scripts/build_feeds.py --jra-volume-preview
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
   jra-readonly-probe:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-jra-read]')
     runs-on: ubuntu-latest
