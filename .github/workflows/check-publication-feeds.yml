@@ -7,6 +7,8 @@ on:
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
+      - 'data-volume.json'
+      - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
@@ -26,6 +28,8 @@ on:
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
+      - 'data-volume.json'
+      - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
@@ -62,6 +66,70 @@ jobs:
         if: ${{ success() || failure() }}
         run: node tools/test_mobile_result_contract.cjs
 
+      - name: Check data volume schema and observation integrity
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import date
+          from pathlib import Path
+          
+          def require(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          
+          def count(value):
+              return value is None or (type(value) is int and value >= 0)
+          
+          def ratio(item):
+              n, d = item['numerator'], item['denominator']
+              require(count(n) and count(d), 'invalid ratio counts')
+              require(n is None or d is None or n <= d, 'numerator exceeds denominator')
+          
+          def history(items, metric=False):
+              seen = set()
+              previous = None
+              for item in items:
+                  day = date.fromisoformat(item['date'])
+                  seq = item.get('sequence', 1)
+                  require(type(seq) is int and seq >= 1, 'invalid sequence')
+                  key = (day, seq, item.get('label', ''))
+                  require(key not in seen, 'duplicate observation')
+                  seen.add(key)
+                  require(previous is None or (day, seq) >= previous, 'unordered history')
+                  previous = (day, seq)
+                  if metric:
+                      ratio(item)
+                  else:
+                      require(count(item['total']), 'invalid history total')
+          
+          data = json.loads(Path('data-volume.json').read_text(encoding='utf-8'))
+          require(data['schema'] == 'race-data-volume-v1', 'invalid schema')
+          date.fromisoformat(data['asOf'])
+          for sport, expected in {
+              'ki': {'cards':'R','results':'行','form':'行','races':'R','lines':'R','identity':'人'},
+              'jra': {'results':'行','horses':'頭','pedigree':'頭','tracks':'件'}
+          }.items():
+              for name, unit in expected.items():
+                  item = data[sport][name]
+                  require(item['unit'] == unit and bool(item['countBasis']), 'invalid unit or basis')
+                  for field in ('total','daily','acquiredToday'):
+                      if field in item:
+                          require(count(item[field]), 'invalid count: ' + field)
+                  require(item['change'] is None or type(item['change']) is int, 'invalid change')
+                  history(item['history'])
+                  for group in ('coverage','joinRate'):
+                      for metric in item.get(group, []):
+                          ratio(metric)
+                          history(metric.get('history', []), True)
+                  for missing in item.get('missing', []):
+                      require(count(missing['count']) and bool(missing['unit']), 'invalid missing count')
+              history(data[sport].get('qualityHistory', []), True)
+              for metric in data.get('quality', {}).get(sport, []):
+                  ratio(metric)
+                  history(metric.get('history', []), True)
+          print('DATA_VOLUME_SCHEMA_OK; historical preservation and source accuracy require separate comparison')
+          PY
+
   deployed:
     # Use current main for scheduled/manual checks or an explicitly tagged push.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-pages]')))
@@ -81,7 +149,7 @@ jobs:
           feeds = ('verified-results-feed-v1.json', 'verified-rider-results-feed-v1.json',
                    'verified-rider-ids-feed-v1.json', 'verified-line-snapshots-feed-v1.json',
                    'daily-board-feed-v1.json', 'collection-status-snapshot-v1.json',
-                   'ledger-status-snapshot-v1.json')
+                   'ledger-status-snapshot-v1.json', 'data-volume.json')
           archive = sorted(Path('daily-history').glob('[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json'))
           if not archive:
               raise SystemExit('Daily history files missing from main')
