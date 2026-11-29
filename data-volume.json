@@ -16,38 +16,52 @@
           "total": 301
         }
       ],
-      "notes": "出走表2,107行。当日取得日付0行、前回比0行（行単位）。",
+      "notes": "出走表2,107行。ライン記載1,057行（前回987行、+70行）。",
       "coverage": [
         {
           "label": "ライン項目記載率",
-          "numerator": 987,
+          "numerator": 1057,
           "denominator": 2107
         }
       ],
       "missing": [
         {
           "label": "ライン空欄（ライン不要競走を含む可能性あり）",
-          "count": 1120,
+          "count": 1050,
           "unit": "行"
         }
-      ]
+      ],
+      "acquiredToday": null
     },
     "results": {
-      "total": 1001,
+      "total": 1057,
       "unit": "行",
       "countBasis": "日次結果保存行数",
       "daily": null,
-      "change": 0,
+      "change": 56,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
         {
           "date": "2026-11-29",
-          "total": 1001
+          "total": 1001,
+          "sequence": 1
+        },
+        {
+          "date": "2026-11-29",
+          "sequence": 2,
+          "total": 1057
         }
       ],
-      "acquiredToday": 63,
-      "notes": "143R。V99と合算しない。"
+      "acquiredToday": null,
+      "notes": "151R（前回143R、+8R）。V99と合算しない。当日取得日付件数は今回未確認。",
+      "joinRate": [
+        {
+          "label": "出走表・結果の本人情報結合率",
+          "numerator": 1057,
+          "denominator": 1057
+        }
+      ]
     },
     "form": {
       "total": 20244,
@@ -120,7 +134,8 @@
           "numerator": 42,
           "denominator": 2654
         }
-      ]
+      ],
+      "notes": "単純頭数不一致9Rは取消4R・除外5R。正式照合率とは別。"
     },
     "horses": {
       "total": 43,
@@ -166,7 +181,16 @@
           "total": 60
         }
       ]
-    }
+    },
+    "qualityHistory": [
+      {
+        "date": "2026-11-29",
+        "sequence": 1,
+        "label": "単純頭数一致率",
+        "numerator": 178,
+        "denominator": 187
+      }
+    ]
   },
   "asOfPrecision": "date",
   "quality": {
@@ -187,12 +211,19 @@
         "label": "レース収録頭数一致率（正式照合とは別）",
         "numerator": 178,
         "denominator": 187
+      },
+      {
+        "label": "取消・除外考慮後の頭数整合率（正式照合とは別）",
+        "numerator": 187,
+        "denominator": 187
       }
     ]
   },
   "notes": [
     "集計基準日は日本時間。正確な時刻は未記録。",
     "当日取得日付件数と新規保存件数は別。",
-    "未確認値はnullまたは未掲載。"
+    "未確認値はnullまたは未掲載。",
+    "同日内の履歴はsequenceで観測順を保持。時刻は未確認。",
+    "競輪日次出走表・結果のキー重複は各0件。"
   ]
 }
