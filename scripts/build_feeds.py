@@ -482,6 +482,35 @@ def preview_ki_ledger_volume(secret):
     return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results)))
 
 
+def preview_integrated_volume(secret, root):
+    """Read-only integration preview. Never replace the published quantity JSON."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+    from data_volume_history_guard import daily_quality_candidate, preserve
+    from datetime import timedelta
+    old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
+    if old.get('schema') != 'race-data-volume-v1':
+        raise ValueError('unexpected quantity schema')
+    ledger = preview_ki_ledger_volume(secret)
+    formal = preview_ki_verified_volume(root)
+    jra = preview_jra_volume(secret)
+    entries = ledger['ledgers']['KI｜日次出走表']
+    results = ledger['ledgers']['KI｜日次結果']
+    if ledger['lineField']['denominator'] != entries['rows'] or ledger['identityJoin']['denominator'] != results['rows']:
+        raise ValueError('daily denominator mismatch')
+    day = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    candidate = daily_quality_candidate(old, day, entries['rows'], entries['races'],
+                                        results['rows'], results['races'],
+                                        ledger['lineField']['numerator'], ledger['identityJoin']['numerator'])
+    preserve(old, candidate)
+    # Other sections remain provisional until their full metric mapping is validated.
+    print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
+        dailyCandidateValidated=True, formal=formal, jra=jra,
+        v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
+        publishable=False), ensure_ascii=False))
+    return candidate
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
@@ -491,7 +520,11 @@ def main():
     parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
     parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
     parser.add_argument('--ki-ledger-volume-preview', action='store_true', help='Read-only daily and V99 ledger row preview')
+    parser.add_argument('--integrated-volume-preview', action='store_true', help='Read-only integrated quantity preview; never publishes')
     args=parser.parse_args()
+    if args.integrated_volume_preview:
+        preview_integrated_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root))
+        return
     if args.ki_ledger_volume_preview:
         preview_ki_ledger_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
         return
