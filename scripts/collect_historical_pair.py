@@ -132,7 +132,7 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
             def read_kdreams():
                 return kdreams.extract(kdreams.fetch(kd_url), day, code, track,
                                       number, class_name, cars, kd_url)
-            sources.append(("kdreams", read_kdreams))
+            sources.insert(0, ("kdreams", read_kdreams))
     # Discovery is unrestricted, but extraction is limited to evidence-backed
     # public URLs and implemented, strict source-specific parsers. Unknown sites
     # are candidates for research, not guessed HTML extraction or a PASS.
@@ -154,7 +154,7 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
                 def read_observed_kdreams(link=url):
                     return kdreams.extract(kdreams.fetch(link), day, code,
                                            track, number, class_name, cars, link)
-                sources.append((f"observed_kdreams_{index}", read_observed_kdreams))
+                sources.insert(index, (f"observed_kdreams_{index}", read_observed_kdreams))
             else:
                 raise ValueError("Observed source lacks a verified result adapter")
     if not sources or len(sources) > 22:
@@ -192,6 +192,15 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
             continue
         # Record only bounded stage codes, never private HTML/URLs or raw errors.
         attempts.append({"source": source_name, "status": "OBSERVED"})
+        # In single-source intake mode, never conceal an observed conflict.
+        if allow_single and collected:
+            for earlier in collected:
+                try:
+                    check = compare({"observations": [earlier, observation]})
+                except ValueError as exc:
+                    raise ValueError("Result publication comparison failed") from exc
+                if check["disagreements"]:
+                    raise ValueError("Result publications disagree; hold for review")
         # Recompute every pair, including when earlier publications disagreed.
         for earlier in collected:
             candidate = {"observations": [earlier, observation]}
@@ -298,6 +307,17 @@ def self_test_auto():
         pass
     else:
         raise AssertionError("Conflicting publications accepted")
+    # A third agreeing publication must not conceal an earlier conflict.
+    calls.clear()
+    try:
+        collect_auto("2026-09-10", "27", "京王閣", 2, "A3", 7,
+                     sources=[("a", read("a", changed)),
+                              ("b", read("b", official)),
+                              ("c", read("c", journalist))], allow_single=True)
+    except ValueError:
+        assert calls == ["a", "b"]
+    else:
+        raise AssertionError("Earlier conflict concealed by third source")
     # An explicitly discovered venue URL is validated, not guessed.
     observed = "https://keirin.kdreams.jp/kurume/racedetail/8320261001010002/?pageType=showResult"
     def fake_observed(url):
