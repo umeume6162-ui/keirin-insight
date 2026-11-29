@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 301
+    "rows": 305
   },
   "riders": [
     {
@@ -7246,6 +7246,102 @@
           "https://www.chariloto.com/keirin_athletes/14169"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014169"
+      }
+    },
+    {
+      "id": "015508",
+      "name": "菅野 航基",
+      "prefecture": "宮城",
+      "period": "119",
+      "source": "https://keirin.jp/pc/racerprofile?snum=015508",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=015508",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=015508",
+          "https://www.chariloto.com/keirin_athletes/15508"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-015508"
+      }
+    },
+    {
+      "id": "014949",
+      "name": "石口 慶多",
+      "prefecture": "兵庫",
+      "period": "103",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014949",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014949",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014949",
+          "https://www.chariloto.com/keirin_athletes/14949"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014949"
+      }
+    },
+    {
+      "id": "011634",
+      "name": "中澤 央治",
+      "prefecture": "大阪",
+      "period": "59",
+      "source": "https://keirin.jp/pc/racerprofile?snum=011634",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=011634",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=011634",
+          "https://www.chariloto.com/keirin_athletes/11634"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-011634"
+      }
+    },
+    {
+      "id": "014171",
+      "name": "深見 仁哉",
+      "prefecture": "愛知",
+      "period": "91",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014171",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014171",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014171",
+          "https://www.chariloto.com/keirin_athletes/14171"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014171"
       }
     }
   ],
