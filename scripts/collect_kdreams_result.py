@@ -123,7 +123,7 @@ def extract(html, day, code, track, race, class_name, cars, url):
         # Anchor to the source-labelled identity cell, not a fragile td index.
         identities = [i for i, cell in enumerate(cells)
                       if re.fullmatch(r"(?:.+/\d{1,3}/\d{2,3}|.+外国/(?:\d{1,3}|[-—－]?)/(?:\d{1,3}|[-—－]?))",
-                                      compact(cell.get_text(" ", strip=True)))]
+                                      compact(cell.get_text(" ", strip=True)).removesuffix("(欠車)"))]
         if not identities:
             continue  # heading/guide/footer row, not a rider
         if len(identities) != 1 or identities[0] == 0 or identities[0] + 1 >= len(cells):
@@ -135,11 +135,13 @@ def extract(html, day, code, track, race, class_name, cars, url):
         num = int(car)
         if num in expected:
             raise ValueError("Duplicate car in racecard")
-        name, pref, period = parse_identity(cells[i].get_text(" ", strip=True))
+        identity = compact(cells[i].get_text(" ", strip=True))
+        marked_absent = identity.endswith("(欠車)")
+        name, pref, period = parse_identity(identity.removesuffix("(欠車)"))
         grade = compact(cells[i + 1].get_text(" ", strip=True))
         if not grade_matches(grade, class_name) and not (pref == "外国" and grade in ("", "-", "—", "外国")):
             raise ValueError("Rider class conflicts with requested race class")
-        expected[num] = (normalized_name(name), normalized_prefecture(pref), period)
+        expected[num] = (normalized_name(name), normalized_prefecture(pref), period, marked_absent)
     if sorted(expected) != list(range(1, cars + 1)):
         raise ValueError("Incomplete pre-race rider identity in source")
 
@@ -162,9 +164,11 @@ def extract(html, day, code, track, race, class_name, cars, url):
         else:
             raise ValueError("Invalid finish/exception in target race")
         raw_name = cells[idx["選手名"]].get_text(" ", strip=True)
-        name, pref, period = expected[num]
+        name, pref, period, marked_absent = expected[num]
         if normalized_name(raw_name) != name:
             raise ValueError("Rider identity does not match pre-race source")
+        if marked_absent and state != "欠車":
+            raise ValueError("Racecard absence conflicts with the published result")
         result = dict(number=num, name=name, prefecture=pref,
                       period=period, finish=finish,
                       method=compact(cells[idx["決まり手"]].get_text(" ", strip=True)),
@@ -238,6 +242,18 @@ def self_test():
     obs = extract(html, day, code, track, race, grade, cars, url)
     assert len(obs["results"]) == 7 and obs["results"][0]["prefecture"] == "埼玉"
     assert obs["results"][0]["method"] == "差"
+    absent = html.replace("選手 7 埼　玉/30/90", "選手 7 埼　玉/30/90 （欠車）")
+    absent_result = absent.replace("<td>7</td><td>7</td>", "<td>欠</td><td>7</td>")
+    rider = extract(absent_result, day, code, track, race, grade, cars, url)["results"][-1]
+    assert rider["name"] == "選手7" and rider["period"] == "90"
+    assert rider["finish"] == rider["exception"] == "欠車"
+    for invalid_absence in (absent, absent_result.replace("（欠車）", "（不明）")):
+        try:
+            extract(invalid_absence, day, code, track, race, grade, cars, url)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unverified absence accepted")
     zero_padded = html.replace("2026年11月23日", "2026年11月023日")
     try:
         extract(zero_padded, day, code, track, race, grade, cars, url)
