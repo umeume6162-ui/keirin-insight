@@ -431,6 +431,8 @@ def preview_ki_ledger_volume(secret):
         ranges = response.json()['valueRanges']
     if len(ranges) != len(names):
         raise ValueError('KI ledger preview missing range')
+    identities = {}
+    line_count = 0
     for name,item in zip(names,ranges):
         values = item.get('values',[])
         if not values or not any(values[0]):
@@ -447,17 +449,31 @@ def preview_ki_ledger_volume(secret):
             raise ValueError('KI ledger header mismatch: '+name)
         keys = Counter()
         invalid = 0
+        identity_rows = {}
+        dates = set()
         for row in rows:
             d = dict(zip(headers,[cleaned(x) for x in row]+['']*max(0,len(headers)-len(row))))
             day,code,race,num = (d[k] for k in ('開催日','場コード','R','車番'))
             if not (re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
                 invalid += 1
                 continue
-            keys[(day,int(code),int(race),int(num))] += 1
+            key = (day,int(code),int(race),int(num))
+            keys[key] += 1
+            dates.add(day)
+            identity_rows[key] = tuple(re.sub(r'\s+', '', d[k]) for k in ('選手名','府県','期別'))
+            if name == names[0] and d['発走前ライン']:
+                line_count += 1
         if rows and not keys:
             raise ValueError('KI ledger has no valid keys: '+name)
         print('KI_LEDGER_KEY_PREVIEW',json.dumps(dict(tab=name,uniqueKeys=len(keys),duplicateRows=sum(keys.values())-len(keys),invalidRows=invalid,races=len({k[:3] for k in keys})),ensure_ascii=False))
 
+        if invalid or sum(keys.values()) != len(keys):
+            raise ValueError('KI ledger invalid or duplicate keys: '+name)
+        identities[name] = identity_rows
+        print('KI_LEDGER_PERIOD_PREVIEW',json.dumps(dict(tab=name,first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates)),ensure_ascii=False))
+    entries, results = identities[names[0]], identities[names[1]]
+    joined = sum(1 for k,v in results.items() if all(v) and entries.get(k)==v)
+    print('KI_DAILY_QUALITY_PREVIEW',json.dumps(dict(lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results))),ensure_ascii=False))
     print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
 
 
