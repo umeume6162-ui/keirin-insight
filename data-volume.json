@@ -92,6 +92,94 @@
         }
       ],
       "notes": "日次結果と重複範囲未確認。"
+    },
+    "races": {
+      "total": 236,
+      "unit": "R",
+      "countBasis": "正式公開レース結果",
+      "daily": null,
+      "change": null,
+      "period": "2026-10-01～2026-11-26",
+      "status": "正式公開フィード集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 236
+        }
+      ],
+      "notes": "正式選手結果1,652行、結果収録選手1,086人（プロフィール人数とは別）。A1/A2 116R、A3 76R、S級36R、ガールズ8R。正式結果キー重複0件。日次・V99とは合算禁止。",
+      "joinRate": [
+        {
+          "label": "正式結果とラインのレースキー結合率",
+          "numerator": 235,
+          "denominator": 236,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 235,
+              "denominator": 236
+            }
+          ]
+        }
+      ]
+    },
+    "lines": {
+      "total": 245,
+      "unit": "R",
+      "countBasis": "正式公開ライン",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "正式公開フィード集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 245
+        }
+      ],
+      "notes": "1,715行。結果のみ1R、ラインのみ10R。正式ラインキー重複0件。"
+    },
+    "identity": {
+      "total": 287,
+      "unit": "人",
+      "countBasis": "正式公開選手ID",
+      "daily": null,
+      "change": null,
+      "period": null,
+      "status": "正式公開フィード集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 287
+        }
+      ],
+      "notes": "正式選手ID重複0件。結果収録選手数とは別。",
+      "joinRate": [
+        {
+          "label": "正式選手IDと正式出走結果の行単位結合率",
+          "numerator": 249,
+          "denominator": 1652,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 249,
+              "denominator": 1652
+            }
+          ]
+        },
+        {
+          "label": "正式結果収録選手のID結合率",
+          "numerator": 165,
+          "denominator": 1086,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 165,
+              "denominator": 1086
+            }
+          ]
+        }
+      ]
     }
   },
   "jra": {
@@ -238,6 +326,7 @@
     "当日取得日付件数と新規保存件数は別。",
     "未確認値はnullまたは未掲載。",
     "同日内の履歴はsequenceで観測順を保持。時刻は未確認。",
-    "競輪日次出走表・結果のキー重複は各0件。"
+    "競輪日次出走表・結果のキー重複は各0件。",
+    "正式公開フィード・日次保存・V99蓄積は重複範囲があるため合算禁止。正式フィード結合率は研究利用可能数・外部原典再照合合格数とは別。"
   ]
 }
