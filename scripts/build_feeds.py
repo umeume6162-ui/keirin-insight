@@ -387,7 +387,8 @@ def preview_jra_volume(secret):
     adjusted = sum(race_counts[row['レースID']] - nonstarters[row['レースID']] == int(row['頭数']) for row in race_ledger)
     print('JRA_ADJUSTED_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=adjusted,denominator=len(race_ledger),explicitNonstarters=sum(nonstarters.values())),ensure_ascii=False))
 
-    print('JRA_MASTER_STATUS_PREVIEW', json.dumps(jra_master_status_counts(horses), ensure_ascii=False))
+    master_status = jra_master_status_counts(horses)
+    print('JRA_MASTER_STATUS_PREVIEW', json.dumps(master_status, ensure_ascii=False))
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
     race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
     if any(row['レースID'] not in race_dates for row in results):
@@ -406,7 +407,7 @@ def preview_jra_volume(secret):
     print('JRA_QUALITY_PREVIEW', json.dumps(quality, ensure_ascii=False))
 
     print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
-    return dict(totals=totals,quality=quality,period=period,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
+    return dict(totals=totals,quality=quality,masterStatus=master_status,period=period,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
 
 
 
@@ -584,6 +585,23 @@ def volume_summary_rate(n, d):
     return f'{100*n/d:.2f}%' if n is not None and d else '不明'
 
 
+def jra_master_status_summary(status):
+    labels = (('officialRecorded', '公式照合記載あり'), ('workRecorded', 'Work照合記録あり'),
+              ('hold', '再照合保留'), ('unknown', 'その他・不明'))
+    total = status['total']
+    if any(type(status[k]) is not int or status[k] < 0 for k, _ in labels) or type(total) is not int or total < 0 or sum(status[k] for k, _ in labels) != total:
+        raise ValueError('JRA master status partition mismatch')
+    if status['independentlyVerified'] is not None:
+        raise ValueError('independent verification count not established')
+    lines = ['\n### JRA馬マスター検証記録（独立原典照合率ではない）\n',
+             '| 区分 | 頭数 / 総数 | 割合 |', '|---|---:|---:|']
+    for key, label in labels:
+        count = status[key]
+        lines.append(f'| {label} | {count} / {total} | {volume_summary_rate(count, total)} |')
+    lines.append('| 独立原典照合済み | 不明 | 不明 |')
+    return '\n'.join(lines) + '\n\n'
+
+
 def preview_integrated_volume(secret, root):
     """Read-only integration preview. Never replace the published quantity JSON."""
     import sys
@@ -712,6 +730,7 @@ def preview_integrated_volume(secret, root):
                 n, d = metric['numerator'], metric['denominator']
                 rate = volume_summary_rate(n, d)
                 out.write(f"| {metric['label']} | {n if n is not None else '不明'} / {d if d is not None else '不明'} | {rate} |\n")
+            out.write(jra_master_status_summary(jra['masterStatus']))
             out.write('\n- 保存前構造・原本照合検査：合格\n')
             out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
             out.write('- 正式公開書込：無効（読み取り専用）\n')
@@ -722,6 +741,16 @@ def integrated_source_self_test(root):
     statuses = ['JRA競走馬情報確認・父母母父照合済み', 'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み', '再照合保留：旧記載：確認済み', '', '確認済み']
     assert jra_master_status_counts([{'検証状態': x} for x in statuses]) == dict(officialRecorded=1, workRecorded=1, hold=1, unknown=2, total=5, independentlyVerified=None)
     assert jra_master_status_counts([])['total'] == 0
+    status = jra_master_status_counts([{'検証状態': x} for x in statuses])
+    assert '| 再照合保留 | 1 / 5 | 20.00% |' in jra_master_status_summary(status)
+    assert '| 独立原典照合済み | 不明 | 不明 |' in jra_master_status_summary(status)
+    assert '0 / 0 | 不明' in jra_master_status_summary(jra_master_status_counts([]))
+    for bad in (dict(status, total=6), dict(status, hold=-1), dict(status, independentlyVerified=1)):
+        try:
+            jra_master_status_summary(bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid master status accepted')
     for n, d, expected in ((0, 10, '0.00%'), (10, 10, '100.00%'),
                            (1, 3, '33.33%'), (None, 10, '不明'),
                            (0, 0, '不明'), (None, None, '不明'),
