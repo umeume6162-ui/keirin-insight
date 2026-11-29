@@ -12,12 +12,47 @@ def histories(obj, path=()):
             yield from histories(v, path + (key,))
 
 def preserve(old, new):
-    current = dict(histories(new))
-    for key, rows in histories(old):
+    def index(document):
+        result = {}
+        for key, rows in histories(document):
+            if key in result or not isinstance(rows, list):
+                raise ValueError('ambiguous or invalid history: ' + str(key))
+            result[key] = rows
+        return result
+
+    current = index(new)
+    for key, rows in index(old).items():
         if key not in current or current[key][:len(rows)] != rows:
             raise ValueError('history removed, changed or reordered: ' + str(key))
+    if old.get('schema') == 'race-data-volume-v1':
+        if new.get('schema') != old['schema']:
+            raise ValueError('schema changed')
+        for sport in ('ki', 'jra'):
+            for name, item in old[sport].items():
+                if isinstance(item, dict) and 'countBasis' in item:
+                    candidate = new[sport][name]
+                    for field in ('unit', 'countBasis'):
+                        if candidate.get(field) != item[field]:
+                            raise ValueError('count definition changed: ' + sport + '/' + name + '/' + field)
 
 def self_test():
+    duplicate = {'metrics':[{'label':'x','history':[]},{'label':'x','history':[]}]}
+    try:
+        preserve({}, duplicate)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('ambiguous history accepted')
+    baseline = {'schema':'race-data-volume-v1','ki':{'cards':{'unit':'R','countBasis':'original','history':[]}},'jra':{}}
+    from copy import deepcopy
+    for field in ('unit','countBasis'):
+        changed = deepcopy(baseline)
+        changed['ki']['cards'][field] = 'changed'
+        try:
+            preserve(baseline, changed)
+        except ValueError:
+            continue
+        raise AssertionError('definition mutation accepted: ' + field)
     old = {'history':[{'date':'2026-11-29','total':1}]}
     preserve(old, {'history':old['history'] + [{'date':'2026-11-30','total':2}]})
     for bad in ({'history':[]}, {'history':[{'date':'2026-11-29','total':2}]}, {}):
