@@ -356,6 +356,11 @@ def preview_jra_volume(secret):
         raise ValueError('JRA race headcount missing or invalid')
     simple = sum(race_counts[row['レースID']] == int(row['頭数']) for row in race_ledger)
     print('JRA_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=simple,denominator=len(race_ledger)),ensure_ascii=False))
+    # Only explicit non-starters, never race interruptions or disqualifications.
+    nonstarters = Counter(row['レースID'] for row in results if row['着順'] in ('取消','除外'))
+    adjusted = sum(race_counts[row['レースID']] - nonstarters[row['レースID']] == int(row['頭数']) for row in race_ledger)
+    print('JRA_ADJUSTED_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=adjusted,denominator=len(race_ledger),explicitNonstarters=sum(nonstarters.values())),ensure_ascii=False))
+
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
     print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
     master = {row['公式馬ID']: row for row in horses}
