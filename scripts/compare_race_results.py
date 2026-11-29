@@ -39,7 +39,7 @@ def normalized_prefecture(value):
     value = clean(value)
     # Published abbreviations already verified in the pre-race identity matcher.
     return {"神奈": "神奈川", "北海": "北海道",
-            "鹿児": "鹿児島"}.get(value, value)
+            "鹿児": "鹿児島", "和歌": "和歌山"}.get(value, value)
 
 
 def require_source(observation):
@@ -224,6 +224,7 @@ def self_test():
     assert normalized_name("斎藤 輝彦") != normalized_name("齋藤仁")
     assert normalized_prefecture("神奈") == "神奈川"
     assert normalized_prefecture("鹿児") == "鹿児島"
+    assert normalized_prefecture("和歌") == "和歌山"
     assert normalized_prefecture("東京") != normalized_prefecture("神奈")
     race = dict(date="2026-11-23", trackCode="26", track="西武園",
                 race=1, className="A3", expectedCars=7)
