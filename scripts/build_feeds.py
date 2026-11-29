@@ -547,6 +547,16 @@ def v99_baseline_diagnostic(published, observed):
                 comparable=False, status='DEFINITION_UNRESOLVED')
 
 
+def volume_summary_rate(n, d):
+    """Format aggregate coverage without interpreting unknown as zero."""
+    for value in (n, d):
+        if value is not None and (type(value) is not int or value < 0):
+            raise ValueError('invalid summary count')
+    if n is not None and d is not None and n > d:
+        raise ValueError('summary numerator exceeds denominator')
+    return f'{100*n/d:.2f}%' if n is not None and d else '不明'
+
+
 def preview_integrated_volume(secret, root):
     """Read-only integration preview. Never replace the published quantity JSON."""
     import sys
@@ -673,7 +683,7 @@ def preview_integrated_volume(secret, root):
             ]
             for metric in metrics:
                 n, d = metric['numerator'], metric['denominator']
-                rate = f'{100*n/d:.2f}%' if n is not None and d else '不明'
+                rate = volume_summary_rate(n, d)
                 out.write(f"| {metric['label']} | {n if n is not None else '不明'} / {d if d is not None else '不明'} | {rate} |\n")
             out.write('\n- 保存前構造・原本照合検査：合格\n')
             out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
@@ -682,6 +692,18 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    for n, d, expected in ((0, 10, '0.00%'), (10, 10, '100.00%'),
+                           (1, 3, '33.33%'), (None, 10, '不明'),
+                           (0, 0, '不明'), (None, None, '不明'),
+                           (1, None, '不明')):
+        assert volume_summary_rate(n, d) == expected
+    for n, d in ((2, 1), (-1, 10), (1, -1), (True, 10), (1.5, 10)):
+        try:
+            volume_summary_rate(n, d)
+        except ValueError:
+            continue
+        raise AssertionError('invalid summary ratio accepted')
+
     gap = v99_baseline_diagnostic(20244, 20929)
     assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
     assert v99_baseline_diagnostic(10, 8)['definitionGap'] == -2
