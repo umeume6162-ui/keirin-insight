@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 288
+    "rows": 293
   },
   "riders": [
     {
@@ -6934,6 +6934,126 @@
           "https://www.chariloto.com/keirin_athletes/13567"
         ],
         "note": "既存PASS証拠再読済。証拠ID WORK-V4-20261129-013567"
+      }
+    },
+    {
+      "id": "012417",
+      "name": "須藤 直道",
+      "prefecture": "群馬",
+      "period": "68",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=012417",
+      "verifiedDate": "2026-11-29",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=012417",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=012417",
+          "https://www.chariloto.com/keirin_athletes/12417"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261129-012417"
+      }
+    },
+    {
+      "id": "015895",
+      "name": "鈴木 小次廊",
+      "prefecture": "静岡",
+      "period": "127",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015895",
+      "verifiedDate": "2026-11-29",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015895",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015895",
+          "https://www.chariloto.com/keirin_athletes/15895"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261129-015895"
+      }
+    },
+    {
+      "id": "012937",
+      "name": "十文字 菊雄",
+      "prefecture": "福島",
+      "period": "75",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=012937",
+      "verifiedDate": "2026-11-29",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=012937",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=012937",
+          "https://www.chariloto.com/keirin_athletes/12937"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261129-012937"
+      }
+    },
+    {
+      "id": "015115",
+      "name": "堀 僚介",
+      "prefecture": "大阪",
+      "period": "109",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015115",
+      "verifiedDate": "2026-11-29",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015115",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015115",
+          "https://www.chariloto.com/keirin_athletes/15115"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261129-015115"
+      }
+    },
+    {
+      "id": "013479",
+      "name": "田中 秀治",
+      "prefecture": "岐阜",
+      "period": "82",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013479",
+      "verifiedDate": "2026-11-29",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013479",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013479",
+          "https://www.chariloto.com/keirin_athletes/13479"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261129-013479"
       }
     }
   ],
