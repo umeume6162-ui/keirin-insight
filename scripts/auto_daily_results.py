@@ -31,6 +31,7 @@ from auto_daily_tospo_intake import verify_approved_editor
 from enrich_daily_start_times import source_identity
 
 JST = ZoneInfo("Asia/Tokyo")
+MAX_RESULT_BATCH = 48
 
 
 def collect(*args):
@@ -371,8 +372,8 @@ def select_rotating_races(eligible, limit, now=None):
     Rotate without wrapping within a single attempt; a later run gets the next
     block, including when an earlier source remains unavailable.
     """
-    if not 1 <= limit <= 20:
-        raise ValueError("limit must be 1..20")
+    if not 1 <= limit <= MAX_RESULT_BATCH:
+        raise ValueError(f"limit must be 1..{MAX_RESULT_BATCH}")
     if not eligible:
         return []
     now = now or datetime.now(JST)
@@ -390,8 +391,8 @@ def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
             target_race_key=None):
-    if not 1 <= limit <= 20:
-        raise ValueError("limit must be 1..20")
+    if not 1 <= limit <= MAX_RESULT_BATCH:
+        raise ValueError(f"limit must be 1..{MAX_RESULT_BATCH}")
     if not 60 <= max_seconds <= 1800:
         raise ValueError("max_seconds must be 60..1800")
     started = monotonic_fn()
@@ -510,6 +511,14 @@ def self_test():
         match = re.search(r"--max-races\s+(\d+)(?:\s|$)", command)
         assert match, "Daily result command requires an explicit numeric batch limit"
         select_rotating_races([], int(match.group(1)))
+    assert len(select_rotating_races([(str(i), []) for i in range(48)], 48)) == 48
+    for invalid in (0, MAX_RESULT_BATCH + 1):
+        try:
+            select_rotating_races([], invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid result batch accepted")
     print("SELF_TEST_OK: workflow batch limits match runtime guard")
     day = "2026-11-23"
     records = [[day, "26", "西武園", "1", "A3", str(n),
@@ -855,7 +864,7 @@ def self_test():
     five_blocks = [(f"race-{i}", []) for i in range(20)]
     assert len({tuple(k for k, _ in select_rotating_races(five_blocks, 4,
                overnight.replace(hour=h))) for h in (0, 7, 12, 17, 22)}) == 5
-    # The production limit is twelve races; verify all five JST windows
+    # For a twelve-race batch, verify all five JST windows
     # eventually cover every candidate even when the backlog spans days.
     for count in (12, 13, 48, 49, 80):
         candidates = [(f"race-{i}", []) for i in range(count)]
