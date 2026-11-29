@@ -563,6 +563,30 @@ def preview_integrated_volume(secret, root):
                 item['change'] = 0
     from data_volume_history_guard import validate_candidate
     validate_candidate(old, candidate)
+    expected = {'ki': {'cards': entries['races'], 'results': results['rows'],
+                       **{name: formal[name] for name in ('races','lines','identity')}},
+                'jra': jra['totals']}
+    for sport, fields in expected.items():
+        for name, value in fields.items():
+            if candidate[sport][name]['total'] != value:
+                raise ValueError('source total mismatch: '+sport+'/'+name)
+    for item, source in ((ki['cards']['coverage'][0], ledger['lineField']),
+                         (ki['results']['joinRate'][0], ledger['identityJoin']),
+                         (ki['races']['joinRate'][0], formal['lineJoin']),
+                         (ki['identity']['joinRate'][0], formal['idRowJoin']),
+                         (ki['identity']['joinRate'][1], formal['idPersonJoin'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('source ratio mismatch: '+item['label'])
+    for item, field in zip(jr['coverage'], ('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'), strict=True):
+        if any(item[k] != jra['quality'][field][k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    for item, source in ((jr['joinRate'][0], jra['quality']['馬マスター結合']),
+                         (candidate['quality']['jra'][0], jra['headcount']),
+                         (candidate['quality']['jra'][1], jra['adjusted'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    if candidate['ki']['form'] != old['ki']['form']:
+        raise ValueError('unresolved V99 baseline changed')
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
         dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
