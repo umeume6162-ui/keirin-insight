@@ -488,6 +488,37 @@ def preview_ki_ledger_volume(secret):
     return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results)))
 
 
+def validate_integrated_sources(old, candidate, ledger, formal, jra):
+    entries = ledger['ledgers']['KI｜日次出走表']
+    results = ledger['ledgers']['KI｜日次結果']
+    ki = candidate['ki']
+    jr = candidate['jra']['results']
+    expected = {'ki': {'cards': entries['races'], 'results': results['rows'],
+                       **{name: formal[name] for name in ('races','lines','identity')}},
+                'jra': jra['totals']}
+    for sport, fields in expected.items():
+        for name, value in fields.items():
+            if candidate[sport][name]['total'] != value:
+                raise ValueError('source total mismatch: '+sport+'/'+name)
+    for item, source in ((ki['cards']['coverage'][0], ledger['lineField']),
+                         (ki['results']['joinRate'][0], ledger['identityJoin']),
+                         (ki['races']['joinRate'][0], formal['lineJoin']),
+                         (ki['identity']['joinRate'][0], formal['idRowJoin']),
+                         (ki['identity']['joinRate'][1], formal['idPersonJoin'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('source ratio mismatch: '+item['label'])
+    for item, field in zip(jr['coverage'], ('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'), strict=True):
+        if any(item[k] != jra['quality'][field][k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    for item, source in ((jr['joinRate'][0], jra['quality']['馬マスター結合']),
+                         (candidate['quality']['jra'][0], jra['headcount']),
+                         (candidate['quality']['jra'][1], jra['adjusted'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    if candidate['ki']['form'] != old['ki']['form']:
+        raise ValueError('unresolved V99 baseline changed')
+
+
 def preview_integrated_volume(secret, root):
     """Read-only integration preview. Never replace the published quantity JSON."""
     import sys
@@ -563,36 +594,52 @@ def preview_integrated_volume(secret, root):
                 item['change'] = 0
     from data_volume_history_guard import validate_candidate
     validate_candidate(old, candidate)
-    expected = {'ki': {'cards': entries['races'], 'results': results['rows'],
-                       **{name: formal[name] for name in ('races','lines','identity')}},
-                'jra': jra['totals']}
-    for sport, fields in expected.items():
-        for name, value in fields.items():
-            if candidate[sport][name]['total'] != value:
-                raise ValueError('source total mismatch: '+sport+'/'+name)
-    for item, source in ((ki['cards']['coverage'][0], ledger['lineField']),
-                         (ki['results']['joinRate'][0], ledger['identityJoin']),
-                         (ki['races']['joinRate'][0], formal['lineJoin']),
-                         (ki['identity']['joinRate'][0], formal['idRowJoin']),
-                         (ki['identity']['joinRate'][1], formal['idPersonJoin'])):
-        if any(item[k] != source[k] for k in ('numerator','denominator')):
-            raise ValueError('source ratio mismatch: '+item['label'])
-    for item, field in zip(jr['coverage'], ('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'), strict=True):
-        if any(item[k] != jra['quality'][field][k] for k in ('numerator','denominator')):
-            raise ValueError('JRA source ratio mismatch: '+item['label'])
-    for item, source in ((jr['joinRate'][0], jra['quality']['馬マスター結合']),
-                         (candidate['quality']['jra'][0], jra['headcount']),
-                         (candidate['quality']['jra'][1], jra['adjusted'])):
-        if any(item[k] != source[k] for k in ('numerator','denominator')):
-            raise ValueError('JRA source ratio mismatch: '+item['label'])
-    if candidate['ki']['form'] != old['ki']['form']:
-        raise ValueError('unresolved V99 baseline changed')
+    validate_integrated_sources(old, candidate, ledger, formal, jra)
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
         dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
         v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
         publishable=False), ensure_ascii=False))
     return candidate
+
+
+def integrated_source_self_test(root):
+    from copy import deepcopy
+    old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
+    ki, jra = old['ki'], old['jra']
+    def ratio(item):
+        return {k: item[k] for k in ('numerator','denominator')}
+    ledger = {'ledgers': {'KI｜日次出走表': {'races': ki['cards']['total']},
+                          'KI｜日次結果': {'rows': ki['results']['total']}},
+              'lineField': ratio(ki['cards']['coverage'][0]),
+              'identityJoin': ratio(ki['results']['joinRate'][0])}
+    formal = {name: ki[name]['total'] for name in ('races','lines','identity')}
+    formal.update(lineJoin=ratio(ki['races']['joinRate'][0]),
+                  idRowJoin=ratio(ki['identity']['joinRate'][0]),
+                  idPersonJoin=ratio(ki['identity']['joinRate'][1]))
+    jr = jra['results']
+    source = {'totals': {name: jra[name]['total'] for name in ('results','horses','pedigree','tracks')},
+              'quality': {field: ratio(item) for field,item in zip(('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'),jr['coverage'],strict=True)},
+              'headcount': ratio(old['quality']['jra'][0]),
+              'adjusted': ratio(old['quality']['jra'][1])}
+    source['quality']['馬マスター結合'] = ratio(jr['joinRate'][0])
+    validate_integrated_sources(old, old, ledger, formal, source)
+    for kind in ('ki','jra','ratio','v99'):
+        bad = deepcopy(old)
+        if kind == 'ki':
+            bad['ki']['races']['total'] += 1
+        elif kind == 'jra':
+            bad['jra']['horses']['total'] += 1
+        elif kind == 'ratio':
+            bad['jra']['results']['coverage'][0]['numerator'] += 1
+        else:
+            bad['ki']['form']['total'] += 1
+        try:
+            validate_integrated_sources(old, bad, ledger, formal, source)
+        except ValueError:
+            continue
+        raise AssertionError('source mismatch accepted: '+kind)
+    print('INTEGRATED_SOURCE_SELF_TEST_OK')
 
 
 def main():
@@ -605,7 +652,11 @@ def main():
     parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
     parser.add_argument('--ki-ledger-volume-preview', action='store_true', help='Read-only daily and V99 ledger row preview')
     parser.add_argument('--integrated-volume-preview', action='store_true', help='Read-only integrated quantity preview; never publishes')
+    parser.add_argument('--integrated-source-self-test', action='store_true')
     args=parser.parse_args()
+    if args.integrated_source_self_test:
+        integrated_source_self_test(Path(args.root))
+        return
     if args.integrated_volume_preview:
         preview_integrated_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root))
         return
