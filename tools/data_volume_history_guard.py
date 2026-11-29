@@ -179,7 +179,70 @@ def observation_self_test():
             continue
         raise AssertionError('invalid observation accepted')
 
+def validate_candidate(old, new):
+    """Structural preflight only; does not authorize publication."""
+    from datetime import date
+    preserve(old, new)
+    if new.get('schema') != 'race-data-volume-v1':
+        raise ValueError('invalid candidate schema')
+    date.fromisoformat(new['asOf'])
+    def count(v):
+        return type(v) is int and v >= 0
+    for sport, names in {'ki': ('cards','results','form','races','lines','identity'),
+                         'jra': ('results','horses','pedigree','tracks')}.items():
+        for name in names:
+            item = new[sport][name]
+            if not count(item['total']) or not item['history'] or item['history'][-1]['total'] != item['total']:
+                raise ValueError('candidate total/history mismatch: '+sport+'/'+name)
+            for field in ('daily','acquiredToday'):
+                if item.get(field) is not None and not count(item[field]):
+                    raise ValueError('invalid candidate count: '+field)
+            if item.get('change') is not None and type(item['change']) is not int:
+                raise ValueError('invalid candidate delta')
+    def walk(obj):
+        if isinstance(obj, dict):
+            if 'numerator' in obj or 'denominator' in obj:
+                n, d = obj['numerator'], obj['denominator']
+                if any(v is not None and not count(v) for v in (n,d)) or (n is not None and d is not None and n > d):
+                    raise ValueError('invalid candidate ratio')
+            for v in obj.values():
+                walk(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                walk(v)
+    walk(new)
+    for path, rows in histories(new):
+        previous = None
+        for row in rows:
+            key = (date.fromisoformat(row['date']), row.get('sequence',1))
+            if type(key[1]) is not int or key[1] < 1 or (previous is not None and key <= previous):
+                raise ValueError('invalid candidate observation order: '+str(path))
+            previous = key
+
+
+def preflight_self_test():
+    from copy import deepcopy
+    from pathlib import Path
+    import json
+    old = json.loads((Path(__file__).resolve().parents[1]/'data-volume.json').read_text(encoding='utf-8'))
+    validate_candidate(old, old)
+    for kind in ('total','ratio','duplicate'):
+        bad = deepcopy(old)
+        if kind == 'total':
+            bad['ki']['cards']['total'] += 1
+        elif kind == 'ratio':
+            bad['ki']['cards']['coverage'][0]['numerator'] = bad['ki']['cards']['coverage'][0]['denominator'] + 1
+        else:
+            bad['ki']['cards']['history'].append(deepcopy(bad['ki']['cards']['history'][-1]))
+        try:
+            validate_candidate(old,bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid candidate accepted: '+kind)
+
+
 def self_test():
+    preflight_self_test()
     observation_self_test()
     candidate_self_test()
     daily_candidate_self_test()
