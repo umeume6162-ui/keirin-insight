@@ -313,13 +313,58 @@ def refresh_status_snapshots(secret, root):
     print('STATUS_CHANGED_FILES', len(staged))
 
 
+
+def preview_jra_volume(secret):
+    """Read-only aggregate preview; never writes a file or logs source rows."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    specs = [
+        ('全出走馬成績', 'AA', ['レースID','馬ID','馬番','枠番','馬名','年齢','性別','斤量','騎手','調教師','着順','走破時計','着差','1角','2角','3角','4角','上がり3F','人気','馬体重','増減','父','母','母父','取得日','出典URL','検証状態']),
+        ('馬マスター', 'M', ['公式馬ID','馬名','性別','生年月日','父','母','母父','生産者ID','調教師ID','現役状態','出典URL','取得日','検証状態']),
+        ('コースマスター', 'O', ['コースID','競馬場','コース','種別','回り','一周m','直線m','高低差m','幅最小m','幅最大m','距離原文','諸元原文','出典URL','取得日','検証状態'])
+    ]
+    creds = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+    with AuthorizedSession(creds) as session:
+        response = session.get('https://sheets.googleapis.com/v4/spreadsheets/1pOure7IU_kS9EL1wmg4yDQaJGBw40YBagO3yfsxpcq4/values:batchGet',
+            params=[('ranges', "'" + name + "'!A1:" + end) for name,end,_ in specs], timeout=60)
+        if response.status_code != 200:
+            raise ValueError('JRA preview HTTP ' + str(response.status_code))
+        ranges = response.json()['valueRanges']
+    if len(ranges) != len(specs):
+        raise ValueError('JRA preview missing range')
+    tables = []
+    for (name, _, headers), item in zip(specs, ranges):
+        values = item.get('values', [])
+        if not values or values[0] != headers:
+            raise ValueError('JRA preview header mismatch: ' + name)
+        tables.append([dict(zip(headers, [cleaned(x) for x in row] + [''] * (len(headers)-len(row))))
+                       for row in values[1:] if any(cleaned(x) for x in row)])
+    results, horses, tracks = tables
+    def unique(rows, fields):
+        keys = [tuple(row[k] for k in fields) for row in rows]
+        if any(not all(k) for k in keys) or len(keys) != len(set(keys)):
+            raise ValueError('JRA preview missing or duplicate key')
+        return len(keys)
+    totals = dict(results=unique(results, ['レースID','馬番']),
+                  horses=unique(horses, ['公式馬ID']),
+                  tracks=unique(tracks, ['コースID']))
+    totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
+    print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
+    print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
     parser.add_argument('--root',default='.')
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
     parser.add_argument('--allow-rebuild',action='store_true',help='Manual repair only, not used by automation')
+    parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
     args=parser.parse_args()
+    if args.jra_volume_preview:
+        preview_jra_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+        return
     root=Path(args.root)
     if args.status_only:
         refresh_status_snapshots(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], root)
