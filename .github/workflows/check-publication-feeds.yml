@@ -184,6 +184,7 @@ jobs:
         run: |
           python scripts/build_feeds.py --jra-volume-preview
           python scripts/build_feeds.py --ki-verified-volume-preview
+          python scripts/build_feeds.py --ki-ledger-volume-preview
           git diff --exit-code
           test -z "$(git status --porcelain)"
 
