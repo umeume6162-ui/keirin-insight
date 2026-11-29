@@ -420,7 +420,12 @@ def preview_ki_verified_volume(root):
     if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
         raise ValueError('Formal feed summary mismatch')
     from datetime import date
-    days = {date.fromisoformat(key.split('｜')[0]).isoformat() for key in rk}
+    def event_day(key):
+        parts = key.split('|')
+        if len(parts) != 3 or not re.fullmatch(r'\d{2}', parts[1]) or not parts[2].isdigit():
+            raise ValueError('invalid formal race key format')
+        return date.fromisoformat(parts[0]).isoformat()
+    days = {event_day(key) for key in rk}
     counts['period'] = dict(first=min(days) if days else None,
                             last=max(days) if days else None, days=len(days))
     print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
