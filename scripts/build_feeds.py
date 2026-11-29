@@ -383,6 +383,14 @@ def preview_jra_volume(secret):
 
 
 
+def formal_event_day(key):
+    from datetime import date
+    parts = key.split('|')
+    if len(parts) != 3 or not re.fullmatch(r'\d{2}', parts[1]) or not re.fullmatch(r'[1-9]|1[0-2]', parts[2]):
+        raise ValueError('invalid formal race key format')
+    return date.fromisoformat(parts[0]).isoformat()
+
+
 def preview_ki_verified_volume(root):
     """Count actual formal feed arrays independently; no publication."""
     def load(name):
@@ -420,12 +428,7 @@ def preview_ki_verified_volume(root):
     if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
         raise ValueError('Formal feed summary mismatch')
     from datetime import date
-    def event_day(key):
-        parts = key.split('|')
-        if len(parts) != 3 or not re.fullmatch(r'\d{2}', parts[1]) or not parts[2].isdigit():
-            raise ValueError('invalid formal race key format')
-        return date.fromisoformat(parts[0]).isoformat()
-    days = {event_day(key) for key in rk}
+    days = {formal_event_day(key) for key in rk}
     counts['period'] = dict(first=min(days) if days else None,
                             last=max(days) if days else None, days=len(days))
     print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
@@ -614,6 +617,13 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    assert formal_event_day('2026-11-01|31|4') == '2026-11-01'
+    for key in ('2026-11-01｜31｜4','2026-02-30|31|4','2026-11-01|31|13'):
+        try:
+            formal_event_day(key)
+        except ValueError:
+            continue
+        raise AssertionError('invalid formal race key accepted')
     from copy import deepcopy
     old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
     ki, jra = old['ki'], old['jra']
