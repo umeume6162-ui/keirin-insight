@@ -835,6 +835,91 @@
       "startTime": "14:28",
       "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261128_31238",
       "signature": "a79ab60ba9f594bb37d5de66806d13187aaf3513fe31f45dc5a6ffb9d00cd276"
+    },
+    "2026-11-30|玉野|1": {
+      "startTime": "11:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34599",
+      "signature": "4076c7bc7249ca5015238175c5bba9015c764dcb9d8953f0cae6b8f080a0980a"
+    },
+    "2026-11-30|玉野|10": {
+      "startTime": "15:09",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34491",
+      "signature": "63b37b2184a07b51e12495b899603d9f0fd2a4957ce78d82ae02d8117339c9c7"
+    },
+    "2026-11-30|玉野|11": {
+      "startTime": "15:38",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34489",
+      "signature": "3c7989f37af082e75a42a0d90c5e69cfcf8c15d49e8b7acce6aa0083004a963b"
+    },
+    "2026-11-30|玉野|12": {
+      "startTime": "16:12",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34484",
+      "signature": "a810ea2c300792a5a0fd2f280aba3d5e082c4373d5bbe3973dfaee3b5a84eba5"
+    },
+    "2026-11-30|玉野|2": {
+      "startTime": "11:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34597",
+      "signature": "6a86eacf8694d028c9417ce6884ad3b5ce2e1238922f4dc4defc08e50ea66e27"
+    },
+    "2026-11-30|玉野|3": {
+      "startTime": "11:58",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34579",
+      "signature": "4c225f759bb08c295bf8fc4add4b9f956358e5fe7b0345de6ac029f8925bd402"
+    },
+    "2026-11-30|玉野|4": {
+      "startTime": "12:25",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34575",
+      "signature": "261335da482ce6d40821ed19a8436e7bef96f5ec36f0fb0aac5939ad4358d38b"
+    },
+    "2026-11-30|玉野|5": {
+      "startTime": "12:52",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34553",
+      "signature": "0a2de329df12f4603934563aad1d31e108248f4740cce1e14a32b5e3a854d736"
+    },
+    "2026-11-30|玉野|8": {
+      "startTime": "14:13",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34520",
+      "signature": "15ce2bf7a8d506b6f47ce6c46f9312f4ff26e48fbc9d08d283337ebc5953018a"
+    },
+    "2026-11-30|玉野|9": {
+      "startTime": "14:41",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_34494",
+      "signature": "b1252b798355a2c33ac01de18a5bd21c9041f036e251f6749123a0c586f7bbd4"
+    },
+    "2026-11-30|豊橋|1": {
+      "startTime": "08:50",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31195",
+      "signature": "5e5f1ee68a4058e6a256079926b641f60ca4e4c77864cc275d55fae22d080cb4"
+    },
+    "2026-11-30|豊橋|2": {
+      "startTime": "09:10",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31194",
+      "signature": "7a8c83aed77984b0e2421740ec77ea687c6cca8ab5ad82656e1ebc490ad8e156"
+    },
+    "2026-11-30|豊橋|3": {
+      "startTime": "09:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31192",
+      "signature": "ed68ac5c59181bc5abdb85605dd18c9732d58969637ed9a53e8ab24e00b7d3cc"
+    },
+    "2026-11-30|豊橋|4": {
+      "startTime": "09:52",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31191",
+      "signature": "2d36ccb8fe6b67c6b75a3cc24c7cc0bacf89d0c5d7f27f9aa69f070444dadf91"
+    },
+    "2026-11-30|豊橋|5": {
+      "startTime": "10:13",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31190",
+      "signature": "1c0b878c7f73230fd3b3c141b68ccac117751e302762bb925539e73a4ea99465"
+    },
+    "2026-11-30|豊橋|6": {
+      "startTime": "10:34",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31189",
+      "signature": "baca0670fd7f00d540d09f14d19b5ff34acecd45471b2a3349c605953c231720"
+    },
+    "2026-11-30|豊橋|7": {
+      "startTime": "10:55",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261129_31186",
+      "signature": "fe2f0e8c1aaeb92e03d222474f52bba08ceb74131695107ccd6f4ad87cb87051"
     }
   }
 }
