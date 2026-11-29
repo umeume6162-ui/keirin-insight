@@ -438,10 +438,12 @@ def preview_ki_ledger_volume(secret):
         for row in rows:
             d = dict(zip(headers,[cleaned(x) for x in row]+['']*max(0,len(headers)-len(row))))
             day,code,race,num = (d[k] for k in ('開催日','場コード','R','車番'))
-            if not (re.fullmatch(r'20\\d{2}-\\d{2}-\\d{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
+            if not (re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
                 invalid += 1
                 continue
             keys[(day,int(code),int(race),int(num))] += 1
+        if rows and not keys:
+            raise ValueError('KI ledger has no valid keys: '+name)
         print('KI_LEDGER_KEY_PREVIEW',json.dumps(dict(tab=name,uniqueKeys=len(keys),duplicateRows=sum(keys.values())-len(keys),invalidRows=invalid,races=len({k[:3] for k in keys})),ensure_ascii=False))
 
     print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
