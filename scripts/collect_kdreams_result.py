@@ -32,6 +32,20 @@ def normalized(value):
 def compact(value):
     return re.sub(r"\s+", "", normalized(value))
 
+
+RACE_CLASS_LABELS = {
+    "A1A2": "A級", "A1": "A級", "A2": "A級", "A3": "チャレンジ",
+    "S": "S級", "S1": "S級", "S2": "S級", "SS": "S級",
+    "L1": "ガールズ", "L2": "ガールズ",
+}
+PUBLIC_GRADE_ALIASES = {"A1/A2": "A1A2", "S級": "S", "ガールズ": "L1"}
+
+
+def canonical_trial_grade(value):
+    grade = compact(value)
+    return PUBLIC_GRADE_ALIASES.get(grade, grade)
+
+
 def result_url(day, code, track, race):
     # Only the observed Tamano first-day format is proved; do not invent other
     # venue/day links or infer a new meeting start date from race date.
@@ -225,11 +239,8 @@ def compare_racecard(entry_html, result_html, day, track, race, grade, cars):
     if title != race_title(result, day, track, race):
         raise ValueError("Racecard and result titles differ")
     class_label = re.search(rf"(?<!\d){int(race)}R([^|]+)\|", title)
-    accepted = {"A1A2": "A級", "A1": "A級", "A2": "A級", "A3": "チャレンジ",
-                "S": "S級", "S1": "S級", "S2": "S級", "SS": "S級",
-                "L1": "ガールズ", "L2": "ガールズ"}
-    if (compact(grade) not in accepted or not class_label
-            or not class_label[1].startswith(accepted[compact(grade)])):
+    if (compact(grade) not in RACE_CLASS_LABELS or not class_label
+            or not class_label[1].startswith(RACE_CLASS_LABELS[compact(grade)])):
         raise ValueError("Published race class is missing or mismatched")
     roster = extract_roster(entry, grade, cars)
     if roster != extract_roster(result, grade, cars):
@@ -256,6 +267,9 @@ def evidence_row(observation, proof, result_at):
     ]
 
 def self_test():
+    assert canonical_trial_grade("Ａ１／Ａ２") == "A1A2"
+    assert canonical_trial_grade("Ｓ級") == "S"
+    assert canonical_trial_grade("ガールズ") == "L1"
     day, code, track, race, grade, cars = "2026-11-23", "61", "玉野", 1, "L1", 7
     url = result_url(day, code, track, race)
     assert url.endswith("6120261123010001/?pageType=showResult")
@@ -376,7 +390,8 @@ def main():
     parser.add_argument("--track-code")
     parser.add_argument("--track")
     parser.add_argument("--race", type=int)
-    parser.add_argument("--grade")
+    parser.add_argument("--grade", type=canonical_trial_grade, choices=tuple(RACE_CLASS_LABELS),
+                        help="Race class code or public feed label (A1/A2, S級, ガールズ)")
     parser.add_argument("--cars", type=int, choices=(7, 9))
     args = parser.parse_args()
     if not any(vars(args).values()):
