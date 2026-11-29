@@ -8,6 +8,7 @@ on:
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
       - 'data-volume.json'
+      - 'tools/data_volume_history_guard.py'
       - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
@@ -29,6 +30,7 @@ on:
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
       - 'data-volume.json'
+      - 'tools/data_volume_history_guard.py'
       - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
@@ -140,60 +142,8 @@ jobs:
           import os
           from pathlib import Path
           
-          def histories(obj, path=()):
-              if isinstance(obj, dict):
-                  for k, v in obj.items():
-                      if k in ('history', 'qualityHistory'):
-                          yield path + (k,), v
-                      else:
-                          yield from histories(v, path + (k,))
-              elif isinstance(obj, list):
-                  for i, v in enumerate(obj):
-                      key = v.get('label', i) if isinstance(v, dict) else i
-                      yield from histories(v, path + (key,))
-          
-          def preserve(old, new):
-              current = dict(histories(new))
-              for key, rows in histories(old):
-                  if key not in current or current[key][:len(rows)] != rows:
-                      raise ValueError('history removed, changed or reordered: ' + str(key))
-          
-          def self_test():
-              old = {'history':[{'date':'2026-11-29','total':1}]}
-              preserve(old, {'history':old['history'] + [{'date':'2026-11-30','total':2}]})
-              for bad in ({'history':[]}, {'history':[{'date':'2026-11-29','total':2}]}, {}):
-                  try:
-                      preserve(old, bad)
-                  except ValueError:
-                      continue
-                  raise AssertionError('negative history test failed')
-          
+          from tools.data_volume_history_guard import preserve, self_test, quality_self_test
           self_test()
-          def quality_self_test():
-              from copy import deepcopy
-              old = {'qualityHistory': [
-                  {'date':'2026-11-29','sequence':1,'numerator':1,'denominator':3},
-                  {'date':'2026-11-29','sequence':2,'numerator':2,'denominator':3}
-              ]}
-              good = deepcopy(old)
-              good['qualityHistory'].append({'date':'2026-11-30','sequence':1,'numerator':3,'denominator':3})
-              preserve(old, good)
-              for field, value in [('numerator',0),('denominator',4),('sequence',3)]:
-                  bad = deepcopy(old)
-                  bad['qualityHistory'][0][field] = value
-                  try:
-                      preserve(old, bad)
-                  except ValueError:
-                      continue
-                  raise AssertionError('quality mutation not detected: ' + field)
-              bad = deepcopy(old)
-              bad['qualityHistory'].reverse()
-              try:
-                  preserve(old, bad)
-              except ValueError:
-                  return
-              raise AssertionError('history reorder not detected')
-
           quality_self_test()
           event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           kind = os.environ['GITHUB_EVENT_NAME']
