@@ -100,11 +100,7 @@ def exact_table(soup, needed):
         raise ValueError("Exactly one complete target-race result table required")
     return found[0]
 
-def extract(html, day, code, track, race, class_name, cars, url):
-    validate_url(url, day, code, track, race)
-    if cars not in (7, 9):
-        raise ValueError("Unsupported field size")
-    soup = BeautifulSoup(html, "html.parser")
+def race_title(soup, day, track, race):
     title = compact(soup.title.get_text(" ", strip=True) if soup.title else "")
     # Check the exact calendar date, accepting published 05日 and 5日
     # formats. The requested date is never inferred from the URL.
@@ -115,6 +111,12 @@ def extract(html, day, code, track, race, class_name, cars, url):
             or tuple(map(int, date_tokens[0])) != expected_date
             or not re.search(race_token, title)):
         raise ValueError("Race date/venue not found in title")
+    return title
+
+
+def extract_roster(soup, class_name, cars):
+    if cars not in (7, 9):
+        raise ValueError("Unsupported field size")
     entry, _ = exact_table(soup, ("車番", "選手名府県/年齢/期別", "級班", "直近4ヶ月の成績"))
     expected = {}
     for tr in entry.find_all("tr")[1:]:
@@ -141,9 +143,17 @@ def extract(html, day, code, track, race, class_name, cars, url):
         grade = compact(cells[i + 1].get_text(" ", strip=True))
         if not grade_matches(grade, class_name) and not (pref == "外国" and grade in ("", "-", "—", "外国")):
             raise ValueError("Rider class conflicts with requested race class")
-        expected[num] = (normalized_name(name), normalized_prefecture(pref), period, marked_absent)
+        expected[num] = (normalized_name(name), normalized_prefecture(pref), period, marked_absent, grade)
     if sorted(expected) != list(range(1, cars + 1)):
-        raise ValueError("Incomplete pre-race rider identity in source")
+        raise ValueError("Incomplete racecard rider identity in source")
+    return expected
+
+
+def extract(html, day, code, track, race, class_name, cars, url):
+    validate_url(url, day, code, track, race)
+    soup = BeautifulSoup(html, "html.parser")
+    race_title(soup, day, track, race)
+    expected = extract_roster(soup, class_name, cars)
 
     table, idx = exact_table(soup, ("着順", "車番", "選手名", "決まり手"))
     results = []
@@ -164,7 +174,7 @@ def extract(html, day, code, track, race, class_name, cars, url):
         else:
             raise ValueError("Invalid finish/exception in target race")
         raw_name = cells[idx["選手名"]].get_text(" ", strip=True)
-        name, pref, period, marked_absent = expected[num]
+        name, pref, period, marked_absent, _grade = expected[num]
         if normalized_name(raw_name) != name:
             raise ValueError("Rider identity does not match pre-race source")
         if marked_absent and state != "欠車":
@@ -200,6 +210,50 @@ def fetch(url):
     if len(response.content) > 3_000_000:
         raise ValueError("Source HTML too large")
     return response.text
+
+
+def validate_entry_url(entry_url, result_url):
+    entry, result = urlsplit(entry_url), urlsplit(result_url)
+    if not entry_url or entry != result._replace(query=""):
+        raise ValueError("Racecard URL does not match the published result URL")
+
+
+def compare_racecard(entry_html, result_html, day, track, race, grade, cars):
+    entry = BeautifulSoup(entry_html, "html.parser")
+    result = BeautifulSoup(result_html, "html.parser")
+    title = race_title(entry, day, track, race)
+    if title != race_title(result, day, track, race):
+        raise ValueError("Racecard and result titles differ")
+    class_label = re.search(rf"(?<!\d){int(race)}R([^|]+)\|", title)
+    accepted = {"A1A2": "A級", "A1": "A級", "A2": "A級", "A3": "チャレンジ",
+                "S": "S級", "S1": "S級", "S2": "S級", "SS": "S級",
+                "L1": "ガールズ", "L2": "ガールズ"}
+    if (compact(grade) not in accepted or not class_label
+            or not class_label[1].startswith(accepted[compact(grade)])):
+        raise ValueError("Published race class is missing or mismatched")
+    roster = extract_roster(entry, grade, cars)
+    if roster != extract_roster(result, grade, cars):
+        raise ValueError("Racecard and result-page roster differ")
+    return roster
+
+
+def evidence_row(observation, proof, result_at):
+    import json
+
+    race = observation["race"]
+    key = proof["raceKey"]
+    payload = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return [
+        "DIRECT-KDREAMS-" + key.replace("-", "").replace("|", "-"),
+        result_at, "Kドリームス別URLの出走表・確定結果の全車照合", key,
+        race["date"], race["track"], race["trackCode"], str(race["race"]),
+        proof["entryUrl"], payload(proof["entryRoster"]), observation["sourceUrl"],
+        payload({key: value for key, value in proof.items() if key != "entryRoster"}),
+        payload(observation), f'{proof["matchedCars"]}/{race["expectedCars"]}',
+        "開催日・場・R・級班・車番・本人・着順・例外・決まり手",
+        "必須項目不一致0。公開経路の受入前", "HOLD", "受入未実施",
+        "V4 §2 直接取得試験", "", "後日取得の出走表は本人照合専用。発走前データに使用しない。",
+    ]
 
 def self_test():
     day, code, track, race, grade, cars = "2026-11-23", "61", "玉野", 1, "L1", 7
@@ -296,15 +350,28 @@ def self_test():
             pass
         else:
             raise AssertionError("Incomplete/wrong-race result accepted")
+    direct = html.replace("1R |", "1R ガールズ予選 |")
+    assert len(compare_racecard(direct, direct, day, track, race, grade, cars)) == cars
+    validate_entry_url(url.split("?")[0], url)
+    for bad_entry in (direct.replace("ガールズ予選", "A級予選"),
+                      direct.replace("埼　玉/30/90", "埼　玉/30/91", 1),
+                      direct.replace(ers, ers.rsplit("<tr>", 1)[0])):
+        try:
+            compare_racecard(bad_entry, direct, day, track, race, grade, cars)
+        except ValueError:
+            continue
+        raise AssertionError("Mismatched separate racecard accepted")
     print("SELF_TEST_OK: K-Dreams full result + pre-race identity, wrong-R and duplicates")
 
 def main():
     import argparse
+    import hashlib
     import json
     from datetime import datetime, timezone
 
     parser = argparse.ArgumentParser(description="Read-only direct result trial; never formal PASS")
     parser.add_argument("--url", help="Observed result URL, not an inferred meeting URL")
+    parser.add_argument("--entry-url", help="Observed racecard URL for separate roster verification")
     parser.add_argument("--date")
     parser.add_argument("--track-code")
     parser.add_argument("--track")
@@ -315,16 +382,40 @@ def main():
     if not any(vars(args).values()):
         self_test()
         return
-    if not all(vars(args).values()):
+    if not all((args.url, args.date, args.track_code, args.track, args.race, args.grade, args.cars)):
         parser.error("All trial arguments are required")
     validate_url(args.url, args.date, args.track_code, args.track, args.race)
-    observation = extract(fetch(args.url), args.date, args.track_code, args.track,
+    if args.entry_url:
+        validate_entry_url(args.entry_url, args.url)
+        entry_html = fetch(args.entry_url)
+        entry_at = datetime.now(timezone.utc).isoformat()
+    result_html = fetch(args.url)
+    result_at = datetime.now(timezone.utc).isoformat()
+    observation = extract(result_html, args.date, args.track_code, args.track,
                           args.race, args.grade, args.cars, args.url)
-    normalized_results(observation, args.cars)
-    print(json.dumps({"status": "DIRECT_OBSERVATION_ONLY",
+    rows = normalized_results(observation, args.cars)
+    payload = {"status": "DIRECT_OBSERVATION_ONLY",
                       "formalPass": False, "saved": False,
-                      "retrievedAt": datetime.now(timezone.utc).isoformat(),
-                      "observation": observation}, ensure_ascii=False))
+                      "retrievedAt": result_at, "observation": observation}
+    if args.entry_url:
+        roster = compare_racecard(entry_html, result_html, args.date, args.track,
+                                  args.race, args.grade, args.cars)
+        winners = [row for row in rows.values() if row["finish"] == "1"]
+        if (not winners or any(row["method"] not in {"差", "捲", "逃"} for row in winners)
+                or any(row["method"] not in {"", "差", "捲", "逃", "ク"} for row in rows.values())):
+            raise ValueError("Missing or unsupported published winning method")
+        payload["evidenceCandidate"] = {
+            "raceKey": f"{args.date}|{args.track_code.zfill(2)}|{args.race}",
+            "entryUse": "identity_only", "entryUrl": args.entry_url,
+            "entryObservedAt": entry_at, "matchedCars": len(roster),
+            "entryRoster": [{"number": car, "name": name, "prefecture": pref, "period": period,
+                             "absent": absent, "grade": grade}
+                            for car, (name, pref, period, absent, grade) in sorted(roster.items())],
+            "entryHtmlTextSha256": hashlib.sha256(entry_html.encode()).hexdigest(),
+            "resultHtmlTextSha256": hashlib.sha256(result_html.encode()).hexdigest(),
+        }
+        payload["evidenceRow"] = evidence_row(observation, payload["evidenceCandidate"], result_at)
+    print(json.dumps(payload, ensure_ascii=False))
 
 
 if __name__ == "__main__":
