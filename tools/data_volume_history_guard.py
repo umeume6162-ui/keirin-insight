@@ -205,6 +205,9 @@ def validate_candidate(old, new):
                 n, d = obj['numerator'], obj['denominator']
                 if any(v is not None and not count(v) for v in (n,d)) or (n is not None and d is not None and n > d):
                     raise ValueError('invalid candidate ratio')
+                history = obj.get('history', [])
+                if history and any(history[-1].get(k) != obj[k] for k in ('numerator','denominator')):
+                    raise ValueError('candidate ratio/history mismatch: '+obj.get('label',''))
             for v in obj.values():
                 walk(v)
         elif isinstance(obj, list):
@@ -226,12 +229,15 @@ def preflight_self_test():
     import json
     old = json.loads((Path(__file__).resolve().parents[1]/'data-volume.json').read_text(encoding='utf-8'))
     validate_candidate(old, old)
-    for kind in ('total','ratio','duplicate'):
+    for kind in ('total','ratio','ratio_history','duplicate'):
         bad = deepcopy(old)
         if kind == 'total':
             bad['ki']['cards']['total'] += 1
         elif kind == 'ratio':
             bad['ki']['cards']['coverage'][0]['numerator'] = bad['ki']['cards']['coverage'][0]['denominator'] + 1
+        elif kind == 'ratio_history':
+            metric = bad['ki']['cards']['coverage'][0]
+            metric['numerator'] = metric['numerator'] - 1 if metric['numerator'] else 1
         else:
             bad['ki']['cards']['history'].append(deepcopy(bad['ki']['cards']['history'][-1]))
         try:
