@@ -110,6 +110,38 @@ def daily_quality_candidate(old, day, entry_rows, entry_races, result_rows, resu
     preserve(old,new)
     return new
 
+def daily_candidate_self_test():
+    from copy import deepcopy
+    from pathlib import Path
+    import json
+    old = json.loads((Path(__file__).resolve().parents[1]/'data-volume.json').read_text(encoding='utf-8'))
+    baseline = deepcopy(old)
+    c, r = old['ki']['cards'], old['ki']['results']
+    entry_rows = c['coverage'][0]['denominator']
+    line_rows = c['coverage'][0]['numerator']
+    result_rows = r['total']
+    joined = r['joinRate'][0]['numerator']
+    day = old['asOf']
+    new = daily_quality_candidate(old,day,entry_rows+7,c['total']+1,result_rows+7,1,line_rows+7,joined+7)
+    assert old == baseline
+    assert new['ki']['cards']['total']==c['total']+1
+    assert new['ki']['results']['change']==7
+    assert new['ki']['cards']['coverage'][0]['numerator']==line_rows+7
+    assert new['ki']['cards']['missing'][0]['count']==entry_rows-line_rows
+    assert new['ki']['results']['joinRate'][0]['denominator']==result_rows+7
+    assert new['ki']['results']['daily'] is None
+    assert new['jra']==old['jra']
+    assert new['ki']['form']==old['ki']['form']
+    preserve(old,new)
+    again = daily_quality_candidate(new,day,entry_rows+7,c['total']+1,result_rows+7,1,line_rows+7,joined+7)
+    assert again==new
+    try:
+        daily_quality_candidate(old,day,1,1,1,1,2,1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid daily ratio accepted')
+
 def candidate_self_test():
     from copy import deepcopy
     names = {'ki': ('cards','results','form','races','lines','identity'),
@@ -150,6 +182,7 @@ def observation_self_test():
 def self_test():
     observation_self_test()
     candidate_self_test()
+    daily_candidate_self_test()
     duplicate = {'metrics':[{'label':'x','history':[]},{'label':'x','history':[]}]}
     try:
         preserve({}, duplicate)
