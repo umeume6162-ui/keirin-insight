@@ -193,7 +193,9 @@ def extract(html, day, code, track, race, class_name, cars, url):
 def fetch(url):
     agent = "KEIRIN-INSIGHT-Research/1.0 (single public result read-only)"
     require_robots_access(url, "keirin.kdreams.jp", agent)
-    response = requests.get(url, headers={"User-Agent": agent}, timeout=20)
+    response = requests.get(url, headers={"User-Agent": agent}, timeout=20, allow_redirects=False)
+    if 300 <= response.status_code < 400:
+        raise ValueError("Unexpected source redirect")
     response.raise_for_status()
     if len(response.content) > 3_000_000:
         raise ValueError("Source HTML too large")
@@ -296,5 +298,34 @@ def self_test():
             raise AssertionError("Incomplete/wrong-race result accepted")
     print("SELF_TEST_OK: K-Dreams full result + pre-race identity, wrong-R and duplicates")
 
+def main():
+    import argparse
+    import json
+    from datetime import datetime, timezone
+
+    parser = argparse.ArgumentParser(description="Read-only direct result trial; never formal PASS")
+    parser.add_argument("--url", help="Observed result URL, not an inferred meeting URL")
+    parser.add_argument("--date")
+    parser.add_argument("--track-code")
+    parser.add_argument("--track")
+    parser.add_argument("--race", type=int)
+    parser.add_argument("--grade")
+    parser.add_argument("--cars", type=int, choices=(7, 9))
+    args = parser.parse_args()
+    if not any(vars(args).values()):
+        self_test()
+        return
+    if not all(vars(args).values()):
+        parser.error("All trial arguments are required")
+    validate_url(args.url, args.date, args.track_code, args.track, args.race)
+    observation = extract(fetch(args.url), args.date, args.track_code, args.track,
+                          args.race, args.grade, args.cars, args.url)
+    normalized_results(observation, args.cars)
+    print(json.dumps({"status": "DIRECT_OBSERVATION_ONLY",
+                      "formalPass": False, "saved": False,
+                      "retrievedAt": datetime.now(timezone.utc).isoformat(),
+                      "observation": observation}, ensure_ascii=False))
+
+
 if __name__ == "__main__":
-    self_test()
+    main()
