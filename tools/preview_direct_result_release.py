@@ -100,20 +100,22 @@ def main():
     parser.add_argument("evidence", type=Path, help="JSON array of reread evidence ledger rows A:U")
     parser.add_argument("--base", type=Path, default=ROOT, help="Checkout containing current public feeds")
     args = parser.parse_args()
-    held = load(args.evidence)
+    evidence_bytes = args.evidence.read_bytes()
+    held = json.loads(evidence_bytes.decode("utf-8"))
     if not isinstance(held, list) or not held:
         raise ValueError("Provide at least one held evidence row")
     publication_check = ["node", str(ROOT / "tools/check_publication_completeness.cjs")]
     context_feeds = ("verified-rider-ids-feed-v1.json", "verified-line-snapshots-feed-v1.json",
                      "comparison-races-v1.json")
+    base_feeds = (RESULTS, RIDERS, *context_feeds)
     with TemporaryDirectory(prefix="keirin-direct-preview-") as scratch:
         stage = Path(scratch)
-        for name in (RESULTS, RIDERS, *context_feeds):
+        for name in base_feeds:
             shutil.copyfile(args.base / name, stage / name)
         # Validate and read the same local snapshot even if the source checkout changes.
         subprocess.run(publication_check, cwd=stage, check=True)
         base_digests = {name: sha256((stage / name).read_bytes()).hexdigest()
-                        for name in (RESULTS, RIDERS)}
+                        for name in base_feeds}
         official, riders = (load(stage / name) for name in (RESULTS, RIDERS))
         keys = {r["key"] for r in official["races"]}
         additions = []
@@ -140,6 +142,7 @@ def main():
                            for name in (RESULTS, RIDERS)}
     print(json.dumps({"race_keys": [race["key"] for race, _ in additions],
                       "rider_rows": sum(len(rows) for _, rows in additions),
+                      "evidence_sha256": sha256(evidence_bytes).hexdigest(),
                       "base_sha256": base_digests, "preview_sha256": preview_digests,
                       "published": False, "accepted": False}, ensure_ascii=False))
 
