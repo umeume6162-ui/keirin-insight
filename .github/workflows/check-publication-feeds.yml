@@ -183,6 +183,7 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
           python scripts/build_feeds.py --jra-volume-preview
+          python scripts/build_feeds.py --ki-verified-volume-preview
           git diff --exit-code
           test -z "$(git status --porcelain)"
 
