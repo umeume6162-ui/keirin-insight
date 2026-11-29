@@ -501,6 +501,16 @@ def process(entries, results, start, end, limit=4, write=False,
 
 
 def self_test():
+    # Validate every configured workflow batch against the actual runtime guard.
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/update-daily-board.yml"
+    commands = [line for line in workflow.read_text(encoding="utf-8").splitlines()
+                if "python scripts/auto_daily_results.py --apply" in line]
+    assert commands, "Missing daily result workflow commands"
+    for command in commands:
+        match = re.search(r"--max-races\s+(\d+)(?:\s|$)", command)
+        assert match, "Daily result command requires an explicit numeric batch limit"
+        select_rotating_races([], int(match.group(1)))
+    print("SELF_TEST_OK: workflow batch limits match runtime guard")
     day = "2026-11-23"
     records = [[day, "26", "西武園", "1", "A3", str(n),
                 f"選手 {n}", "埼玉", "93"] for n in range(1, 8)]
