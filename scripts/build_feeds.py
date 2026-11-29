@@ -314,6 +314,32 @@ def refresh_status_snapshots(secret, root):
 
 
 
+def jra_master_status_counts(horses):
+    """Classify recorded evidence status, not independently verified truth."""
+    counts = dict(officialRecorded=0, workRecorded=0, hold=0, unknown=0)
+    official = {
+        'JRA競走馬情報確認・父母母父照合済み',
+        'JRA競走馬情報・出馬表照合済み',
+        'JRA公式競走馬情報・公式ID・父母母父確認済み／生産者ID・調教師ID未取得',
+    }
+    work = {
+        'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み',
+        'Work照合記録：JRA公式出馬表・プロフィール照合済み／近走原本ID・馬名再照合済み。独立再取得なし。',
+    }
+    for row in horses:
+        status = row.get('検証状態', '')
+        if status.startswith('再照合保留'):
+            key = 'hold'
+        elif status in official:
+            key = 'officialRecorded'
+        elif status in work:
+            key = 'workRecorded'
+        else:
+            key = 'unknown'
+        counts[key] += 1
+    return dict(counts, total=len(horses), independentlyVerified=None)
+
+
 def preview_jra_volume(secret):
     """Read-only aggregate preview; never writes a file or logs source rows."""
     from google.oauth2 import service_account
@@ -361,6 +387,7 @@ def preview_jra_volume(secret):
     adjusted = sum(race_counts[row['レースID']] - nonstarters[row['レースID']] == int(row['頭数']) for row in race_ledger)
     print('JRA_ADJUSTED_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=adjusted,denominator=len(race_ledger),explicitNonstarters=sum(nonstarters.values())),ensure_ascii=False))
 
+    print('JRA_MASTER_STATUS_PREVIEW', json.dumps(jra_master_status_counts(horses), ensure_ascii=False))
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
     race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
     if any(row['レースID'] not in race_dates for row in results):
@@ -692,6 +719,9 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    statuses = ['JRA競走馬情報確認・父母母父照合済み', 'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み', '再照合保留：旧記載：確認済み', '', '確認済み']
+    assert jra_master_status_counts([{'検証状態': x} for x in statuses]) == dict(officialRecorded=1, workRecorded=1, hold=1, unknown=2, total=5, independentlyVerified=None)
+    assert jra_master_status_counts([])['total'] == 0
     for n, d, expected in ((0, 10, '0.00%'), (10, 10, '100.00%'),
                            (1, 3, '33.33%'), (None, 10, '不明'),
                            (0, 0, '不明'), (None, None, '不明'),
