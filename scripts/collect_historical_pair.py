@@ -192,6 +192,15 @@ def collect_auto(day, code, track, number, class_name, cars, sources=None, sourc
             continue
         # Record only bounded stage codes, never private HTML/URLs or raw errors.
         attempts.append({"source": source_name, "status": "OBSERVED"})
+        # In single-source intake mode, never conceal an observed conflict.
+        if allow_single and collected:
+            for earlier in collected:
+                try:
+                    check = compare({"observations": [earlier, observation]})
+                except ValueError as exc:
+                    raise ValueError("Result publication comparison failed") from exc
+                if check["disagreements"]:
+                    raise ValueError("Result publications disagree; hold for review")
         # Recompute every pair, including when earlier publications disagreed.
         for earlier in collected:
             candidate = {"observations": [earlier, observation]}
