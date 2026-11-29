@@ -403,26 +403,74 @@ def test_daily_board_prediction_audit():
     return 6
 
 
+def daily_history_board_race(race):
+    """Restore separately timestamped pre-race observations from a daily history race."""
+    stats = (race.get("statSnapshots") or {}).get("preRace") or {}
+    lines = (race.get("lineSnapshots") or {}).get("preRace") or {}
+    stats_by_car = stats.get("byCar") or {}
+    lines_by_car = lines.get("byCar") or {}
+    entries = [
+        dict(entry, riderStats=stats_by_car.get(str(entry["number"])),
+             preRaceLine=lines_by_car.get(str(entry["number"])))
+        for entry in race.get("entries", [])
+    ]
+    return dict(race, entries=entries, riderStatsSource=stats.get("source"),
+                lineSourceUrl=lines.get("sourceUrl"),
+                lineCapturedAt=lines.get("capturedAt"))
+
+
+def test_daily_history_board_race():
+    race = {
+        "entries": [{"number": 1, "preRaceLine": "stale"}, {"number": 2}],
+        "statSnapshots": {
+            "preRace": {"source": {"capturedAt": "2026-11-27 01:34 JST"},
+                        "byCar": {"1": {"score": "91.90"}}},
+            "postRace": {"byCar": {"2": {"score": "99.00"}}},
+        },
+        "lineSnapshots": {
+            "preRace": {"sourceUrl": "https://example.test/card",
+                        "capturedAt": "2026-11-27 01:35 JST",
+                        "byCar": {"2": "2"}},
+            "postRace": {"byCar": {"1": "1"}},
+        },
+    }
+    report = daily_history_board_race(race)
+    assert report["entries"][0]["riderStats"] == {"score": "91.90"}
+    assert report["entries"][1]["riderStats"] is None
+    assert report["entries"][0]["preRaceLine"] is None
+    assert report["entries"][1]["preRaceLine"] == "2"
+    assert report["riderStatsSource"]["capturedAt"] == "2026-11-27 01:34 JST"
+    assert report["lineCapturedAt"] == "2026-11-27 01:35 JST"
+    assert race["entries"][0]["preRaceLine"] == "stale"
+    return 7
+
+
 def audit_daily_board_cli():
     import argparse
     import json
     from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Audit one saved keirin race before prediction")
-    parser.add_argument("--board", required=True, type=Path)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--board", type=Path)
+    inputs.add_argument("--history", type=Path)
     parser.add_argument("--rider-ids", required=True, type=Path)
     parser.add_argument("--race-key", required=True, help="YYYY-MM-DD|track code|race number")
     parser.add_argument("--predicted-at", required=True)
     args = parser.parse_args()
-    board = json.loads(args.board.read_text(encoding="utf-8"))
+    board = json.loads((args.board or args.history).read_text(encoding="utf-8"))
+    expected_schema = "ki-daily-history-v1" if args.history else "ki-daily-board-v1"
     identities = json.loads(args.rider_ids.read_text(encoding="utf-8"))
-    if board.get("schema") != "ki-daily-board-v1" or identities.get("schema") != "ki-official-rider-ids-v1":
-        parser.error("Expected the daily board and formal rider ID feeds")
+    if board.get("schema") != expected_schema or identities.get("schema") != "ki-official-rider-ids-v1":
+        parser.error("Expected the selected daily data and formal rider ID feeds")
+    if args.history and board.get("date") != args.race_key.split("|", 1)[0]:
+        parser.error("History date does not match --race-key")
     matches = [race for race in board["races"]
                if f"{race.get('date')}|{race.get('trackCode')}|{race.get('race')}" == args.race_key]
     if len(matches) != 1:
         parser.error("Expected exactly one race for --race-key")
-    report = daily_board_prediction_audit(matches[0], identities["riders"], args.predicted_at)
+    race = daily_history_board_race(matches[0]) if args.history else matches[0]
+    report = daily_board_prediction_audit(race, identities["riders"], args.predicted_at)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
@@ -438,3 +486,4 @@ if __name__ == "__main__":
     print("prediction coverage cases:", test_prediction_feature_coverage())
     print("prediction race coverage cases:", test_prediction_race_coverage())
     print("source adapter cases:", test_daily_board_prediction_audit())
+    print("history adapter cases:", test_daily_history_board_race())
