@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from datetime import datetime
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -102,37 +103,44 @@ def main():
     held = load(args.evidence)
     if not isinstance(held, list) or not held:
         raise ValueError("Provide at least one held evidence row")
-    # Check the untouched feeds before recalculating summaries in the preview.
     publication_check = ["node", str(ROOT / "tools/check_publication_completeness.cjs")]
-    subprocess.run(publication_check, cwd=args.base, check=True)
-    official, riders = (load(args.base / name) for name in (RESULTS, RIDERS))
-    keys = {r["key"] for r in official["races"]}
-    additions = []
-    for row in held:
-        race, rows = candidate(row, riders["columns"])
-        if race["key"] in keys:
-            raise ValueError("Duplicate requested or already published race key")
-        keys.add(race["key"])
-        additions.append((race, rows))
-        official["races"].append(race)
-        riders["rows"].extend(rows)
-    count, row_count = len(official["races"]), len(riders["rows"])
-    name, pref, period = (riders["columns"].index(k) for k in ("name", "prefecture", "period"))
-    identities = {(re.sub(r"\s+", "", str(r[name])), r[pref], r[period]) for r in riders["rows"]}
-    official["summary"].update(races=count, rider_rows=row_count, by_grade=dict(Counter(r["grade"] for r in official["races"])))
-    riders["summary"].update(races=count, rows=row_count, riders=len(identities))
-    latest_day = max(r["date"] for r in official["races"])
-    official["latest_race_date"] = latest_day
-    riders["latestEventDate"] = latest_day
+    context_feeds = ("verified-rider-ids-feed-v1.json", "verified-line-snapshots-feed-v1.json",
+                     "comparison-races-v1.json")
     with TemporaryDirectory(prefix="keirin-direct-preview-") as scratch:
         stage = Path(scratch)
-        for name in ("verified-rider-ids-feed-v1.json", "verified-line-snapshots-feed-v1.json", "comparison-races-v1.json"):
+        for name in (RESULTS, RIDERS, *context_feeds):
             shutil.copyfile(args.base / name, stage / name)
+        # Validate and read the same local snapshot even if the source checkout changes.
+        subprocess.run(publication_check, cwd=stage, check=True)
+        base_digests = {name: sha256((stage / name).read_bytes()).hexdigest()
+                        for name in (RESULTS, RIDERS)}
+        official, riders = (load(stage / name) for name in (RESULTS, RIDERS))
+        keys = {r["key"] for r in official["races"]}
+        additions = []
+        for row in held:
+            race, rows = candidate(row, riders["columns"])
+            if race["key"] in keys:
+                raise ValueError("Duplicate requested or already published race key")
+            keys.add(race["key"])
+            additions.append((race, rows))
+            official["races"].append(race)
+            riders["rows"].extend(rows)
+        count, row_count = len(official["races"]), len(riders["rows"])
+        name, pref, period = (riders["columns"].index(k) for k in ("name", "prefecture", "period"))
+        identities = {(re.sub(r"\s+", "", str(r[name])), r[pref], r[period]) for r in riders["rows"]}
+        official["summary"].update(races=count, rider_rows=row_count, by_grade=dict(Counter(r["grade"] for r in official["races"])))
+        riders["summary"].update(races=count, rows=row_count, riders=len(identities))
+        latest_day = max(r["date"] for r in official["races"])
+        official["latest_race_date"] = latest_day
+        riders["latestEventDate"] = latest_day
         for name, data in ((RESULTS, official), (RIDERS, riders)):
             (stage / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         subprocess.run(publication_check, cwd=stage, check=True)
+        preview_digests = {name: sha256((stage / name).read_bytes()).hexdigest()
+                           for name in (RESULTS, RIDERS)}
     print(json.dumps({"race_keys": [race["key"] for race, _ in additions],
                       "rider_rows": sum(len(rows) for _, rows in additions),
+                      "base_sha256": base_digests, "preview_sha256": preview_digests,
                       "published": False, "accepted": False}, ensure_ascii=False))
 
 
