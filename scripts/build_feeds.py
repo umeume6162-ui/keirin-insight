@@ -363,6 +363,43 @@ def preview_jra_volume(secret):
     print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
 
 
+
+def preview_ki_verified_volume(root):
+    """Count actual formal feed arrays independently; no publication."""
+    def load(name):
+        return json.loads((root / name).read_text(encoding='utf-8'))
+    races = load('verified-results-feed-v1.json')
+    lines = load('verified-line-snapshots-feed-v1.json')
+    ids = load('verified-rider-ids-feed-v1.json')
+    riders = load('verified-rider-results-feed-v1.json')
+    def unique(records, field):
+        keys = [r[field] for r in records]
+        if not all(keys) or len(keys) != len(set(keys)):
+            raise ValueError('Formal feed key missing or duplicated')
+        return set(keys)
+    rk = unique(races['races'], 'key')
+    lk = unique(lines['races'], 'key')
+    ik = unique(ids['riders'], 'id')
+    columns = riders['columns']
+    if len(columns) != len(set(columns)) or any(len(row) != len(columns) for row in riders['rows']):
+        raise ValueError('Formal rider column mismatch')
+    rr = [dict(zip(columns,row)) for row in riders['rows']]
+    keys = [(r['date'],r['trackCode'],r['race'],r['number']) for r in rr]
+    if len(keys) != len(set(keys)) or any(not all(k) for k in keys):
+        raise ValueError('Formal rider key missing or duplicated')
+    identity = {id_key(r) for r in ids['riders']}
+    if len(identity) != len(ik):
+        raise ValueError('Formal ID identity duplicate')
+    people = {id_key(r) for r in rr}
+    counts = dict(races=len(rk), lines=len(lk), identity=len(ik), riderRows=len(rr),
+                  lineJoin={'numerator':len(rk & lk),'denominator':len(rk)},
+                  idRowJoin={'numerator':sum(id_key(r) in identity for r in rr),'denominator':len(rr)},
+                  idPersonJoin={'numerator':len(people & identity),'denominator':len(people)})
+    if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
+        raise ValueError('Formal feed summary mismatch')
+    print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
@@ -370,11 +407,15 @@ def main():
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
     parser.add_argument('--allow-rebuild',action='store_true',help='Manual repair only, not used by automation')
     parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
+    parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
     args=parser.parse_args()
     if args.jra_volume_preview:
         preview_jra_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
         return
     root=Path(args.root)
+    if args.ki_verified_volume_preview:
+        preview_ki_verified_volume(root)
+        return
     if args.status_only:
         refresh_status_snapshots(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], root)
         return
