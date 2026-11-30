@@ -29,12 +29,15 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def candidate(row, columns):
-    if len(row) != 21 or row[16] != "HOLD" or row[17] != "受入未実施":
-        raise ValueError("Only held, unaccepted direct evidence can be previewed")
+def candidate(row, columns, *, accepted=False):
+    expected_status = ("PASS_DIRECT_NO_V99_V100", "V4正式受入") if accepted else ("HOLD", "受入未実施")
+    if len(row) != 21 or tuple(row[16:18]) != expected_status:
+        raise ValueError("Direct evidence status does not match the requested mode")
     evidence, stamp, _, key, day, track, code, race, entry_url = row[:9]
-    if evidence != "DIRECT-KDREAMS-" + key.replace("-", "").replace("|", "-"):
-        raise ValueError("Direct evidence ID does not match the race key")
+    original_id = "DIRECT-KDREAMS-" + key.replace("-", "").replace("|", "-")
+    expected_id = "ACCEPTED-" + original_id if accepted else original_id
+    if evidence != expected_id or (accepted and row[19] != original_id):
+        raise ValueError("Direct evidence ID does not match the race key or original evidence")
     roster, proof, observation = map(json.loads, (row[9], row[11], row[12]))
     meta = observation["race"]
     url = row[10]
@@ -81,7 +84,7 @@ def candidate(row, columns):
             or any(r["method"] not in {"", "差", "捲", "逃", "ク"} for r in results.values())):
         raise ValueError("Unsupported direct result decision")
     retrieved = result_at.astimezone(JST).date().isoformat()
-    # The production schema is simulated only inside a disposable directory.
+    # The preview CLI writes these records only inside a disposable directory.
     return {
         "key": key, "date": day, "track": track, "race": int(race), "track_code": code,
         "className": class_name, "grade": grade, "size": size, "verifiedDate": retrieved,
