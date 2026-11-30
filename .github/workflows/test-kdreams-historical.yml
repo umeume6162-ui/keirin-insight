@@ -6,6 +6,7 @@ on:
       - 'scripts/read_forecast_candidates.py'
       - 'tools/plan_missing_lines.py'
       - 'scripts/collect_kdreams_result.py'
+      - 'tools/preview_direct_result_release.py'
       - 'verified-results-feed-v1.json'
       - '.github/workflows/test-kdreams-historical.yml'
   pull_request:
@@ -14,6 +15,7 @@ on:
       - 'scripts/read_forecast_candidates.py'
       - 'tools/plan_missing_lines.py'
       - 'scripts/collect_kdreams_result.py'
+      - 'tools/preview_direct_result_release.py'
       - 'verified-results-feed-v1.json'
       - '.github/workflows/test-kdreams-historical.yml'
   schedule:
@@ -27,6 +29,10 @@ on:
       offset:
         description: Candidate offset
         default: "0"
+      direct_result:
+        description: One observed K-Dreams result and racecard pair (JSON)
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -68,3 +74,37 @@ jobs:
           LIMIT: ${{ inputs.limit || '20' }}
           OFFSET: ${{ inputs.offset || '0' }}
         run: python scripts/read_forecast_candidates.py --limit "$LIMIT" --offset "$OFFSET"
+      - name: Capture one direct result candidate (read only)
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'workflow_dispatch' && inputs.direct_result != '') ||
+          (github.event_name == 'push' && contains(github.event.head_commit.message, 'Keirin-Direct-Result:')))
+        env:
+          DIRECT_RESULT: ${{ inputs.direct_result }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          python - <<'PYTHON'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          data = os.environ["DIRECT_RESULT"]
+          if not data:
+              prefix = "Keirin-Direct-Result:"
+              matches = [line[len(prefix):].strip() for line in os.environ["COMMIT_MESSAGE"].splitlines()
+                         if line.startswith(prefix)]
+              if len(matches) != 1:
+                  raise SystemExit("Provide exactly one direct result candidate")
+              data = matches[0]
+          fields = ("url", "entry-url", "date", "track-code", "track", "race", "grade", "cars")
+          item = json.loads(data)
+          if not isinstance(item, dict) or set(item) != set(fields) or any(
+                  type(item[field]) not in (str, int) or not str(item[field]) for field in fields):
+              raise SystemExit("Invalid direct result candidate fields")
+          subprocess.run(
+              [sys.executable, "scripts/collect_kdreams_result.py",
+               *(f"--{field}={item[field]}" for field in fields)],
+              check=True,
+          )
+          PYTHON

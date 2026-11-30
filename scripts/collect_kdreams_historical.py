@@ -12,22 +12,15 @@ from pathlib import Path
 import collect_kdreams_result as kdreams
 
 
-def validate_historical_url(url, day, code, track, race):
-    """Backwards-compatible name for the shared, strict URL guard."""
-    return kdreams.validate_url(url, day, code, track, race)
+# Historical callers share the current URL validator.
+validate_historical_url = kdreams.validate_url
 
 
 def parse_historical_html(html, *, url, day, code, track, race, grade, cars):
     """Parse preserved HTML through the same race/identity checks as daily intake."""
-    validate_historical_url(url, day, code, track, race)
     observation = kdreams.extract(
         html, day, str(code).zfill(2), track, int(race), grade, int(cars), url
     )
-    if len(observation["results"]) != int(cars):
-        raise ValueError("Incomplete observed K-Dreams result")
-    if sorted(int(x["number"]) for x in observation["results"]) != list(
-            range(1, int(cars) + 1)):
-        raise ValueError("Unexpected observed car numbers")
     return {
         "schema": "ki-kdreams-historical-observation-v1",
         "verificationState": "SOURCE_OBSERVED_NOT_FORMAL_PASS",

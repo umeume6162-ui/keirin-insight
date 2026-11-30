@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from collect_kdreams_result import validate_entry_url, validate_url
+from collect_kdreams_result import require_direct_methods, validate_entry_url, validate_url
 from collect_lotoplace_result import grade_matches
 from compare_race_results import normalized_name, normalized_prefecture, normalized_results
 
@@ -79,10 +79,7 @@ def candidate(row, columns, *, accepted=False):
                       number=number, riderClass=entry["grade"], winningMethod=result["method"], sourceUrl=url,
                       startBackRaw="", lastLapRaw="", marginRaw="", exceptionRaw=result["exception"])
         rider_rows.append([fields[column] for column in columns])
-    winners = [r for r in results.values() if r["finish"] == "1"]
-    if (not winners or any(r["method"] not in {"差", "捲", "逃"} for r in winners)
-            or any(r["method"] not in {"", "差", "捲", "逃", "ク"} for r in results.values())):
-        raise ValueError("Unsupported direct result decision")
+    require_direct_methods(results)
     retrieved = result_at.astimezone(JST).date().isoformat()
     # The preview CLI writes these records only inside a disposable directory.
     return {

@@ -214,6 +214,14 @@ def extract(html, day, code, track, race, class_name, cars, url):
                      "expectedCars": cars}, "results": sorted(results, key=lambda r: r["number"]),
             "provenance": "K-Dreams HTML, independent upstream not yet proven"}
 
+def require_direct_methods(results):
+    """Require a supported result method and a decision for every winner."""
+    winners = [row for row in results.values() if row["finish"] == "1"]
+    if (not winners or any(row["method"] not in {"差", "捲", "逃"} for row in winners)
+            or any(row["method"] not in {"", "差", "捲", "逃", "ク"} for row in results.values())):
+        raise ValueError("Missing or unsupported published winning method")
+
+
 def fetch(url):
     agent = "KEIRIN-INSIGHT-Research/1.0 (single public result read-only)"
     require_robots_access(url, "keirin.kdreams.jp", agent)
@@ -415,10 +423,7 @@ def main():
     if args.entry_url:
         roster = compare_racecard(entry_html, result_html, args.date, args.track,
                                   args.race, args.grade, args.cars)
-        winners = [row for row in rows.values() if row["finish"] == "1"]
-        if (not winners or any(row["method"] not in {"差", "捲", "逃"} for row in winners)
-                or any(row["method"] not in {"", "差", "捲", "逃", "ク"} for row in rows.values())):
-            raise ValueError("Missing or unsupported published winning method")
+        require_direct_methods(rows)
         payload["evidenceCandidate"] = {
             "raceKey": f"{args.date}|{args.track_code.zfill(2)}|{args.race}",
             "entryUse": "identity_only", "entryUrl": args.entry_url,
