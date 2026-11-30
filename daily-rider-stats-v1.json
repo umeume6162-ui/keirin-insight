@@ -8559,6 +8559,155 @@
         ]
       ]
     },
+    "2026-11-30|玉野|11": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306111",
+      "signature": "279fd36492245040905a55fa4b8f6bcc2ccbf244ae0f7728034d2d5bbb75470d",
+      "capturedAt": "2026-11-30 18:37 JST",
+      "period": "直近4か月（netkeirin掲載値）",
+      "rows": {
+        "1": {
+          "score": "111.32",
+          "style": "追",
+          "s": 1,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 5,
+          "mark": 5,
+          "first": 1,
+          "second": 9,
+          "third": 4,
+          "other": 16,
+          "winRate": "3.3%",
+          "top2Rate": "33.3%",
+          "top3Rate": "46.7%"
+        },
+        "2": {
+          "score": "110.07",
+          "style": "逃",
+          "s": 8,
+          "h": 4,
+          "b": 6,
+          "escape": 1,
+          "sprint": 3,
+          "difference": 3,
+          "mark": 0,
+          "first": 6,
+          "second": 1,
+          "third": 4,
+          "other": 17,
+          "winRate": "21.4%",
+          "top2Rate": "25.0%",
+          "top3Rate": "39.3%"
+        },
+        "3": {
+          "score": "101.41",
+          "style": "逃",
+          "s": 1,
+          "h": 15,
+          "b": 16,
+          "escape": 7,
+          "sprint": 2,
+          "difference": 0,
+          "mark": 1,
+          "first": 7,
+          "second": 3,
+          "third": 3,
+          "other": 16,
+          "winRate": "24.1%",
+          "top2Rate": "34.4%",
+          "top3Rate": "44.8%"
+        },
+        "4": {
+          "score": "104.50",
+          "style": "追",
+          "s": 7,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 7,
+          "mark": 5,
+          "first": 5,
+          "second": 7,
+          "third": 1,
+          "other": 17,
+          "winRate": "16.6%",
+          "top2Rate": "40.0%",
+          "top3Rate": "43.3%"
+        },
+        "5": {
+          "score": "104.79",
+          "style": "追",
+          "s": 0,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 3,
+          "mark": 2,
+          "first": 1,
+          "second": 4,
+          "third": 2,
+          "other": 22,
+          "winRate": "3.4%",
+          "top2Rate": "17.2%",
+          "top3Rate": "24.1%"
+        },
+        "6": {
+          "score": "88.54",
+          "style": "逃",
+          "s": 5,
+          "h": 13,
+          "b": 19,
+          "escape": 14,
+          "sprint": 6,
+          "difference": 2,
+          "mark": 0,
+          "first": 21,
+          "second": 1,
+          "third": 0,
+          "other": 2,
+          "winRate": "87.5%",
+          "top2Rate": "91.6%",
+          "top3Rate": "91.7%"
+        },
+        "7": {
+          "score": "101.47",
+          "style": "両",
+          "s": 3,
+          "h": 0,
+          "b": 1,
+          "escape": 0,
+          "sprint": 2,
+          "difference": 3,
+          "mark": 2,
+          "first": 4,
+          "second": 3,
+          "third": 2,
+          "other": 11,
+          "winRate": "20.0%",
+          "top2Rate": "35.0%",
+          "top3Rate": "45.0%"
+        }
+      },
+      "forecastGroups": [
+        [
+          2,
+          4
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          3,
+          5,
+          7
+        ]
+      ]
+    },
     "2026-11-30|玉野|2": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306102",
       "signature": "f748407e900607f27ce348dbe79b55abbe06d963ab1d271e7b0d4619de519f07",
@@ -8707,94 +8856,412 @@
           6
         ]
       ]
+    },
+    "2026-11-30|玉野|8": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306108",
+      "signature": "96e9858446132d7465cb4a786bf8bc39d2aae76fd341c52a7ce4898150bd1a87",
+      "capturedAt": "2026-11-30 18:37 JST",
+      "period": "直近4か月（netkeirin掲載値）",
+      "rows": {
+        "1": {
+          "score": "104.36",
+          "style": "両",
+          "s": 2,
+          "h": 1,
+          "b": 1,
+          "escape": 0,
+          "sprint": 2,
+          "difference": 5,
+          "mark": 3,
+          "first": 3,
+          "second": 7,
+          "third": 9,
+          "other": 14,
+          "winRate": "9.0%",
+          "top2Rate": "30.3%",
+          "top3Rate": "57.6%"
+        },
+        "2": {
+          "score": "104.97",
+          "style": "両",
+          "s": 0,
+          "h": 5,
+          "b": 8,
+          "escape": 3,
+          "sprint": 3,
+          "difference": 1,
+          "mark": 0,
+          "first": 4,
+          "second": 3,
+          "third": 4,
+          "other": 18,
+          "winRate": "13.7%",
+          "top2Rate": "24.1%",
+          "top3Rate": "37.9%"
+        },
+        "3": {
+          "score": "98.35",
+          "style": "追",
+          "s": 2,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 3,
+          "difference": 0,
+          "mark": 2,
+          "first": 2,
+          "second": 3,
+          "third": 5,
+          "other": 24,
+          "winRate": "5.8%",
+          "top2Rate": "14.7%",
+          "top3Rate": "29.4%"
+        },
+        "4": {
+          "score": "98.41",
+          "style": "両",
+          "s": 2,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 2,
+          "mark": 2,
+          "first": 1,
+          "second": 3,
+          "third": 6,
+          "other": 20,
+          "winRate": "3.3%",
+          "top2Rate": "13.3%",
+          "top3Rate": "33.3%"
+        },
+        "5": {
+          "score": "101.88",
+          "style": "追",
+          "s": 3,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 2,
+          "mark": 2,
+          "first": 0,
+          "second": 4,
+          "third": 2,
+          "other": 11,
+          "winRate": "0.0%",
+          "top2Rate": "23.5%",
+          "top3Rate": "35.3%"
+        },
+        "6": {
+          "score": "95.38",
+          "style": "両",
+          "s": 5,
+          "h": 1,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 2,
+          "mark": 2,
+          "first": 1,
+          "second": 3,
+          "third": 3,
+          "other": 19,
+          "winRate": "3.8%",
+          "top2Rate": "15.3%",
+          "top3Rate": "26.9%"
+        },
+        "7": {
+          "score": "98.00",
+          "style": "追",
+          "s": 2,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 1,
+          "mark": 1,
+          "first": 1,
+          "second": 1,
+          "third": 3,
+          "other": 18,
+          "winRate": "4.3%",
+          "top2Rate": "8.6%",
+          "top3Rate": "21.7%"
+        }
+      },
+      "forecastGroups": [
+        [
+          2,
+          4,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "2026-11-30|玉野|9": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306109",
+      "signature": "baf53e8e1279c4bd1ca10bf2d4ae4c187f09d64bb2c523ec6130f22512dc1bed",
+      "capturedAt": "2026-11-30 18:37 JST",
+      "period": "直近4か月（netkeirin掲載値）",
+      "rows": {
+        "1": {
+          "score": "99.24",
+          "style": "両",
+          "s": 0,
+          "h": 4,
+          "b": 4,
+          "escape": 3,
+          "sprint": 4,
+          "difference": 0,
+          "mark": 0,
+          "first": 4,
+          "second": 3,
+          "third": 2,
+          "other": 20,
+          "winRate": "13.7%",
+          "top2Rate": "24.1%",
+          "top3Rate": "31.0%"
+        },
+        "2": {
+          "score": "103.96",
+          "style": "追",
+          "s": 2,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 3,
+          "mark": 3,
+          "first": 3,
+          "second": 3,
+          "third": 6,
+          "other": 13,
+          "winRate": "12.0%",
+          "top2Rate": "24.0%",
+          "top3Rate": "48.0%"
+        },
+        "3": {
+          "score": "101.59",
+          "style": "追",
+          "s": 3,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 4,
+          "mark": 3,
+          "first": 2,
+          "second": 5,
+          "third": 1,
+          "other": 15,
+          "winRate": "8.6%",
+          "top2Rate": "30.4%",
+          "top3Rate": "34.8%"
+        },
+        "4": {
+          "score": "98.43",
+          "style": "逃",
+          "s": 5,
+          "h": 2,
+          "b": 6,
+          "escape": 0,
+          "sprint": 4,
+          "difference": 2,
+          "mark": 0,
+          "first": 1,
+          "second": 5,
+          "third": 3,
+          "other": 14,
+          "winRate": "4.3%",
+          "top2Rate": "26.0%",
+          "top3Rate": "39.1%"
+        },
+        "5": {
+          "score": "97.03",
+          "style": "追",
+          "s": 4,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 4,
+          "mark": 0,
+          "first": 3,
+          "second": 1,
+          "third": 5,
+          "other": 21,
+          "winRate": "10.0%",
+          "top2Rate": "13.3%",
+          "top3Rate": "30.0%"
+        },
+        "6": {
+          "score": "96.45",
+          "style": "追",
+          "s": 1,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 2,
+          "mark": 2,
+          "first": 2,
+          "second": 2,
+          "third": 4,
+          "other": 23,
+          "winRate": "6.4%",
+          "top2Rate": "12.9%",
+          "top3Rate": "25.8%"
+        },
+        "7": {
+          "score": "102.93",
+          "style": "追",
+          "s": 0,
+          "h": 0,
+          "b": 0,
+          "escape": 0,
+          "sprint": 0,
+          "difference": 3,
+          "mark": 4,
+          "first": 1,
+          "second": 6,
+          "third": 3,
+          "other": 18,
+          "winRate": "3.5%",
+          "top2Rate": "25.0%",
+          "top3Rate": "35.7%"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          5
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          7
+        ]
+      ]
     }
   },
   "holds": {
     "2026-11-30|奈良|1": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611305301",
       "signature": "803edaf08876f3f40e161ffa9cec843e61629a0021560d5e556ca2454cf5a55e",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|奈良|7": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611305307",
       "signature": "9ba49ae911a7fe8582ad5c954a75da89ff8ef87da7867bb7ec584828cea33c65",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|奈良|8": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611305308",
       "signature": "a9f61b9180ec4440600c9062eb5381ac000b82c4285185cd307fd51489c80513",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|10": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308110",
       "signature": "4b18917ea6c2862196d67ce7d328ac9c618c60b01187b4318f76b708c96d44e9",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|11": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308111",
       "signature": "cef27f59fa6d6e66a4b9bcc5695010934ca4e16ca706ceb8704b05e182932047",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|2": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308102",
       "signature": "8053e083d88cf73c7d472b56e589ea904a6ee4a438153ab68775d1b286d3e089",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|4": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308104",
       "signature": "7c1cf68b050ee8dbfa02cfa7e74df1a8a4540bc1c83181a58cba6b698366b49a",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|5": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308105",
       "signature": "23ec4e2a2564361aff96391bd8d1f06f8192efb1c499fa717c71519871809250",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|小倉|8": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611308108",
       "signature": "7f17b4214cf651eb01c597eaadcb26d045591b6e06ea704201a4a034e28fab7a",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-11-30|玉野|10": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306110",
+      "signature": "2311195212c8aa98dcc2634d0c5c348e5bdd0ddd9ff56aeac91252cd28caf54f",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|玉野|3": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306103",
       "signature": "467afe95c7e8f24f1ec99a06c0767041ee65e11d557976ed634b3a5c88b4e6ba",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
     "2026-11-30|玉野|4": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306104",
       "signature": "bb3d29fb2fdfb2ee2d8665191f87f48b9680d4a7c6b4872c05ca7c41524cd884",
-      "lastAttemptAt": "2026-11-30T13:18:56+09:00",
-      "nextRetryAt": "2026-11-30T17:18:56+09:00",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-11-30|玉野|5": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202611306105",
+      "signature": "8909d6594e488cfe7b3b96d1c463f259c9396f6bee22dfb6973aa22a2316097f",
+      "lastAttemptAt": "2026-11-30T18:37:50+09:00",
+      "nextRetryAt": "2026-11-30T22:37:50+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     }
