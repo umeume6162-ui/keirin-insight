@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 305
+    "rows": 310
   },
   "riders": [
     {
@@ -7342,6 +7342,126 @@
           "https://www.chariloto.com/keirin_athletes/14171"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014171"
+      }
+    },
+    {
+      "id": "014461",
+      "name": "山中 秀将",
+      "prefecture": "千葉",
+      "period": "95",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014461",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014461",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014461",
+          "https://www.chariloto.com/keirin_athletes/14461"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014461"
+      }
+    },
+    {
+      "id": "012679",
+      "name": "坂上 忠克",
+      "prefecture": "石川",
+      "period": "71",
+      "source": "https://keirin.jp/pc/racerprofile?snum=012679",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=012679",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=012679",
+          "https://www.chariloto.com/keirin_athletes/12679"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-012679"
+      }
+    },
+    {
+      "id": "014676",
+      "name": "柳原 司",
+      "prefecture": "大阪",
+      "period": "98",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014676",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014676",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014676",
+          "https://www.chariloto.com/keirin_athletes/14676"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014676"
+      }
+    },
+    {
+      "id": "014867",
+      "name": "巴 直也",
+      "prefecture": "神奈",
+      "period": "101",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014867",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014867",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014867",
+          "https://www.chariloto.com/keirin_athletes/14867"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014867"
+      }
+    },
+    {
+      "id": "014457",
+      "name": "北野 良栄",
+      "prefecture": "茨城",
+      "period": "95",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014457",
+      "verifiedDate": "2026-11-30",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014457",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014457",
+          "https://www.chariloto.com/keirin_athletes/14457"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-014457"
       }
     }
   ],
