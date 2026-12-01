@@ -1,5 +1,28 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>予想・結果検証｜RACE INSIGHT</title><link rel="stylesheet" href="./site-ui.css"><style>label{display:block;margin-top:12px}input,select,textarea{width:100%;font-size:16px;box-sizing:border-box}textarea{min-height:160px;background:var(--bg);color:var(--text);border:1px solid var(--stroke);border-radius:8px;padding:10px}article{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><header class="site-header"><div class="header-inner"><a class="wordmark" href="./index.html">RACE INSIGHT</a><nav class="main-nav"><a href="./index.html">競輪</a><a href="./jra-coverage.html">競馬</a><a href="./prediction-log.html" aria-current="page">予想保存</a><a href="./data-volume.html">収録状況</a></nav></div></header><main class="shell"><h1>予想・結果検証</h1><p class="lead">出走表をもとに比較し、予想を保存して確定結果と振り返ります。</p>
-<div class="actions"><a href="./index.html">競輪の出走表</a><a href="./jra-coverage.html">競馬の発走前データ</a><a href="./keirin-research.html">競輪の研究</a><a href="./jra-research.html">競馬の研究</a></div><section class="surface"><form id="form"><label for="sport">競技</label><select id="sport" class="form-input"><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="day">開催日</label><input id="day" class="form-input" type="date" required><label for="venue">開催場</label><input id="venue" class="form-input" maxlength="40" required><label for="race">レース番号</label><input id="race" class="form-input" type="number" min="1" max="12" required><label for="observed">予想時点（日本時間・自己申告、任意）</label><input id="observed" class="form-input" type="datetime-local"><details id="scoring">
+<div class="actions"><a href="./index.html">競輪の出走表</a><a href="./jra-coverage.html">競馬の発走前データ</a><a href="./keirin-research.html">競輪の研究</a><a href="./jra-research.html">競馬の研究</a></div>
+<section class="surface" aria-labelledby="data-guide">
+  <h2 id="data-guide">予想に使うデータと出典</h2>
+  <p>開催日・場・レースを確認し、出典と発走前の取得時刻が分かる情報を予想メモに残してください。確認できない項目は「未確認」と記録できます。</p>
+  <details>
+    <summary>競輪の確認項目</summary>
+    <ul>
+      <li>当日の出走表、並び予想、競走得点、脚質、S・H・B</li>
+      <li>選手の近走、バンク周長別・開催場別の成績、先頭・番手・単騎の成績</li>
+      <li>車立て、級班、開催時間帯、屋内外、天候・風</li>
+    </ul>
+    <div class="actions"><a href="./line-forecast.html">並び予想</a><a href="https://www.keirin.jp/sp/jyolist">KEIRIN.JPの競輪場一覧</a></div>
+  </details>
+  <details>
+    <summary>競馬の確認項目</summary>
+    <ul>
+      <li>出馬表、父・母・母父、近走の通過順位・上がり・着差</li>
+      <li>同じコース・距離・馬場での枠順や脚質の成績、騎手・調教師</li>
+      <li>調教、当日馬体重、馬場の変化、直前気配</li>
+    </ul>
+    <div class="actions"><a href="./jra-coverage.html">発走前データの収録状況</a><a href="https://www.jra.go.jp/facilities/index.html">JRA全10場のコース情報</a></div>
+  </details>
+</section>
+<section class="surface"><form id="form"><label for="sport">競技</label><select id="sport" class="form-input"><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="day">開催日</label><input id="day" class="form-input" type="date" required><label for="venue">開催場</label><input id="venue" class="form-input" maxlength="40" required><label for="race">レース番号</label><input id="race" class="form-input" type="number" min="1" max="12" required><label for="observed">予想時点（日本時間・自己申告、任意）</label><input id="observed" class="form-input" type="datetime-local"><details id="scoring">
 <summary>採点して順位候補を作る</summary>
 <p id="score-guide"></p>
 <label for="field-size">出走予定数</label><input id="field-size" class="form-input" type="number" min="3" max="18">
