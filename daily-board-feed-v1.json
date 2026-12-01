@@ -23380,77 +23380,203 @@
           "name": "菊池 竣太朗",
           "prefecture": "静岡",
           "period": "111",
-          "preRaceLine": null,
+          "preRaceLine": "1-7-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "102.05",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 3,
+            "escape": 3,
+            "sprint": 3,
+            "difference": 3,
+            "mark": 0,
+            "first": 8,
+            "second": 1,
+            "third": 3,
+            "other": 8,
+            "winRate": "40.0%",
+            "top2Rate": "45.0%",
+            "top3Rate": "60.0%"
+          }
         },
         {
           "number": 2,
           "name": "湊 聖二",
           "prefecture": "徳島",
           "period": "86",
-          "preRaceLine": null,
+          "preRaceLine": "3-2-5",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "101.64",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 6,
+            "mark": 1,
+            "first": 3,
+            "second": 4,
+            "third": 0,
+            "other": 15,
+            "winRate": "13.6%",
+            "top2Rate": "31.8%",
+            "top3Rate": "31.8%"
+          }
         },
         {
           "number": 3,
           "name": "下井 竜",
           "prefecture": "三重",
           "period": "117",
-          "preRaceLine": null,
+          "preRaceLine": "3-2-5",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "96.50",
+            "style": "逃",
+            "s": 1,
+            "h": 0,
+            "b": 8,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 0,
+            "first": 0,
+            "second": 2,
+            "third": 6,
+            "other": 14,
+            "winRate": "0.0%",
+            "top2Rate": "9.0%",
+            "top3Rate": "36.4%"
+          }
         },
         {
           "number": 4,
           "name": "伊勢崎 彰大",
           "prefecture": "千葉",
           "period": "81",
-          "preRaceLine": null,
+          "preRaceLine": "1-7-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "98.64",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 4,
+            "mark": 1,
+            "first": 4,
+            "second": 1,
+            "third": 2,
+            "other": 21,
+            "winRate": "14.2%",
+            "top2Rate": "17.8%",
+            "top3Rate": "25.0%"
+          }
         },
         {
           "number": 5,
           "name": "門田 凌",
           "prefecture": "愛媛",
           "period": "111",
-          "preRaceLine": null,
+          "preRaceLine": "3-2-5",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "98.13",
+            "style": "両",
+            "s": 3,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 4,
+            "mark": 1,
+            "first": 4,
+            "second": 1,
+            "third": 5,
+            "other": 6,
+            "winRate": "25.0%",
+            "top2Rate": "31.2%",
+            "top3Rate": "62.5%"
+          }
         },
         {
           "number": 6,
           "name": "棚橋 勉",
           "prefecture": "岡山",
           "period": "96",
-          "preRaceLine": null,
+          "preRaceLine": "6",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "93.80",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 0,
+            "other": 6,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "0.0%"
+          }
         },
         {
           "number": 7,
           "name": "白戸 淳太郎",
           "prefecture": "神奈川",
           "period": "74",
-          "preRaceLine": null,
+          "preRaceLine": "1-7-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "97.35",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 3,
+            "mark": 0,
+            "first": 1,
+            "second": 2,
+            "third": 3,
+            "other": 17,
+            "winRate": "4.3%",
+            "top2Rate": "13.0%",
+            "top3Rate": "26.1%"
+          }
         }
       ],
       "results": [],
@@ -23460,7 +23586,15 @@
       "trackCode": "36",
       "expectedCount": 7,
       "startTime": "14:13",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32073",
+      "lineSourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612023608",
+      "lineCapturedAt": "2026-12-02 02:03 JST",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612023608",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|小田原|9",
@@ -23568,77 +23702,203 @@
           "name": "小松崎 大地",
           "prefecture": "福島",
           "period": "99",
-          "preRaceLine": null,
+          "preRaceLine": "1-5",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "105.19",
+            "style": "両",
+            "s": 5,
+            "h": 0,
+            "b": 2,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 6,
+            "mark": 2,
+            "first": 5,
+            "second": 4,
+            "third": 1,
+            "other": 11,
+            "winRate": "23.8%",
+            "top2Rate": "42.8%",
+            "top3Rate": "47.6%"
+          }
         },
         {
           "number": 2,
           "name": "松本 秀之介",
           "prefecture": "熊本",
           "period": "117",
-          "preRaceLine": null,
+          "preRaceLine": "2-7",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "108.58",
+            "style": "逃",
+            "s": 1,
+            "h": 0,
+            "b": 5,
+            "escape": 1,
+            "sprint": 7,
+            "difference": 1,
+            "mark": 0,
+            "first": 5,
+            "second": 4,
+            "third": 1,
+            "other": 9,
+            "winRate": "26.3%",
+            "top2Rate": "47.3%",
+            "top3Rate": "52.6%"
+          }
         },
         {
           "number": 3,
           "name": "寺沼 拓摩",
           "prefecture": "東京",
           "period": "115",
-          "preRaceLine": null,
+          "preRaceLine": "3-6-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "104.30",
+            "style": "両",
+            "s": 5,
+            "h": 0,
+            "b": 6,
+            "escape": 1,
+            "sprint": 4,
+            "difference": 1,
+            "mark": 1,
+            "first": 2,
+            "second": 5,
+            "third": 2,
+            "other": 11,
+            "winRate": "10.0%",
+            "top2Rate": "35.0%",
+            "top3Rate": "45.0%"
+          }
         },
         {
           "number": 4,
           "name": "鰐淵 圭佑",
           "prefecture": "群馬",
           "period": "90",
-          "preRaceLine": null,
+          "preRaceLine": "3-6-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "100.04",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 3,
+            "first": 1,
+            "second": 4,
+            "third": 4,
+            "other": 15,
+            "winRate": "4.1%",
+            "top2Rate": "20.8%",
+            "top3Rate": "37.5%"
+          }
         },
         {
           "number": 5,
           "name": "藤根 俊貴",
           "prefecture": "岩手",
           "period": "113",
-          "preRaceLine": null,
+          "preRaceLine": "1-5",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "100.73",
+            "style": "逃",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 1,
+            "sprint": 0,
+            "difference": 7,
+            "mark": 0,
+            "first": 4,
+            "second": 4,
+            "third": 0,
+            "other": 14,
+            "winRate": "18.1%",
+            "top2Rate": "36.3%",
+            "top3Rate": "36.4%"
+          }
         },
         {
           "number": 6,
           "name": "天田 裕輝",
           "prefecture": "群馬",
           "period": "91",
-          "preRaceLine": null,
+          "preRaceLine": "3-6-4",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "98.00",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 3,
+            "mark": 1,
+            "first": 1,
+            "second": 4,
+            "third": 1,
+            "other": 10,
+            "winRate": "6.2%",
+            "top2Rate": "31.2%",
+            "top3Rate": "37.5%"
+          }
         },
         {
           "number": 7,
           "name": "園田 匠",
           "prefecture": "福岡",
           "period": "87",
-          "preRaceLine": null,
+          "preRaceLine": "2-7",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "107.55",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 3,
+            "mark": 1,
+            "first": 2,
+            "second": 2,
+            "third": 4,
+            "other": 15,
+            "winRate": "8.6%",
+            "top2Rate": "17.3%",
+            "top3Rate": "34.8%"
+          }
         }
       ],
       "results": [],
@@ -23648,7 +23908,15 @@
       "trackCode": "36",
       "expectedCount": 7,
       "startTime": "15:09",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32070",
+      "lineSourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612023610",
+      "lineCapturedAt": "2026-12-02 02:03 JST",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612023610",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|小田原|11",
@@ -23662,77 +23930,203 @@
           "name": "田中 勇二",
           "prefecture": "岡山",
           "period": "95",
-          "preRaceLine": null,
+          "preRaceLine": "7-5-1",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "104.24",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 4,
+            "first": 2,
+            "second": 4,
+            "third": 3,
+            "other": 16,
+            "winRate": "8.0%",
+            "top2Rate": "24.0%",
+            "top3Rate": "36.0%"
+          }
         },
         {
           "number": 2,
           "name": "成田 和也",
           "prefecture": "福島",
           "period": "88",
-          "preRaceLine": null,
+          "preRaceLine": "4-2",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "109.90",
+            "style": "追",
+            "s": 6,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 3,
+            "mark": 2,
+            "first": 1,
+            "second": 4,
+            "third": 3,
+            "other": 13,
+            "winRate": "4.7%",
+            "top2Rate": "23.8%",
+            "top3Rate": "38.1%"
+          }
         },
         {
           "number": 3,
           "name": "加藤 将武",
           "prefecture": "埼玉",
           "period": "121",
-          "preRaceLine": null,
+          "preRaceLine": "3-6",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "100.60",
+            "style": "逃",
+            "s": 3,
+            "h": 0,
+            "b": 6,
+            "escape": 2,
+            "sprint": 2,
+            "difference": 0,
+            "mark": 0,
+            "first": 3,
+            "second": 1,
+            "third": 5,
+            "other": 7,
+            "winRate": "18.7%",
+            "top2Rate": "25.0%",
+            "top3Rate": "56.3%"
+          }
         },
         {
           "number": 4,
           "name": "磯島 成介",
           "prefecture": "青森",
           "period": "115",
-          "preRaceLine": null,
+          "preRaceLine": "4-2",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "104.45",
+            "style": "逃",
+            "s": 5,
+            "h": 0,
+            "b": 8,
+            "escape": 7,
+            "sprint": 0,
+            "difference": 5,
+            "mark": 1,
+            "first": 5,
+            "second": 8,
+            "third": 1,
+            "other": 8,
+            "winRate": "22.7%",
+            "top2Rate": "59.0%",
+            "top3Rate": "63.6%"
+          }
         },
         {
           "number": 5,
           "name": "坂口 晃輔",
           "prefecture": "三重",
           "period": "95",
-          "preRaceLine": null,
+          "preRaceLine": "7-5-1",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "105.30",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 3,
+            "mark": 1,
+            "first": 2,
+            "second": 2,
+            "third": 4,
+            "other": 12,
+            "winRate": "10.0%",
+            "top2Rate": "20.0%",
+            "top3Rate": "40.0%"
+          }
         },
         {
           "number": 6,
           "name": "金子 哲大",
           "prefecture": "埼玉",
           "period": "95",
-          "preRaceLine": null,
+          "preRaceLine": "3-6",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "99.17",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 4,
+            "escape": 3,
+            "sprint": 0,
+            "difference": 4,
+            "mark": 1,
+            "first": 2,
+            "second": 6,
+            "third": 0,
+            "other": 10,
+            "winRate": "11.1%",
+            "top2Rate": "44.4%",
+            "top3Rate": "44.4%"
+          }
         },
         {
           "number": 7,
           "name": "南 潤",
           "prefecture": "和歌山",
           "period": "111",
-          "preRaceLine": null,
+          "preRaceLine": "7-5-1",
           "position": null,
           "capturedAt": "2026-12-01 19:42 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "104.29",
+            "style": "逃",
+            "s": 11,
+            "h": 0,
+            "b": 10,
+            "escape": 2,
+            "sprint": 3,
+            "difference": 1,
+            "mark": 1,
+            "first": 4,
+            "second": 3,
+            "third": 6,
+            "other": 8,
+            "winRate": "19.0%",
+            "top2Rate": "33.3%",
+            "top3Rate": "61.9%"
+          }
         }
       ],
       "results": [],
@@ -23742,7 +24136,15 @@
       "trackCode": "36",
       "expectedCount": 7,
       "startTime": "15:38",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_32069",
+      "lineSourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612023611",
+      "lineCapturedAt": "2026-12-02 02:03 JST",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612023611",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|小田原|12",
@@ -23948,7 +24350,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "74.50",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 1,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 6,
+            "mark": 5,
+            "first": 1,
+            "second": 11,
+            "third": 2,
+            "other": 10,
+            "winRate": "4.1%",
+            "top2Rate": "50.0%",
+            "top3Rate": "58.3%"
+          }
         },
         {
           "number": 2,
@@ -23959,7 +24379,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "69.79",
+            "style": "両",
+            "s": 1,
+            "h": 0,
+            "b": 4,
+            "escape": 2,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 3,
+            "first": 2,
+            "second": 4,
+            "third": 0,
+            "other": 18,
+            "winRate": "8.3%",
+            "top2Rate": "25.0%",
+            "top3Rate": "25.0%"
+          }
         },
         {
           "number": 3,
@@ -23970,7 +24408,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.74",
+            "style": "逃",
+            "s": 13,
+            "h": 0,
+            "b": 11,
+            "escape": 2,
+            "sprint": 1,
+            "difference": 0,
+            "mark": 2,
+            "first": 2,
+            "second": 3,
+            "third": 2,
+            "other": 12,
+            "winRate": "10.5%",
+            "top2Rate": "26.3%",
+            "top3Rate": "36.8%"
+          }
         },
         {
           "number": 4,
@@ -23981,7 +24437,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.48",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 2,
+            "first": 0,
+            "second": 2,
+            "third": 1,
+            "other": 18,
+            "winRate": "0.0%",
+            "top2Rate": "9.5%",
+            "top3Rate": "14.3%"
+          }
         },
         {
           "number": 5,
@@ -23992,7 +24466,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.39",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 1,
+            "first": 0,
+            "second": 1,
+            "third": 1,
+            "other": 17,
+            "winRate": "0.0%",
+            "top2Rate": "5.2%",
+            "top3Rate": "10.5%"
+          }
         },
         {
           "number": 6,
@@ -24003,7 +24495,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "65.77",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 2,
+            "other": 20,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "9.1%"
+          }
         },
         {
           "number": 7,
@@ -24014,7 +24524,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "65.56",
+            "style": "両",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 1,
+            "first": 0,
+            "second": 2,
+            "third": 1,
+            "other": 24,
+            "winRate": "0.0%",
+            "top2Rate": "7.4%",
+            "top3Rate": "11.1%"
+          }
         }
       ],
       "results": [],
@@ -24024,7 +24552,13 @@
       "trackCode": "62",
       "expectedCount": 7,
       "startTime": "21:37",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34402",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612026203",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|広島|4",
@@ -24230,7 +24764,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "58.47",
+            "style": "両",
+            "s": 4,
+            "h": 0,
+            "b": 6,
+            "escape": 3,
+            "sprint": 6,
+            "difference": 4,
+            "mark": 1,
+            "first": 9,
+            "second": 5,
+            "third": 0,
+            "other": 1,
+            "winRate": "60.0%",
+            "top2Rate": "93.3%",
+            "top3Rate": "93.3%"
+          }
         },
         {
           "number": 2,
@@ -24241,7 +24793,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "56.43",
+            "style": "両",
+            "s": 5,
+            "h": 0,
+            "b": 1,
+            "escape": 0,
+            "sprint": 2,
+            "difference": 7,
+            "mark": 4,
+            "first": 5,
+            "second": 8,
+            "third": 6,
+            "other": 2,
+            "winRate": "23.8%",
+            "top2Rate": "61.9%",
+            "top3Rate": "90.5%"
+          }
         },
         {
           "number": 3,
@@ -24252,7 +24822,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "53.71",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 2,
+            "escape": 1,
+            "sprint": 5,
+            "difference": 0,
+            "mark": 1,
+            "first": 2,
+            "second": 5,
+            "third": 8,
+            "other": 6,
+            "winRate": "9.5%",
+            "top2Rate": "33.3%",
+            "top3Rate": "71.4%"
+          }
         },
         {
           "number": 4,
@@ -24263,7 +24851,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "52.35",
+            "style": "両",
+            "s": 13,
+            "h": 0,
+            "b": 6,
+            "escape": 1,
+            "sprint": 1,
+            "difference": 4,
+            "mark": 2,
+            "first": 3,
+            "second": 5,
+            "third": 7,
+            "other": 16,
+            "winRate": "9.6%",
+            "top2Rate": "25.8%",
+            "top3Rate": "48.4%"
+          }
         },
         {
           "number": 5,
@@ -24274,7 +24880,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "52.06",
+            "style": "両",
+            "s": 5,
+            "h": 0,
+            "b": 1,
+            "escape": 1,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 3,
+            "first": 1,
+            "second": 3,
+            "third": 4,
+            "other": 10,
+            "winRate": "5.5%",
+            "top2Rate": "22.2%",
+            "top3Rate": "44.4%"
+          }
         },
         {
           "number": 6,
@@ -24285,7 +24909,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "50.81",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 2,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 3,
+            "first": 2,
+            "second": 3,
+            "third": 2,
+            "other": 14,
+            "winRate": "9.5%",
+            "top2Rate": "23.8%",
+            "top3Rate": "33.3%"
+          }
         },
         {
           "number": 7,
@@ -24296,7 +24938,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "47.06",
+            "style": "両",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 2,
+            "other": 16,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "11.1%"
+          }
         }
       ],
       "results": [],
@@ -24306,7 +24966,13 @@
       "trackCode": "62",
       "expectedCount": 7,
       "startTime": "22:54",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34397",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612026206",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|広島|7",
@@ -24324,7 +24990,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "80.67",
+            "style": "逃",
+            "s": 14,
+            "h": 0,
+            "b": 14,
+            "escape": 9,
+            "sprint": 7,
+            "difference": 2,
+            "mark": 1,
+            "first": 15,
+            "second": 4,
+            "third": 1,
+            "other": 1,
+            "winRate": "71.4%",
+            "top2Rate": "90.4%",
+            "top3Rate": "95.2%"
+          }
         },
         {
           "number": 2,
@@ -24335,7 +25019,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "78.67",
+            "style": "逃",
+            "s": 4,
+            "h": 0,
+            "b": 6,
+            "escape": 3,
+            "sprint": 5,
+            "difference": 5,
+            "mark": 1,
+            "first": 7,
+            "second": 7,
+            "third": 1,
+            "other": 3,
+            "winRate": "38.8%",
+            "top2Rate": "77.7%",
+            "top3Rate": "83.3%"
+          }
         },
         {
           "number": 3,
@@ -24346,7 +25048,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "77.58",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 10,
+            "mark": 5,
+            "first": 8,
+            "second": 7,
+            "third": 2,
+            "other": 7,
+            "winRate": "33.3%",
+            "top2Rate": "62.5%",
+            "top3Rate": "70.8%"
+          }
         },
         {
           "number": 4,
@@ -24357,7 +25077,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "76.42",
+            "style": "逃",
+            "s": 7,
+            "h": 0,
+            "b": 9,
+            "escape": 3,
+            "sprint": 5,
+            "difference": 0,
+            "mark": 0,
+            "first": 7,
+            "second": 1,
+            "third": 11,
+            "other": 5,
+            "winRate": "29.1%",
+            "top2Rate": "33.3%",
+            "top3Rate": "79.2%"
+          }
         },
         {
           "number": 5,
@@ -24368,7 +25106,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "75.17",
+            "style": "追",
+            "s": 15,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 5,
+            "mark": 5,
+            "first": 3,
+            "second": 7,
+            "third": 5,
+            "other": 9,
+            "winRate": "12.5%",
+            "top2Rate": "41.6%",
+            "top3Rate": "62.5%"
+          }
         },
         {
           "number": 6,
@@ -24379,7 +25135,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "71.60",
+            "style": "両",
+            "s": 5,
+            "h": 0,
+            "b": 3,
+            "escape": 1,
+            "sprint": 4,
+            "difference": 0,
+            "mark": 0,
+            "first": 4,
+            "second": 1,
+            "third": 3,
+            "other": 12,
+            "winRate": "20.0%",
+            "top2Rate": "25.0%",
+            "top3Rate": "40.0%"
+          }
         },
         {
           "number": 7,
@@ -24390,7 +25164,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "67.65",
+            "style": "両",
+            "s": 0,
+            "h": 0,
+            "b": 3,
+            "escape": 1,
+            "sprint": 2,
+            "difference": 1,
+            "mark": 0,
+            "first": 3,
+            "second": 1,
+            "third": 4,
+            "other": 13,
+            "winRate": "14.2%",
+            "top2Rate": "19.0%",
+            "top3Rate": "38.1%"
+          }
         }
       ],
       "results": [],
@@ -24400,7 +25192,13 @@
       "trackCode": "62",
       "expectedCount": 7,
       "startTime": "23:21",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34382",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612026207",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|1",
@@ -24418,7 +25216,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "52.67",
+            "style": "追",
+            "s": 3,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 3,
+            "first": 0,
+            "second": 4,
+            "third": 3,
+            "other": 8,
+            "winRate": "0.0%",
+            "top2Rate": "26.6%",
+            "top3Rate": "46.7%"
+          }
         },
         {
           "number": 2,
@@ -24429,7 +25245,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "51.33",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 2,
+            "first": 1,
+            "second": 2,
+            "third": 4,
+            "other": 8,
+            "winRate": "6.6%",
+            "top2Rate": "20.0%",
+            "top3Rate": "46.7%"
+          }
         },
         {
           "number": 3,
@@ -24440,7 +25274,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "50.04",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 1,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 0,
+            "first": 1,
+            "second": 2,
+            "third": 5,
+            "other": 16,
+            "winRate": "4.1%",
+            "top2Rate": "12.5%",
+            "top3Rate": "33.3%"
+          }
         },
         {
           "number": 4,
@@ -24451,7 +25303,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "48.11",
+            "style": "両",
+            "s": 6,
+            "h": 0,
+            "b": 2,
+            "escape": 1,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 2,
+            "first": 1,
+            "second": 2,
+            "third": 3,
+            "other": 21,
+            "winRate": "3.7%",
+            "top2Rate": "11.1%",
+            "top3Rate": "22.2%"
+          }
         },
         {
           "number": 5,
@@ -24462,7 +25332,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "47.69",
+            "style": "両",
+            "s": 3,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 1,
+            "first": 0,
+            "second": 2,
+            "third": 1,
+            "other": 26,
+            "winRate": "0.0%",
+            "top2Rate": "6.8%",
+            "top3Rate": "10.3%"
+          }
         },
         {
           "number": 6,
@@ -24473,7 +25361,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "46.59",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 0,
+            "other": 17,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "0.0%"
+          }
         },
         {
           "number": 7,
@@ -24484,7 +25390,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "46.13",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 1,
+            "other": 14,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "6.7%"
+          }
         }
       ],
       "results": [],
@@ -24494,7 +25418,13 @@
       "trackCode": "87",
       "expectedCount": 7,
       "startTime": "20:57",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34447",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612028701",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|3",
@@ -24512,7 +25442,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "71.31",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 7,
+            "escape": 4,
+            "sprint": 3,
+            "difference": 2,
+            "mark": 0,
+            "first": 4,
+            "second": 5,
+            "third": 3,
+            "other": 17,
+            "winRate": "13.7%",
+            "top2Rate": "31.0%",
+            "top3Rate": "41.4%"
+          }
         },
         {
           "number": 2,
@@ -24523,7 +25471,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "71.26",
+            "style": "逃",
+            "s": 0,
+            "h": 0,
+            "b": 16,
+            "escape": 6,
+            "sprint": 4,
+            "difference": 0,
+            "mark": 1,
+            "first": 7,
+            "second": 4,
+            "third": 5,
+            "other": 15,
+            "winRate": "22.5%",
+            "top2Rate": "35.4%",
+            "top3Rate": "51.6%"
+          }
         },
         {
           "number": 3,
@@ -24534,7 +25500,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.78",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 3,
+            "mark": 3,
+            "first": 1,
+            "second": 5,
+            "third": 0,
+            "other": 12,
+            "winRate": "5.5%",
+            "top2Rate": "33.3%",
+            "top3Rate": "33.3%"
+          }
         },
         {
           "number": 4,
@@ -24545,7 +25529,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.11",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 0,
+            "first": 1,
+            "second": 1,
+            "third": 3,
+            "other": 13,
+            "winRate": "5.5%",
+            "top2Rate": "11.1%",
+            "top3Rate": "27.8%"
+          }
         },
         {
           "number": 5,
@@ -24556,7 +25558,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "67.64",
+            "style": "追",
+            "s": 7,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 2,
+            "other": 12,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "14.3%"
+          }
         },
         {
           "number": 6,
@@ -24567,7 +25587,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "66.00",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 1,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 0,
+            "mark": 1,
+            "first": 0,
+            "second": 2,
+            "third": 2,
+            "other": 22,
+            "winRate": "0.0%",
+            "top2Rate": "7.6%",
+            "top3Rate": "15.4%"
+          }
         },
         {
           "number": 7,
@@ -24578,7 +25616,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "64.77",
+            "style": "追",
+            "s": 1,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 0,
+            "third": 1,
+            "other": 29,
+            "winRate": "0.0%",
+            "top2Rate": "0.0%",
+            "top3Rate": "3.3%"
+          }
         }
       ],
       "results": [],
@@ -24588,7 +25644,13 @@
       "trackCode": "87",
       "expectedCount": 7,
       "startTime": "21:45",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34445",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612028703",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|4",
@@ -24606,7 +25668,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "77.56",
+            "style": "逃",
+            "s": 9,
+            "h": 0,
+            "b": 12,
+            "escape": 8,
+            "sprint": 3,
+            "difference": 0,
+            "mark": 0,
+            "first": 7,
+            "second": 4,
+            "third": 3,
+            "other": 4,
+            "winRate": "38.8%",
+            "top2Rate": "61.1%",
+            "top3Rate": "77.8%"
+          }
         },
         {
           "number": 2,
@@ -24617,7 +25697,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "75.35",
+            "style": "逃",
+            "s": 4,
+            "h": 0,
+            "b": 6,
+            "escape": 6,
+            "sprint": 0,
+            "difference": 5,
+            "mark": 0,
+            "first": 7,
+            "second": 4,
+            "third": 3,
+            "other": 7,
+            "winRate": "33.3%",
+            "top2Rate": "52.3%",
+            "top3Rate": "66.7%"
+          }
         },
         {
           "number": 3,
@@ -24628,7 +25726,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "74.32",
+            "style": "追",
+            "s": 6,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 4,
+            "mark": 5,
+            "first": 3,
+            "second": 6,
+            "third": 6,
+            "other": 8,
+            "winRate": "13.0%",
+            "top2Rate": "39.1%",
+            "top3Rate": "65.2%"
+          }
         },
         {
           "number": 4,
@@ -24639,7 +25755,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "72.14",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 2,
+            "first": 1,
+            "second": 2,
+            "third": 1,
+            "other": 10,
+            "winRate": "7.1%",
+            "top2Rate": "21.4%",
+            "top3Rate": "28.6%"
+          }
         },
         {
           "number": 5,
@@ -24650,7 +25784,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "71.81",
+            "style": "追",
+            "s": 11,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 3,
+            "mark": 2,
+            "first": 4,
+            "second": 2,
+            "third": 8,
+            "other": 12,
+            "winRate": "15.3%",
+            "top2Rate": "23.0%",
+            "top3Rate": "53.8%"
+          }
         },
         {
           "number": 6,
@@ -24661,7 +25813,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.10",
+            "style": "追",
+            "s": 4,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 4,
+            "first": 1,
+            "second": 5,
+            "third": 2,
+            "other": 13,
+            "winRate": "4.7%",
+            "top2Rate": "28.5%",
+            "top3Rate": "38.1%"
+          }
         },
         {
           "number": 7,
@@ -24672,7 +25842,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "66.69",
+            "style": "逃",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 1,
+            "difference": 0,
+            "mark": 0,
+            "first": 0,
+            "second": 1,
+            "third": 2,
+            "other": 13,
+            "winRate": "0.0%",
+            "top2Rate": "6.2%",
+            "top3Rate": "18.8%"
+          }
         }
       ],
       "results": [],
@@ -24682,7 +25870,13 @@
       "trackCode": "87",
       "expectedCount": 7,
       "startTime": "22:09",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34443",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612028704",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|5",
@@ -24700,7 +25894,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "78.67",
+            "style": "逃",
+            "s": 11,
+            "h": 0,
+            "b": 13,
+            "escape": 7,
+            "sprint": 8,
+            "difference": 3,
+            "mark": 0,
+            "first": 11,
+            "second": 7,
+            "third": 1,
+            "other": 5,
+            "winRate": "45.8%",
+            "top2Rate": "75.0%",
+            "top3Rate": "79.2%"
+          }
         },
         {
           "number": 2,
@@ -24711,7 +25923,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "77.22",
+            "style": "追",
+            "s": 6,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 6,
+            "mark": 6,
+            "first": 4,
+            "second": 8,
+            "third": 2,
+            "other": 5,
+            "winRate": "21.0%",
+            "top2Rate": "63.1%",
+            "top3Rate": "73.7%"
+          }
         },
         {
           "number": 3,
@@ -24722,7 +25952,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "76.65",
+            "style": "両",
+            "s": 3,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 9,
+            "mark": 5,
+            "first": 7,
+            "second": 7,
+            "third": 5,
+            "other": 8,
+            "winRate": "25.9%",
+            "top2Rate": "51.8%",
+            "top3Rate": "70.4%"
+          }
         },
         {
           "number": 4,
@@ -24733,7 +25981,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "73.08",
+            "style": "両",
+            "s": 0,
+            "h": 0,
+            "b": 6,
+            "escape": 3,
+            "sprint": 2,
+            "difference": 2,
+            "mark": 0,
+            "first": 2,
+            "second": 5,
+            "third": 6,
+            "other": 11,
+            "winRate": "8.3%",
+            "top2Rate": "29.1%",
+            "top3Rate": "54.2%"
+          }
         },
         {
           "number": 5,
@@ -24744,7 +26010,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "69.90",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 2,
+            "mark": 1,
+            "first": 2,
+            "second": 1,
+            "third": 4,
+            "other": 14,
+            "winRate": "9.5%",
+            "top2Rate": "14.2%",
+            "top3Rate": "33.3%"
+          }
         },
         {
           "number": 6,
@@ -24755,7 +26039,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "69.23",
+            "style": "追",
+            "s": 0,
+            "h": 0,
+            "b": 0,
+            "escape": 0,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 0,
+            "first": 1,
+            "second": 0,
+            "third": 4,
+            "other": 17,
+            "winRate": "4.5%",
+            "top2Rate": "4.5%",
+            "top3Rate": "22.7%"
+          }
         },
         {
           "number": 7,
@@ -24766,7 +26068,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "68.48",
+            "style": "逃",
+            "s": 2,
+            "h": 0,
+            "b": 6,
+            "escape": 5,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 1,
+            "first": 0,
+            "second": 7,
+            "third": 4,
+            "other": 10,
+            "winRate": "0.0%",
+            "top2Rate": "33.3%",
+            "top3Rate": "52.4%"
+          }
         }
       ],
       "results": [],
@@ -24776,7 +26096,13 @@
       "trackCode": "87",
       "expectedCount": 7,
       "startTime": "22:36",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34442",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612028705",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|6",
@@ -24794,7 +26120,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "57.79",
+            "style": "両",
+            "s": 0,
+            "h": 0,
+            "b": 5,
+            "escape": 2,
+            "sprint": 9,
+            "difference": 7,
+            "mark": 1,
+            "first": 14,
+            "second": 5,
+            "third": 2,
+            "other": 3,
+            "winRate": "58.3%",
+            "top2Rate": "79.1%",
+            "top3Rate": "87.5%"
+          }
         },
         {
           "number": 2,
@@ -24805,7 +26149,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "55.79",
+            "style": "両",
+            "s": 2,
+            "h": 0,
+            "b": 8,
+            "escape": 2,
+            "sprint": 8,
+            "difference": 3,
+            "mark": 1,
+            "first": 9,
+            "second": 5,
+            "third": 5,
+            "other": 5,
+            "winRate": "37.5%",
+            "top2Rate": "58.3%",
+            "top3Rate": "79.2%"
+          }
         },
         {
           "number": 3,
@@ -24816,7 +26178,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "53.70",
+            "style": "両",
+            "s": 3,
+            "h": 0,
+            "b": 19,
+            "escape": 6,
+            "sprint": 3,
+            "difference": 1,
+            "mark": 0,
+            "first": 5,
+            "second": 5,
+            "third": 7,
+            "other": 10,
+            "winRate": "18.5%",
+            "top2Rate": "37.0%",
+            "top3Rate": "63.0%"
+          }
         },
         {
           "number": 4,
@@ -24827,7 +26207,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "53.50",
+            "style": "追",
+            "s": 3,
+            "h": 0,
+            "b": 1,
+            "escape": 0,
+            "sprint": 3,
+            "difference": 1,
+            "mark": 0,
+            "first": 2,
+            "second": 2,
+            "third": 7,
+            "other": 7,
+            "winRate": "11.1%",
+            "top2Rate": "22.2%",
+            "top3Rate": "61.1%"
+          }
         },
         {
           "number": 5,
@@ -24838,7 +26236,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "51.37",
+            "style": "両",
+            "s": 6,
+            "h": 0,
+            "b": 3,
+            "escape": 1,
+            "sprint": 0,
+            "difference": 1,
+            "mark": 4,
+            "first": 1,
+            "second": 5,
+            "third": 6,
+            "other": 15,
+            "winRate": "3.7%",
+            "top2Rate": "22.2%",
+            "top3Rate": "44.4%"
+          }
         },
         {
           "number": 6,
@@ -24849,7 +26265,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "51.04",
+            "style": "追",
+            "s": 2,
+            "h": 0,
+            "b": 1,
+            "escape": 0,
+            "sprint": 2,
+            "difference": 2,
+            "mark": 1,
+            "first": 2,
+            "second": 3,
+            "third": 6,
+            "other": 13,
+            "winRate": "8.3%",
+            "top2Rate": "20.8%",
+            "top3Rate": "45.8%"
+          }
         },
         {
           "number": 7,
@@ -24860,7 +26294,25 @@
           "position": null,
           "capturedAt": "2026-12-02 00:16 JST",
           "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
-          "dailyIntake": true
+          "dailyIntake": true,
+          "riderStats": {
+            "score": "50.57",
+            "style": "両",
+            "s": 4,
+            "h": 0,
+            "b": 10,
+            "escape": 5,
+            "sprint": 2,
+            "difference": 0,
+            "mark": 0,
+            "first": 3,
+            "second": 4,
+            "third": 2,
+            "other": 12,
+            "winRate": "14.2%",
+            "top2Rate": "33.3%",
+            "top3Rate": "42.9%"
+          }
         }
       ],
       "results": [],
@@ -24870,7 +26322,13 @@
       "trackCode": "87",
       "expectedCount": 7,
       "startTime": "23:03",
-      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439"
+      "startTimeSourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261201_34439",
+      "riderStatsSource": {
+        "url": "https://keirin.netkeiba.com/race/entry/?race_id=202612028706",
+        "capturedAt": "2026-12-02 02:03 JST",
+        "period": "直近4か月（netkeirin掲載値）",
+        "status": "single_source_unverified"
+      }
     },
     {
       "key": "2026-12-02|熊本|7",
