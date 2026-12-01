@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 325
+    "rows": 326
   },
   "riders": [
     {
@@ -7822,6 +7822,30 @@
           "https://www.chariloto.com/keirin_athletes/14439"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014439"
+      }
+    },
+    {
+      "id": "014563",
+      "name": "興呂木雄治",
+      "prefecture": "熊本",
+      "period": "96",
+      "source": "https://keirin.jp/sp/racerprofile?snum=014563",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/sp/racerprofile?snum=014563",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/sp/racerprofile?snum=014563",
+          "https://www.winticket.jp/keirin/cyclist/014563"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014563"
       }
     }
   ],
