@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 252,
-    "rider_rows": 1764
+    "races": 253,
+    "rider_rows": 1771
   },
   "races": [
     {
@@ -30875,6 +30875,130 @@
             5,
             7,
             4,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-02|36|1",
+      "key": "2026-12-02|36|1",
+      "date": "2026-12-02",
+      "track": "小田原",
+      "trackCode": "36",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/odawara/racedetail/3620261201020001/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/odawara/racedetail/3620261201020001/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-01",
+          "evidenceRef": "LINE-KDREAMS-20261201-ODAWARA-20261202-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A378:U378",
+          "preRaceCapturedAt": "2026-12-01T21:34:59+09:00",
+          "archivedOriginalHtml": false,
+          "comparison": "別掲載の日次出走表とKドリームスの全7車を照合。発走前の掲載並び。"
+        }
+      },
+      "forecastGroups": [
+        [
+          7,
+          2,
+          6
+        ],
+        [
+          1
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "原田 泰志",
+          "prefecture": "新潟",
+          "period": "91",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "山田 和巧",
+          "prefecture": "神奈川",
+          "period": "87",
+          "line": [
+            7,
+            2,
+            6
+          ]
+        },
+        {
+          "number": 3,
+          "name": "久保 光司",
+          "prefecture": "佐賀",
+          "period": "119",
+          "line": [
+            3,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "鳥生 知八",
+          "prefecture": "愛媛",
+          "period": "77",
+          "line": [
+            3,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "樋口 瑛土",
+          "prefecture": "東京",
+          "period": "109",
+          "line": [
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "亀谷 隆一",
+          "prefecture": "神奈川",
+          "period": "92",
+          "line": [
+            7,
+            2,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "深瀬 泰我",
+          "prefecture": "静岡",
+          "period": "119",
+          "line": [
+            7,
+            2,
             6
           ]
         }
