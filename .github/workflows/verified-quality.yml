@@ -3,11 +3,15 @@ on:
   push:
     paths:
       - 'tools/**'
+      - 'prediction-log.*'
+      - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
       - '.github/workflows/verified-quality.yml'
   pull_request:
     paths:
       - 'tools/**'
+      - 'prediction-log.*'
+      - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
       - '.github/workflows/verified-quality.yml'
   workflow_dispatch:
@@ -35,5 +39,9 @@ jobs:
           node --check tools/test_fallback_publication.cjs
       - name: Test real-data fallback schema and rejection cases
         run: node tools/test_fallback_publication.cjs
+      - name: Test prediction worksheet and official result comparison
+        run: |
+          node --check prediction-log.js
+          node tools/test_prediction_workbench.cjs
       - name: Run isolated synthetic regression tests
         run: python -m unittest discover -s tools -p 'test_*.py' -v
