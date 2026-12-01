@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 320
+    "rows": 323
   },
   "riders": [
     {
@@ -7702,6 +7702,78 @@
           "https://www.chariloto.com/keirin_athletes/15832"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261130-015832"
+      }
+    },
+    {
+      "id": "014400",
+      "name": "志水 祐彦",
+      "prefecture": "大阪",
+      "period": "94",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=014400",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=014400",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=014400",
+          "https://www.chariloto.com/keirin_athletes/14400"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014400"
+      }
+    },
+    {
+      "id": "013802",
+      "name": "大林 亮介",
+      "prefecture": "香川",
+      "period": "86",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013802",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013802",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013802",
+          "https://www.winticket.jp/keirin/cyclist/013802"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-013802"
+      }
+    },
+    {
+      "id": "014749",
+      "name": "山田 哲也",
+      "prefecture": "愛知",
+      "period": "99",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=014749",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=014749",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=014749",
+          "https://www.winticket.jp/keirin/cyclist/014749"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014749"
       }
     }
   ],
