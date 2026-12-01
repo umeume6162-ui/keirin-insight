@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 323
+    "rows": 325
   },
   "riders": [
     {
@@ -7774,6 +7774,54 @@
           "https://www.winticket.jp/keirin/cyclist/014749"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014749"
+      }
+    },
+    {
+      "id": "011907",
+      "name": "島野 浩司",
+      "prefecture": "愛知",
+      "period": "62",
+      "source": "https://keirin.jp/pc/racerprofile?snum=011907",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=011907",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=011907",
+          "https://www.chariloto.com/keirin_athletes/11907"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-011907"
+      }
+    },
+    {
+      "id": "014439",
+      "name": "山崎 司",
+      "prefecture": "福島",
+      "period": "95",
+      "source": "https://keirin.jp/sp/racerprofile?snum=014439",
+      "verifiedDate": "2026-12-01",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/sp/racerprofile?snum=014439",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://keirin.jp/sp/racerprofile?snum=014439",
+          "https://www.chariloto.com/keirin_athletes/14439"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-014439"
       }
     }
   ],
