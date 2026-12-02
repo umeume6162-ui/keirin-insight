@@ -1,5 +1,15 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>予想・結果検証｜RACE INSIGHT</title><link rel="stylesheet" href="./site-ui.css"><style>label{display:block;margin-top:12px}input,select,textarea{width:100%;font-size:16px;box-sizing:border-box}textarea{min-height:160px;background:var(--bg);color:var(--text);border:1px solid var(--stroke);border-radius:8px;padding:10px}article{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><header class="site-header"><div class="header-inner"><a class="wordmark" href="./index.html">RACE INSIGHT</a><nav class="main-nav"><a href="./index.html">競輪</a><a href="./jra-coverage.html">競馬</a><a href="./prediction-log.html" aria-current="page">予想保存</a><a href="./data-volume.html">収録状況</a></nav></div></header><main class="shell"><h1>予想・結果検証</h1><p class="lead">出走表をもとに比較し、予想を保存して確定結果と振り返ります。</p>
-<div class="actions"><a href="./index.html">競輪の出走表</a><a href="./jra-coverage.html">競馬の発走前データ</a><a href="./keirin-research.html">競輪の研究</a><a href="./jra-research.html">競馬の研究</a></div>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>予想・結果検証｜RACE INSIGHT</title><link rel="stylesheet" href="./site-ui.css"><style>label{display:block;margin-top:12px}input,select,textarea{width:100%;font-size:16px;box-sizing:border-box}textarea{min-height:160px;background:var(--bg);color:var(--text);border:1px solid var(--stroke);border-radius:8px;padding:10px}article{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body class="sport-page">
+<a class="skip" href="#main">本文へ移動</a>
+<header class="site-header"><div class="header-inner">
+<a class="wordmark" id="nav-brand" href="./index.html"><span id="nav-brand-name">KEIRIN</span> INSIGHT</a>
+<nav class="main-nav" aria-label="主要ページ">
+<a id="nav-home" href="./index.html">予想</a>
+<a id="nav-results" href="./daily-board.html">出走表・結果</a>
+<a id="nav-research" href="./keirin-research.html">研究・分析</a>
+<a id="nav-review" href="./prediction-log.html?sport=ki" aria-current="page">予想・結果検証</a>
+<a href="./data-volume.html">収録状況</a>
+<a id="nav-other" href="./prediction-log.html?sport=jra">競馬</a>
+</nav></div></header><main id="main" class="shell"><h1>予想・結果検証</h1><p class="lead">出走表をもとに比較し、予想を保存して確定結果と振り返ります。</p>
 <section class="surface" aria-labelledby="data-guide">
   <h2 id="data-guide">予想に使うデータと出典</h2>
   <p>開催日・場・レースを確認し、出典と発走前の取得時刻が分かる情報を予想メモに残してください。確認できない項目は「未確認」と記録できます。</p>
@@ -22,7 +32,7 @@
     <div class="actions"><a href="./jra-coverage.html">発走前データの収録状況</a><a href="https://www.jra.go.jp/facilities/index.html">JRA全10場のコース情報</a></div>
   </details>
 </section>
-<section class="surface"><form id="form"><label for="sport">競技</label><select id="sport" class="form-input"><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="day">開催日</label><input id="day" class="form-input" type="date" required><label for="venue">開催場</label><input id="venue" class="form-input" maxlength="40" required><label for="race">レース番号</label><input id="race" class="form-input" type="number" min="1" max="12" required><label for="observed">予想時点（日本時間・自己申告、任意）</label><input id="observed" class="form-input" type="datetime-local"><details id="scoring">
+<section class="surface" aria-labelledby="prediction-form-title"><h2 id="prediction-form-title">予想を記録する</h2><form id="form"><label for="sport">競技</label><select id="sport" class="form-input"><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="day">開催日</label><input id="day" class="form-input" type="date" required><label for="venue">開催場</label><input id="venue" class="form-input" maxlength="40" required><label for="race">レース番号</label><input id="race" class="form-input" type="number" min="1" max="12" required><label for="observed">予想時点（日本時間・自己申告、任意）</label><input id="observed" class="form-input" type="datetime-local"><details id="scoring">
 <summary>採点して順位候補を作る</summary>
 <p id="score-guide"></p>
 <label for="field-size">出走予定数</label><input id="field-size" class="form-input" type="number" min="3" max="18">
@@ -33,4 +43,55 @@
 <p class="muted">手元の出走表で確認した全車・全頭を入力してください。点数は自己評価で、3項目を同じ重みで合計します。同点は同順位です。</p>
 </details>
 <label for="picks">予想の1着・2着・3着（任意）</label><input id="picks" class="form-input" type="text" maxlength="30" placeholder="1, 2, 3" inputmode="text">
-<label for="analysis">予想・分析内容</label><textarea id="analysis" maxlength="30000" required></textarea><div class="actions"><button class="action-primary" type="submit">保存する</button></div></form><p id="status" role="status"></p></section><section class="surface"><h2>保存済みの予想と振り返り</h2><label for="filter">競技で絞り込む</label><select id="filter" class="form-input"><option value="">すべて</option><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="filter-day">開催日で絞り込む</label><input id="filter-day" class="form-input" type="date"><button id="clear-filter" type="button">絞り込み解除</button><div id="records"></div><p class="muted">このブラウザ内の個人用記録です。端末間同期・正式原本への登録は行いません。ブラウザデータの消去で失われます。</p></section></main><script src="./verified-publication-guard-v138.js"></script><script src="./prediction-workbench.js"></script><script src="./prediction-log.js"></script></body></html>
+<label for="analysis">予想・分析内容</label><textarea id="analysis" maxlength="30000" required></textarea><div class="actions"><button class="action-primary" type="submit">保存する</button></div></form><p id="status" role="status"></p></section><section class="surface"><h2>保存済みの予想と振り返り</h2><label for="filter">競技で絞り込む</label><select id="filter" class="form-input"><option value="">すべて</option><option value="ki">競輪</option><option value="jra">競馬</option></select><label for="filter-day">開催日で絞り込む</label><input id="filter-day" class="form-input" type="date"><button id="clear-filter" type="button">絞り込み解除</button><div id="records"></div><p class="muted">このブラウザ内の個人用記録です。端末間同期・正式原本への登録は行いません。ブラウザデータの消去で失われます。</p></section></main><script src="./verified-publication-guard-v138.js"></script><script src="./prediction-workbench.js"></script><script src="./prediction-log.js"></script><script>
+(() => {
+  const sports = {
+    ki: {
+      brand: "KEIRIN",
+      home: "./index.html",
+      results: "./daily-board.html",
+      research: "./keirin-research.html",
+      other: "競馬",
+      otherSport: "jra"
+    },
+    jra: {
+      brand: "JRA",
+      home: "./jra-coverage.html",
+      results: "https://www.jra.go.jp/keiba/",
+      research: "./jra-research.html",
+      other: "競輪",
+      otherSport: "ki"
+    }
+  };
+  const get = id => document.getElementById(id);
+  const selector = get("sport");
+  const reviewUrl = sport => "./prediction-log.html?sport=" + sport;
+
+  function showNavigation() {
+    const sport = selector.value === "jra" ? "jra" : "ki";
+    const page = sports[sport];
+    get("nav-brand-name").textContent = page.brand;
+    get("nav-brand").href = page.home;
+    get("nav-home").href = page.home;
+    get("nav-results").href = page.results;
+    get("nav-research").href = page.research;
+    get("nav-review").href = reviewUrl(sport);
+    get("nav-other").href = reviewUrl(page.otherSport);
+    get("nav-other").textContent = page.other;
+  }
+
+  function switchSport(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selector.value = sports[selector.value === "jra" ? "jra" : "ki"].otherSport;
+    selector.dispatchEvent(new Event("change", {bubbles: true}));
+    const url = new URL(location.href);
+    url.searchParams.set("sport", selector.value);
+    history.replaceState(history.state, "", url);
+  }
+
+  selector.addEventListener("change", showNavigation);
+  get("nav-other").addEventListener("click", switchSport);
+  showNavigation();
+})();
+</script></body></html>
