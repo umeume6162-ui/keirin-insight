@@ -861,6 +861,131 @@
       "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31238",
       "signature": "5d91753d8e93675364126a28875fa67eca2e0fa94f4980f9e98d68cffaf99090"
     },
+    "2026-12-03|前橋|1": {
+      "startTime": "20:49",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31852",
+      "signature": "35eb2777085252072b3023c53975ffad49e75573b498aaf423b02f96bb9f2aef"
+    },
+    "2026-12-03|前橋|2": {
+      "startTime": "21:13",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31851",
+      "signature": "7a47626339ced53e64123f8379243220ad9e3a9e1f82a4cae2fe8122507a5af9"
+    },
+    "2026-12-03|前橋|3": {
+      "startTime": "21:37",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31848",
+      "signature": "2821d42e96f96910c0af0d1cedf42d5edfcf84efcffda80830b767a383ab5237"
+    },
+    "2026-12-03|前橋|4": {
+      "startTime": "22:01",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31847",
+      "signature": "9994831e41ad688efc219d848b3d0afb88877a30cf5ca425d0905c7bf4090f46"
+    },
+    "2026-12-03|前橋|5": {
+      "startTime": "22:27",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31844",
+      "signature": "42ac55178252e609c5751a42b88870fe6d7b142c543eade9e5b1af81ea0d3983"
+    },
+    "2026-12-03|前橋|6": {
+      "startTime": "22:54",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31842",
+      "signature": "ca66d03c3a6cb215aa022a97979b12aacda6eec3797edc744974701263308f6a"
+    },
+    "2026-12-03|前橋|7": {
+      "startTime": "23:21",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_31841",
+      "signature": "96d1aa22d316129bb301000da69777ca888517899fcac2d20b178eb370d2d35d"
+    },
+    "2026-12-03|小田原|1": {
+      "startTime": "11:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32530",
+      "signature": "14b0e0eca3d4d7c7d500f3e81f935cfed609e5bc8cb72293fca746b8b5ecb5f8"
+    },
+    "2026-12-03|小田原|10": {
+      "startTime": "15:01",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32508",
+      "signature": "2c5269c0ebd58701b0afea39c07fee0419069417a599b134f31426df76e3232c"
+    },
+    "2026-12-03|小田原|11": {
+      "startTime": "15:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32506",
+      "signature": "e25166324d49ecb3fa26dbb5ddb0d35dae8e5d094940320dbb24d90d6074d744"
+    },
+    "2026-12-03|小田原|12": {
+      "startTime": "16:02",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32502",
+      "signature": "4dd23beb4e9a268b6cbca9190726230ae4cc136ac8e5352a17673969a69037c8"
+    },
+    "2026-12-03|小田原|2": {
+      "startTime": "11:29",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32528",
+      "signature": "749d022106a76620e89496171eebf1f04c653224d64f83274fa9771c75ff2707"
+    },
+    "2026-12-03|小田原|3": {
+      "startTime": "11:54",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32527",
+      "signature": "2db99d25394b0236fc31eb8b7ac1319c7cc43dbc6d897e5deb82b33c423f3880"
+    },
+    "2026-12-03|小田原|4": {
+      "startTime": "12:20",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32526",
+      "signature": "f3088d53773191aa541fa99643659b390ef2fc79ba881bd62493cb78ece53c3e"
+    },
+    "2026-12-03|小田原|6": {
+      "startTime": "13:12",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32522",
+      "signature": "8ec46a88b5a9451d649a6a178a9da1a15dd1f519d6bc153af702bc1d321e948d"
+    },
+    "2026-12-03|小田原|7": {
+      "startTime": "13:38",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32513",
+      "signature": "3743d7acf0700b833bfad3f5b2e17bd7e95b1bc5b4d245ba41c558f2bb9ed7b8"
+    },
+    "2026-12-03|小田原|8": {
+      "startTime": "14:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32512",
+      "signature": "33b3e8bcc8a09749d30e8055cfbf7a6c445947e4471c287da41d15946f46deb7"
+    },
+    "2026-12-03|小田原|9": {
+      "startTime": "14:33",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32509",
+      "signature": "50aeb4031e183f4a6b0d3df9a2d8862b76c616dc3768ff9e60ea182a2eca238a"
+    },
+    "2026-12-03|松山|1": {
+      "startTime": "20:41",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32174",
+      "signature": "af3bde4c4e9b23e3a82afbe42c39a807a41b384215512b401b884974fce5964e"
+    },
+    "2026-12-03|松山|2": {
+      "startTime": "21:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32172",
+      "signature": "83c4d90f84f486837230333831c0ba57eb4751bc334360b44501840cf2f8109a"
+    },
+    "2026-12-03|松山|3": {
+      "startTime": "21:29",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32171",
+      "signature": "8d3708cbf2bd2a4e773dfe96a13ca80bdd2639a37bfdc2397b1524a9a81f4367"
+    },
+    "2026-12-03|松山|4": {
+      "startTime": "21:53",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32170",
+      "signature": "8349ae80d55c88fc7c1107af8d72a170619154030f359cfe3602c2e9fd46629e"
+    },
+    "2026-12-03|松山|5": {
+      "startTime": "22:18",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32167",
+      "signature": "35d15ba1b6b65f10d01459e6ee3f49e6b69edc363e4c5a73e0bac9125214206e"
+    },
+    "2026-12-03|松山|6": {
+      "startTime": "22:45",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32165",
+      "signature": "236c8abd2d2e3110492bb8b1c95face78d64b5994779284492b5af45c3be9dbf"
+    },
+    "2026-12-03|松山|7": {
+      "startTime": "23:12",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_32163",
+      "signature": "173c136c8b9ba90aace5ce9608571d7faf19598b388b7e7563626df09e6432ba"
+    },
     "2026-12-03|立川|1": {
       "startTime": "08:50",
       "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261202_30601",
