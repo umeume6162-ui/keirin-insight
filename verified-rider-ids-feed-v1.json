@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 329
+    "rows": 332
   },
   "riders": [
     {
@@ -7918,6 +7918,78 @@
           "https://www.chariloto.com/keirin_athletes/15904"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261201-015904"
+      }
+    },
+    {
+      "id": "014948",
+      "name": "斎藤 敦",
+      "prefecture": "大阪",
+      "period": "103",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=014948",
+      "verifiedDate": "2026-12-03",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=014948",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=014948",
+          "https://www.chariloto.com/keirin_athletes/14948"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261203-014948"
+      }
+    },
+    {
+      "id": "015918",
+      "name": "土井 慎二",
+      "prefecture": "岡山",
+      "period": "127",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015918",
+      "verifiedDate": "2026-12-03",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015918",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015918",
+          "https://www.chariloto.com/keirin_athletes/15918"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261203-015918"
+      }
+    },
+    {
+      "id": "013775",
+      "name": "鈴木 良太",
+      "prefecture": "静岡",
+      "period": "86",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013775",
+      "verifiedDate": "2026-12-03",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013775",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013775",
+          "https://www.chariloto.com/keirin_athletes/13775"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261203-013775"
       }
     }
   ],
