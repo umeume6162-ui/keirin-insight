@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 372
+    "rows": 375
   },
   "riders": [
     {
@@ -8950,6 +8950,78 @@
           "https://www.chariloto.com/keirin_athletes/14854"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261203-014854"
+      }
+    },
+    {
+      "id": "012760",
+      "name": "櫻井 宏智",
+      "prefecture": "広島",
+      "period": "72",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=012760",
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=012760",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=012760",
+          "https://www.chariloto.com/keirin_athletes/12760"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261204-012760"
+      }
+    },
+    {
+      "id": "012882",
+      "name": "鈴木 愼二",
+      "prefecture": "神奈川",
+      "period": "74",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=012882",
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=012882",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=012882",
+          "https://www.chariloto.com/keirin_athletes/12882"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261204-012882"
+      }
+    },
+    {
+      "id": "014711",
+      "name": "相澤 政宏",
+      "prefecture": "宮城",
+      "period": "99",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=014711",
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=014711",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "two_distinct_sites_agree",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=014711",
+          "https://www.chariloto.com/keirin_athletes/14711"
+        ],
+        "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261204-014711"
       }
     }
   ],
