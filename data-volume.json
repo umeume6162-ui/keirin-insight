@@ -96,7 +96,7 @@
     "races": {
       "total": 345,
       "unit": "R",
-      "countBasis": "開催日・場コード・R、重複0",
+      "countBasis": "正式公開レース結果",
       "daily": null,
       "change": 109,
       "period": null,
@@ -132,7 +132,7 @@
     "lines": {
       "total": 272,
       "unit": "R",
-      "countBasis": "開催日・場コード・R、重複0",
+      "countBasis": "正式公開ライン",
       "daily": null,
       "change": 27,
       "period": null,
@@ -154,7 +154,7 @@
     "identity": {
       "total": 377,
       "unit": "人",
-      "countBasis": "6桁の登録番号、重複0",
+      "countBasis": "正式公開選手ID",
       "daily": null,
       "change": 90,
       "period": null,
@@ -226,7 +226,7 @@
     "results": {
       "total": 3032,
       "unit": "行",
-      "countBasis": "レースID＋馬番、重複0",
+      "countBasis": "全出走馬成績",
       "daily": null,
       "change": 378,
       "period": null,
@@ -287,7 +287,7 @@
     "horses": {
       "total": 444,
       "unit": "頭",
-      "countBasis": "10桁の公式馬ID、重複0。血統の正誤とは別",
+      "countBasis": "馬マスター保存数",
       "daily": null,
       "change": 401,
       "period": null,
