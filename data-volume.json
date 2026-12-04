@@ -225,7 +225,7 @@
   "jra": {
     "results": {
       "total": 3032,
-      "unit": "件",
+      "unit": "行",
       "countBasis": "レースID＋馬番、重複0",
       "daily": null,
       "change": 378,
