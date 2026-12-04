@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 267,
-    "rider_rows": 1869
+    "races": 268,
+    "rider_rows": 1876
   },
   "races": [
     {
@@ -32751,6 +32751,131 @@
           "line": [
             3,
             1,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-05|74|5",
+      "key": "2026-12-05|74|5",
+      "date": "2026-12-05",
+      "track": "高知",
+      "trackCode": "74",
+      "race": 5,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/kochi/racedetail/7420261204020005/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/kochi/racedetail/7420261204020005/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261205-74-5",
+          "sourceSnapshot": "KI｜レース結果手動照合!A416:U416",
+          "preRaceCapturedAt": "2026-12-04T21:17:49+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "b0a7271d6afbec0cfb54f1cad3c6605e085c2ec046cf970be5f721c24d26224b",
+          "comparison": "日次出走表と開催日・場・R・全7車の車番・氏名・府県・期別・級班を照合。2名の異体字は既存公式ID証拠で確認。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          5,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "長野 魅切",
+          "prefecture": "愛媛",
+          "period": "127",
+          "line": [
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 2,
+          "name": "工藤 文彦",
+          "prefecture": "沖縄",
+          "period": "97",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "上遠野 拓馬",
+          "prefecture": "宮城",
+          "period": "119",
+          "line": [
+            3,
+            7
+          ]
+        },
+        {
+          "number": 4,
+          "name": "鶴 淳志",
+          "prefecture": "福岡",
+          "period": "127",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 5,
+          "name": "藤原 浩",
+          "prefecture": "高知",
+          "period": "87",
+          "line": [
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 6,
+          "name": "櫻井 宏智",
+          "prefecture": "広島",
+          "period": "72",
+          "line": [
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "相澤 政宏",
+          "prefecture": "宮城",
+          "period": "99",
+          "line": [
+            3,
             7
           ]
         }
