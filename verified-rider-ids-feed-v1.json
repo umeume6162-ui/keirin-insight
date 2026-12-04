@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
   "summary": {
-    "rows": 376
+    "rows": 377
   },
   "riders": [
     {
@@ -9046,6 +9046,34 @@
           "https://www.chariloto.com/keirin_athletes/15927"
         ],
         "note": "既存証拠台帳保存・再読済。証拠ID WORK-V4-20261204-015927"
+      }
+    },
+    {
+      "id": "015372",
+      "name": "野上 竜太",
+      "prefecture": "岡山",
+      "period": "115",
+      "verifiedDate": "2026-12-04",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015372",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015372",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015372"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261204-015372",
+          "retrievedAt": "2026-12-04T22:47:45+09:00",
+          "profileSha256": "f331e51448a1b43910fc65ade72c1a66e537031dc72bcbf1bbba1e6fc520eb8d"
+        }
       }
     }
   ],
