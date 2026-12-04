@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 262,
-    "rider_rows": 1834
+    "races": 263,
+    "rider_rows": 1841
   },
   "races": [
     {
@@ -32125,6 +32125,131 @@
           "line": [
             7,
             1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-04|75|3",
+      "key": "2026-12-04|75|3",
+      "date": "2026-12-04",
+      "track": "松山",
+      "trackCode": "75",
+      "race": 3,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020003/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020003/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261204-75-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!A411:U411",
+          "preRaceCapturedAt": "2026-12-04T12:19:26+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "1d489188f416758cb82281c9b9a6c952d9efff718c6b7ab6a150550450353d97",
+          "comparison": "日次出走表と開催日・場・R・全7車の車番・氏名・府県・期別・級班が一致。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          5
+        ],
+        [
+          4,
+          2,
+          7
+        ],
+        [
+          3
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "遠藤 勝弥",
+          "prefecture": "静岡",
+          "period": "109",
+          "line": [
+            1,
+            5
+          ]
+        },
+        {
+          "number": 2,
+          "name": "岡田 啓渡",
+          "prefecture": "愛媛",
+          "period": "100",
+          "line": [
+            4,
+            2,
+            7
+          ]
+        },
+        {
+          "number": 3,
+          "name": "菊池 翔",
+          "prefecture": "福島",
+          "period": "119",
+          "line": [
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "横内 裕人",
+          "prefecture": "愛媛",
+          "period": "100",
+          "line": [
+            4,
+            2,
+            7
+          ]
+        },
+        {
+          "number": 5,
+          "name": "柴田 竜史",
+          "prefecture": "静岡",
+          "period": "96",
+          "line": [
+            1,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "飯塚 隼人",
+          "prefecture": "佐賀",
+          "period": "95",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "田口 守",
+          "prefecture": "山口",
+          "period": "94",
+          "line": [
+            4,
+            2,
+            7
           ]
         }
       ]
