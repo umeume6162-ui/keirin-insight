@@ -33,8 +33,8 @@
 <h2 id="race-title">レースの予想・資料</h2>
 <p id="race-meta" class="preview-meta">開催日とレースを選んでください。</p>
 <div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文をdotとのチャットに送ると受け取れます。この画面では自動生成されません。</p>
-<label for="request-text">dotに送る依頼文</label>
-<textarea id="request-text" readonly rows="3"></textarea>
+<details id="request"><summary>依頼文の全文を見る</summary><label for="request-text">dotに送る依頼文</label>
+<textarea id="request-text" readonly rows="3"></textarea></details>
 <div class="actions"><button type="button" class="action-primary" id="copy-request">レースの依頼文をコピー</button>
 <a id="prediction-chat-link" hidden style="display:none" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
 <p id="copy-status" class="pick-status" role="status"></p>
@@ -331,6 +331,7 @@ $("copy-request").addEventListener("click",async()=>{
     if(input.value===text)$("copy-status").textContent = "コピーしました。RACE INSIGHTを担当するdotとのチャットに貼り付けてください。";
   }catch{
     if(input.value!==text)return;
+    $("request").open=true;
     input.focus();
     input.select();
     $("copy-status").textContent = "選択した依頼文をコピーしてください。";
