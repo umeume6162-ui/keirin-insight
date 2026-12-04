@@ -12,17 +12,10 @@
 <a href="#main" class="skip">本文へ移動</a>
 <header class="site-header"><div class="header-inner">
 <a class="wordmark" href="./index.html"><span>KEIRIN</span> INSIGHT</a>
-<nav class="main-nav" aria-label="主要ページ">
-<a href="./index.html" aria-current="page">予想</a>
-<a href="./daily-board.html">出走表・結果</a>
-<a href="./keirin-research.html">研究・分析</a>
-<a href="./prediction-log.html?sport=ki">予想・結果検証</a>
-<a href="./data-volume.html">収録状況</a>
-<a href="./jra-coverage.html">競馬</a>
-</nav></div></header>
+<nav class="main-nav" aria-label="主要ページ"><a href="./index.html" aria-current="page">競輪</a><a href="./jra-coverage.html">競馬</a><a href="./data-volume.html?sport=ki">取得件数</a></nav></div></header>
 <main id="main" class="shell">
 <h1>競輪の予想</h1>
-<p class="lead">レースを選び、発走前の資料を確認して予想を依頼できます。</p>
+<p class="lead">日付とレースを選んで予想を依頼。選手名の入力や採点はいりません。</p>
 <section class="surface picker" aria-labelledby="picker-title">
 <div class="picker-controls">
 <h2 id="picker-title">レースを選ぶ</h2>
@@ -30,7 +23,7 @@
 <div class="field"><label for="day">開催日</label><input class="form-input" id="day" type="date"></div>
 <button type="button" id="today">今日</button><button type="button" id="tomorrow">明日</button>
 </div>
-<div class="fields">
+<div class="field"><label for="one-race">レース（開催場・R）</label><select class="form-input" id="one-race" disabled><option value="">レースを選択</option></select></div><div class="fields" hidden style="display:none">
 <div class="field"><label for="venue">競輪場</label><select class="form-input" id="venue" disabled><option value="">競輪場を選択</option></select></div>
 <div class="field"><label for="race">レース</label><select class="form-input" id="race" disabled><option value="">Rを選択</option></select></div>
 </div>
@@ -38,28 +31,29 @@
 </div>
 <section class="race-preview" aria-labelledby="race-title">
 <h2 id="race-title">レースの予想・資料</h2>
-<p id="race-meta" class="preview-meta">開催日と競輪場からレースを選んでください。</p>
-<div id="race-actions" class="actions" hidden>
-<button class="action-primary" type="button" id="show-forecast" aria-controls="forecast" aria-expanded="false">並び予想を見る</button>
-<button class="action-secondary" type="button" id="request" aria-controls="request-panel" aria-expanded="false">予想を依頼</button>
+<p id="race-meta" class="preview-meta">開催日とレースを選んでください。</p>
+<div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文をdotとのチャットに送ると受け取れます。この画面では自動生成されません。</p>
+<label for="request-text">dotに送る依頼文</label>
+<textarea id="request-text" readonly rows="3"></textarea>
+<div class="actions"><button type="button" class="action-primary" id="copy-request">レースの依頼文をコピー</button>
+<a id="prediction-chat-link" hidden style="display:none" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
+<p id="copy-status" class="pick-status" role="status"></p>
+</div>
+<details id="race-details" hidden><summary>出走表・取得データの詳細</summary><div id="race-actions" class="actions" hidden>
+<button class="action-secondary" type="button" id="show-forecast" aria-controls="forecast" aria-expanded="false">並び予想を見る</button>
+
 <a class="action-secondary" id="card" href="./daily-board.html">出走表・結果</a>
 <a class="action-secondary" id="prediction-log-link" href="./prediction-log.html?sport=ki">このレースの予想を記録・検証</a>
 </div>
 <section id="input-status" class="preview-content" aria-label="予想前データ" hidden></section>
-<div id="forecast" class="preview-content" aria-live="polite" hidden></div>
-<div id="request-panel" class="preview-content" hidden>
-<label for="request-text">ChatGPTに送る依頼文</label>
-<textarea id="request-text" readonly></textarea>
-<div class="actions"><button type="button" class="action-secondary" id="copy-request">依頼文をコピー</button>
-<a id="prediction-chat-link" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
-<p id="copy-status" class="pick-status" role="status"></p>
-</div>
+<div id="forecast" class="preview-content" aria-live="polite" hidden></div></details>
+
 </section>
 </section>
 
-<section class="surface sport-common-actions" aria-labelledby="next-actions"><h2 id="next-actions">予想と研究を続ける</h2><div class="actions"><a class="action-secondary" href="./prediction-log.html?sport=ki">予想・結果検証</a><a class="action-secondary" href="./keirin-research.html">研究・分析</a><a class="action-secondary" href="./data-volume.html">収録状況</a><a class="action-secondary" href="./line-forecast.html">過去の並び予想</a></div></section>
-<details class="surface"><summary>予想専門部門のリンク設定</summary><p class="muted">自分のChatGPTチャットのURLをこのブラウザだけに保存します。共有リンクは使用しないでください。</p><label for="prediction-chat-url">専門チャットURL</label><input class="form-input" id="prediction-chat-url" type="url" placeholder="https://chatgpt.com/c/…" style="width:100%;font-size:16px"><div class="actions"><button type="button" id="prediction-chat-save">保存</button><button type="button" id="prediction-chat-reset">解除</button></div><p id="prediction-chat-status" role="status"></p></details>
-<footer class="site-footer sport-footer"><a href="./jra-coverage.html">競馬の予想</a><a href="./research-hub.html">データ管理</a><a href="./publication-audit.html?v=14.8">掲載基準</a></footer></main>
+
+<details class="surface"><summary>詳細・管理メニュー</summary><p><a href="./line-forecast.html">過去の並び予想</a> ・ <a href="./keirin-research.html">研究・分析</a> ・ <a href="./prediction-log.html?sport=ki">予想・結果検証</a> ・ <a href="./research-hub.html">データ管理</a></p><h3>予想専門部門のリンク設定</h3><p class="muted">自分のChatGPTチャットのURLをこのブラウザだけに保存します。共有リンクは使用しないでください。</p><label for="prediction-chat-url">専門チャットURL</label><input class="form-input" id="prediction-chat-url" type="url" placeholder="https://chatgpt.com/c/…" style="width:100%;font-size:16px"><div class="actions"><button type="button" id="prediction-chat-save">保存</button><button type="button" id="prediction-chat-reset">解除</button></div><p id="prediction-chat-status" role="status"></p></details>
+<footer class="site-footer sport-footer"><a href="./data-volume.html?sport=ki">データ取得件数</a></footer></main>
 <script>
 (() => {
 "use strict";
@@ -98,7 +92,7 @@ function requestText(r) {
     "KEIRIN INSIGHTの " + title(r) + " を予想してください。",
     "出走表 " + new URL(trackLink(r),location.href).href,
     "発走前に確認できた材料を使い、ライン・先行候補・番手・単騎、選手の競走得点・S/B・直近成績、バンク傾向を確認してください。",
-    "主な展開と別展開、それぞれの軸候補・相手候補と理由を示してください。競り・直付け、欠車、確認できない材料は分けてください。",
+    "結論、選手ごとの評価根拠、主展開と別展開、不安材料、買い目候補（車番・式別・点数）または見送りの理由を示してください。競り・直付け、欠車、確認できない材料は分けてください。",
     "すでに終了したレースを研究する場合も、結論を作るまでは確定着順・払戻を参照せず、事前予想として扱ってください。"
   ].join("\n");
 }
@@ -124,15 +118,17 @@ function refreshRace() {
   current = races.find(r=>r.track===venue.value&&String(r.race)===race.value);
   $("race-actions").hidden = !current;
   $("forecast").hidden = true;
-  $("request-panel").hidden = true;
+  $("request-panel").hidden = !current;
   $("show-forecast").setAttribute("aria-expanded","false");
-  $("request").setAttribute("aria-expanded","false");
+  $("race-details").hidden=!current;
+  $("race-details").open=false;
   $("copy-status").textContent = "";
   $("race-title").textContent = current ? current.track + " " + current.race + "R" : "レースの予想・資料";
   $("race-meta").textContent = current
     ? [current.date,current.className,current.startTime&&"発走 "+current.startTime,current.results?.length&&"結果あり"].filter(Boolean).join(" ・ ")
-    : "開催日と競輪場からレースを選んでください。";
+    : "開催日とレースを選んでください。";
   renderInputStatus(current);
+
   $("prediction-log-link").href="./prediction-log.html?sport=ki";
   if(current){
     $("card").href = trackLink(current);
@@ -171,6 +167,7 @@ async function showDay() {
   races = [];
   options(venue,"競輪場を選択",[]);
   refreshNumbers();
+  options($("one-race"),"レースを選択",[]);
   if(!board||!datePattern.test(selected))return;
   $("pick-status").textContent = "出走データを読み込み中…";
   try{
@@ -182,7 +179,11 @@ async function showDay() {
     if(venues.includes(initialSelection?.venue))venue.value=initialSelection.venue;
     else if(venues.length===1)venue.value=venues[0];
     refreshNumbers(initialSelection?.race);
+    const list = [...races].sort((a,b)=>a.track.localeCompare(b.track,"ja")||a.race-b.race);
+    options($("one-race"),"レースを選択",list.map(r=>[JSON.stringify([r.track,r.race]),r.track+" "+r.race+"R"]));
+    if(current)$("one-race").value=JSON.stringify([current.track,current.race]);
     if (initialSelection && current && location.hash === "#input-status") {
+      $("race-details").open=true;
       $("input-status").scrollIntoView({block:"start"});
     }
     initialSelection = null;
@@ -310,6 +311,7 @@ function shiftDay(offset) {
 }
 
 day.addEventListener("change",changeSelectedDay);
+$("one-race").addEventListener("change",()=>{const [name,num]=JSON.parse($("one-race").value||"[]");venue.value=name||"";refreshNumbers(num?String(num):"");rememberSelection();});
 venue.addEventListener("change",()=>{refreshNumbers();rememberSelection();});
 race.addEventListener("change",()=>{refreshRace();rememberSelection();});
 $("today").addEventListener("click",()=>shiftDay(0));
@@ -322,16 +324,11 @@ $("show-forecast").addEventListener("click",()=>{
     $("show-forecast").setAttribute("aria-expanded","false");
   }
 });
-$("request").addEventListener("click",()=>{
-  const panel = $("request-panel");
-  panel.hidden = !panel.hidden;
-  $("request").setAttribute("aria-expanded",String(!panel.hidden));
-});
 $("copy-request").addEventListener("click",async()=>{
   const input = $("request-text"), text = input.value;
   try{
     await navigator.clipboard.writeText(text);
-    if(input.value===text)$("copy-status").textContent = "コピーしました。ChatGPTに貼り付けて送信できます。";
+    if(input.value===text)$("copy-status").textContent = "コピーしました。RACE INSIGHTを担当するdotとのチャットに貼り付けてください。";
   }catch{
     if(input.value!==text)return;
     input.focus();
@@ -349,4 +346,4 @@ fetchJson("./daily-board-feed-v1.json").then(data=>{
 }).catch(()=>{$("pick-status").textContent = "出走データを読み込めませんでした。";});
 })();
 </script>
-<script>(()=>{const key="race-insight-prediction-chat-v1",input=document.getElementById("prediction-chat-url"),link=document.getElementById("prediction-chat-link"),status=document.getElementById("prediction-chat-status");function valid(v){try{const u=new URL(v);return u.origin==="https://chatgpt.com"&&/^\/(?:c\/[a-zA-Z0-9-]+|g\/[a-zA-Z0-9_-]+(?:\/project|\/c\/[a-zA-Z0-9-]+)?)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password?u.href:null}catch{return null}}function apply(v){input.value=v||"";link.href=v||"https://chatgpt.com/";link.textContent=v?"予想専門部門を開く":"ChatGPTを開く";}try{apply(valid(localStorage.getItem(key)))}catch{apply(null)}document.getElementById("prediction-chat-save").onclick=()=>{const v=valid(input.value.trim());if(!v){status.textContent="ChatGPTのチャットまたはプロジェクトURLを入力してください。";return}try{localStorage.setItem(key,v);apply(v);status.textContent="競輪・競馬共通のリンクを保存しました。"}catch{status.textContent="ブラウザに保存できませんでした。"}};document.getElementById("prediction-chat-reset").onclick=()=>{try{localStorage.removeItem(key);apply(null);status.textContent="設定を解除しました。"}catch{status.textContent="解除できませんでした。"}};window.addEventListener("storage",e=>{if(e.key===key)apply(valid(e.newValue))});})();</script></body></html>
+<script>(()=>{const key="race-insight-prediction-chat-v1",input=document.getElementById("prediction-chat-url"),link=document.getElementById("prediction-chat-link"),status=document.getElementById("prediction-chat-status");function valid(v){try{const u=new URL(v);return u.origin==="https://chatgpt.com"&&/^\/(?:c\/[a-zA-Z0-9-]+|g\/[a-zA-Z0-9_-]+(?:\/project|\/c\/[a-zA-Z0-9-]+)?)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password?u.href:null}catch{return null}}function apply(v){input.value=v||"";link.href=v||"https://chatgpt.com/";link.hidden=!v;link.style.display=v?"":"none";link.textContent="設定済みの予想チャットを開く";}try{apply(valid(localStorage.getItem(key)))}catch{apply(null)}document.getElementById("prediction-chat-save").onclick=()=>{const v=valid(input.value.trim());if(!v){status.textContent="ChatGPTのチャットまたはプロジェクトURLを入力してください。";return}try{localStorage.setItem(key,v);apply(v);status.textContent="競輪・競馬共通のリンクを保存しました。"}catch{status.textContent="ブラウザに保存できませんでした。"}};document.getElementById("prediction-chat-reset").onclick=()=>{try{localStorage.removeItem(key);apply(null);status.textContent="設定を解除しました。"}catch{status.textContent="解除できませんでした。"}};window.addEventListener("storage",e=>{if(e.key===key)apply(valid(e.newValue))});})();</script></body></html>
