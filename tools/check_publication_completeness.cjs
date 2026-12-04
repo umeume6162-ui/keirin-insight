@@ -8,7 +8,7 @@ const load=name=>JSON.parse(fs.readFileSync(name,'utf8'));
 // Execute the same official-direct rule used by browsers.
 const vm=require('node:vm');
 const sandbox={window:{fetch:async()=>{throw Error('offline check')}},URL};
-vm.runInNewContext(fs.readFileSync('verified-publication-guard-v138.js','utf8'),sandbox);
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../verified-publication-guard-v138.js'),'utf8'),sandbox);
 const siteGuard=sandbox.window.KIVerified;
 const directRiderEvidence=siteGuard.directRiderEvidence;
 const testSource='https://www.keirin.jp/pc/racerprofile?snum=000001';
