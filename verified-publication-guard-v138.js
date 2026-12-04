@@ -1,4 +1,16 @@
 (()=>{'use strict';const guest=(race,n,name)=>{const list=race?.invitedRiders;if(!Array.isArray(list))return false;const p=list.find(x=>Number(x.number)===Number(n));const norm=v=>String(v??'').replace(/[\s\u3000]/g,'');return !!p&&p.kind==='foreign_invited'&&!!norm(name)&&norm(p.name)===norm(name)&&norm(p.entryName)===norm(name)&&/^https:\/\//.test(String(p.entryUrl||''))&&/^https:\/\//.test(String(p.statusSourceUrl||''))&&typeof p.evidenceRef==='string'&&p.evidenceRef.trim().length>8};
+// Official direct IDs are separate from previously approved dual-media IDs.
+function directRiderEvidence(x){
+ const e=x?.officialVerification,p=e?.sourceProof,u=e?.source,id=x?.id;
+ return e?.method==='keirin_jp_direct_verified'&&e.status==='verified'&&typeof id==='string'&&/^[0-9]{6}$/.test(id)
+  &&typeof u==='string'&&/^https:\/\/(?:www\.)?keirin\.jp\/pc\/racerprofile\?snum=[0-9]{6}$/.test(u)
+  &&u.endsWith('?snum='+id)&&u===x.source&&Array.isArray(e.matchingSources)&&e.matchingSources.length===1&&e.matchingSources[0]===u
+  &&Array.isArray(e.fields)&&e.fields.length===4&&['name','prefecture','period','id'].every(k=>e.fields.includes(k))
+  &&p?.kind==='direct_official_profile_html'&&typeof p.evidenceRef==='string'&&/^OFFICIAL-ID-[0-9]{8}-[0-9]{6}$/.test(p.evidenceRef)
+  &&p.evidenceRef.endsWith('-'+id)&&p.evidenceRef.slice(12,20)===String(x.verifiedDate).replace(/-/g,'')&&typeof p.profileSha256==='string'&&/^[0-9a-f]{64}$/.test(p.profileSha256)
+  &&typeof p.retrievedAt==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/.test(p.retrievedAt)
+  &&p.retrievedAt.slice(0,10)===x.verifiedDate&&Number.isFinite(Date.parse(p.retrievedAt));
+}
 function verifyPublication(a,b,i,l){
  const fail=m=>{throw Error('掲載検査：'+m)},norm=x=>String(x??'').replace(/[\s\u3000]/g,''),date=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x??'')),official=u=>/^https:\/\/(?:www\.)?keirin\.jp\//.test(String(u??'')),idurl=(u,id)=>/^https:\/\//.test(String(u??''))&&String(u).includes(String(id)),evidence=x=>x?.officialVerification?.status==='verified'&&date(x.verifiedDate)&&x.officialVerification?.method==='two_distinct_sites_agree'&&Array.isArray(x.officialVerification.matchingSources)&&new Set(x.officialVerification.matchingSources.map(u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}})).size>=2&&x.officialVerification.matchingSources.every(u=>/^https:\/\//.test(String(u)));
  const kdSource=u=>/^https:\/\/keirin\.kdreams\.jp\//.test(String(u??''));
@@ -9,7 +21,7 @@ function verifyPublication(a,b,i,l){
  const sameSourceUrl=(a,b)=>{try{const x=new URL(a),y=new URL(b);return x.protocol==='https:'&&y.protocol==='https:'&&x.hostname.replace(/^www\./,'')===y.hostname.replace(/^www\./,'')&&x.pathname===y.pathname&&x.search===y.search}catch{return false}};
  const riderEvidence=x=>x?.officialVerification?.status==='verified'&&date(x.verifiedDate)&&/^https:\/\//.test(String(x.source??''))&&/^https:\/\//.test(String(x.officialVerification.source??''));
  const ids=new Set(),persons=new Set(),keys=new Map(),seen=new Set(),counts=new Map();
- for(const x of i.riders){const p=norm(x.prefecture),k=[norm(x.name),({'神奈川':'神奈','北海道':'北海','和歌山':'和歌'}[p]||p),String(x.period)].join('|');if(!twoSites(x)||!riderEvidence(x)||!x.officialVerification.matchingSources.some(u=>sameSourceUrl(u,x.source))||!x.officialVerification.matchingSources.some(u=>sameSourceUrl(u,x.officialVerification.source))||!norm(x.name)||!p||!/^\d+$/.test(x.period)||!Array.isArray(x.officialVerification.fields)||!['name','prefecture','period','id'].every(f=>x.officialVerification.fields.includes(f))||ids.has(x.id)||persons.has(k))fail('選手ID・照合根拠・重複');ids.add(x.id);persons.add(k)}
+ for(const x of i.riders){const p=norm(x.prefecture),k=[norm(x.name),({'神奈川':'神奈','北海道':'北海','和歌山':'和歌'}[p]||p),String(x.period)].join('|');if(!(twoSites(x)||directRiderEvidence(x))||typeof x.id!=='string'||!/^[0-9]{6}$/.test(x.id)||!riderEvidence(x)||!x.officialVerification.matchingSources.some(u=>sameSourceUrl(u,x.source))||!x.officialVerification.matchingSources.some(u=>sameSourceUrl(u,x.officialVerification.source))||!norm(x.name)||!p||!/^\d+$/.test(x.period)||!Array.isArray(x.officialVerification.fields)||!['name','prefecture','period','id'].every(f=>x.officialVerification.fields.includes(f))||ids.has(x.id)||persons.has(k))fail('選手ID・照合根拠・重複');ids.add(x.id);persons.add(k)}
  for(const x of a.races){const k=[x.date,String(x.track_code),Number(x.race)].join('|');if(!resultEvidence(x)||!date(x.date)||!x.track||!Number.isInteger(Number(x.race))||Number(x.race)<1||Number(x.race)>12||![7,9].includes(x.size)||keys.has(k))fail('レース照合根拠・識別キー');keys.set(k,x)}
  const required=['date','track','trackCode','race','number','name','prefecture','period','finishRaw','riderClass','sourceUrl'];if(!Array.isArray(b.columns)||new Set(b.columns).size!==b.columns.length||required.some(k=>!b.columns.includes(k)))fail('必須列');
  const pos=Object.fromEntries(b.columns.map((x,n)=>[x,n]));for(const row of b.rows){if(!Array.isArray(row)||row.length!==b.columns.length)fail('出走行形式');const get=k=>row[pos[k]],k=[get('date'),String(get('trackCode')),Number(get('race'))].join('|'),r=keys.get(k),n=Number(get('number')),rk=k+'|'+n;if(!r||get('track')!==r.track||!Number.isInteger(n)||n<1||n>9||!norm(get('name'))||(!guest(r,n,get('name'))&&(!norm(get('prefecture'))||!/^\d+$/.test(String(get('period')))||!norm(get('riderClass'))))||!norm(get('finishRaw'))||!/^https:\/\//.test(String(get('sourceUrl')))||!r.officialVerification.matchingSources.includes(get('sourceUrl'))||seen.has(rk))fail('出走行の照合・重複');seen.add(rk);counts.set(k,(counts.get(k)||0)+1)}
@@ -61,6 +73,6 @@ const contestedGroups=x=>{
  if(x.forecastGroups!==undefined||x.riders.some(r=>r.line!==undefined&&r.line!==null))throw Error('競りを通常ラインに変換不可');
  return groups.map(g=>g.flat());
 };
-window.KIVerified={version:'13.8',bundle,validate:verifyPublication,guest,contestedGroups};
+window.KIVerified={version:'13.8',bundle,validate:verifyPublication,directRiderEvidence,guest,contestedGroups};
 window.fetch=async function(input,init){let u;try{u=new URL(typeof input==='string'?input:input.url||String(input),location.href)}catch{return originalFetch(input,init)}const f=u.pathname.split('/').pop(),n=files.indexOf(f);if(n>=0&&u.origin===location.origin){const data=await bundle();return new Response(JSON.stringify(data[n]),{status:200,headers:{'Content-Type':'application/json'}})}if(/^(?:results|rider-results|rider-ids|line-snapshots)-feed-v1\.json$/.test(f)&&u.origin===location.origin)throw Error('未照合配信への接続は禁止されています');return originalFetch(input,init)};
 })();
