@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 268,
-    "rider_rows": 1876
+    "races": 272,
+    "rider_rows": 1904
   },
   "races": [
     {
@@ -32877,6 +32877,508 @@
           "line": [
             3,
             7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-05|74|1",
+      "key": "2026-12-05|74|1",
+      "date": "2026-12-05",
+      "track": "高知",
+      "trackCode": "74",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/kochi/racedetail/7420261204020001/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/kochi/racedetail/7420261204020001/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261205-74-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A417:U417",
+          "preRaceCapturedAt": "2026-12-04T21:25:35+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "d4ef9b625813e5b29d1ecf43edf835946088f9e6b89cfe69e95bced67707c2dd",
+          "comparison": "同日・同場・同Rの日次出走表と全7車の車番・氏名・府県・期別・級班を照合。鈴木選手の異体字は既存公式ID証拠で確認。"
+        }
+      },
+      "forecastGroups": [
+        [
+          5,
+          3,
+          2
+        ],
+        [
+          7
+        ],
+        [
+          1,
+          4,
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "野上 竜太",
+          "prefecture": "岡山",
+          "period": "115",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 2,
+          "name": "鈴木 愼二",
+          "prefecture": "神奈川",
+          "period": "74",
+          "line": [
+            5,
+            3,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "山崎 充央",
+          "prefecture": "東京",
+          "period": "79",
+          "line": [
+            5,
+            3,
+            2
+          ]
+        },
+        {
+          "number": 4,
+          "name": "阿部 功",
+          "prefecture": "高知",
+          "period": "93",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 5,
+          "name": "宮下 一歩",
+          "prefecture": "長野",
+          "period": "115",
+          "line": [
+            5,
+            3,
+            2
+          ]
+        },
+        {
+          "number": 6,
+          "name": "武市 和人",
+          "prefecture": "高知",
+          "period": "74",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "鈴木 裕斗",
+          "prefecture": "宮城",
+          "period": "99",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-05|74|2",
+      "key": "2026-12-05|74|2",
+      "date": "2026-12-05",
+      "track": "高知",
+      "trackCode": "74",
+      "race": 2,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/kochi/racedetail/7420261204020002/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/kochi/racedetail/7420261204020002/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261205-74-2",
+          "sourceSnapshot": "KI｜レース結果手動照合!A418:U418",
+          "preRaceCapturedAt": "2026-12-04T21:25:35+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "18588114055caa62c7ea1ac393b65c069d70636c793d6f323946171d1b8cb306",
+          "comparison": "同日・同場・同Rの日次出走表と全7車の車番・氏名・府県・期別・級班を照合。"
+        }
+      },
+      "forecastGroups": [
+        [
+          7,
+          1,
+          4
+        ],
+        [
+          2
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "山口 貴弘",
+          "prefecture": "栃木",
+          "period": "84",
+          "line": [
+            7,
+            1,
+            4
+          ]
+        },
+        {
+          "number": 2,
+          "name": "川野 正芳",
+          "prefecture": "大分",
+          "period": "80",
+          "line": [
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "大森 光明",
+          "prefecture": "北海道",
+          "period": "117",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "米嶋 賢二",
+          "prefecture": "長崎",
+          "period": "77",
+          "line": [
+            7,
+            1,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "遠藤 勝行",
+          "prefecture": "静岡",
+          "period": "73",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "田村 裕也",
+          "prefecture": "徳島",
+          "period": "113",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "中島 淳",
+          "prefecture": "埼玉",
+          "period": "125",
+          "line": [
+            7,
+            1,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-05|74|3",
+      "key": "2026-12-05|74|3",
+      "date": "2026-12-05",
+      "track": "高知",
+      "trackCode": "74",
+      "race": 3,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/kochi/racedetail/7420261204020003/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/kochi/racedetail/7420261204020003/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261205-74-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!A419:U419",
+          "preRaceCapturedAt": "2026-12-04T21:25:35+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "e1d05192b05a6e267e9fea32eb207b7281da1d1a9032c7fc7c7ef85b00a8719c",
+          "comparison": "同日・同場・同Rの日次出走表と全7車の車番・氏名・府県・期別・級班を照合。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          4,
+          7
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "仁藤 秀",
+          "prefecture": "静岡",
+          "period": "117",
+          "line": [
+            1,
+            4,
+            7
+          ]
+        },
+        {
+          "number": 2,
+          "name": "那須 久幸",
+          "prefecture": "福岡",
+          "period": "71",
+          "line": [
+            6,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "岡本 翔",
+          "prefecture": "愛媛",
+          "period": "123",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "渋谷 錬",
+          "prefecture": "神奈川",
+          "period": "103",
+          "line": [
+            1,
+            4,
+            7
+          ]
+        },
+        {
+          "number": 5,
+          "name": "近藤 修康",
+          "prefecture": "岡山",
+          "period": "67",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "沢田 桂太郎",
+          "prefecture": "大分",
+          "period": "129",
+          "line": [
+            6,
+            2
+          ]
+        },
+        {
+          "number": 7,
+          "name": "武田 憲祐",
+          "prefecture": "神奈川",
+          "period": "93",
+          "line": [
+            1,
+            4,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-05|74|4",
+      "key": "2026-12-05|74|4",
+      "date": "2026-12-05",
+      "track": "高知",
+      "trackCode": "74",
+      "race": 4,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/kochi/racedetail/7420261204020004/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/kochi/racedetail/7420261204020004/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261205-74-4",
+          "sourceSnapshot": "KI｜レース結果手動照合!A420:U420",
+          "preRaceCapturedAt": "2026-12-04T21:25:35+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "5d494cbe44ca9ed2308c428fae3e496e4de72cae69734b16d69cf702a4390a18",
+          "comparison": "同日・同場・同Rの日次出走表と全7車の車番・氏名・府県・期別・級班を照合。"
+        }
+      },
+      "forecastGroups": [
+        [
+          4,
+          2
+        ],
+        [
+          1
+        ],
+        [
+          3,
+          7,
+          5
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "上吹越 俊一",
+          "prefecture": "鹿児島",
+          "period": "99",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "滝本 泰行",
+          "prefecture": "岡山",
+          "period": "107",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "中村 隆生",
+          "prefecture": "栃木",
+          "period": "117",
+          "line": [
+            3,
+            7,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "龍野 琳太郎",
+          "prefecture": "岡山",
+          "period": "123",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 5,
+          "name": "寺沼 将彦",
+          "prefecture": "東京",
+          "period": "111",
+          "line": [
+            3,
+            7,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "井寺 亮太",
+          "prefecture": "長崎",
+          "period": "113",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "鈴木 庸之",
+          "prefecture": "新潟",
+          "period": "92",
+          "line": [
+            3,
+            7,
+            5
           ]
         }
       ]
