@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 265,
-    "rider_rows": 1855
+    "races": 267,
+    "rider_rows": 1869
   },
   "races": [
     {
@@ -32501,6 +32501,256 @@
           "line": [
             1,
             4,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-04|75|6",
+      "key": "2026-12-04|75|6",
+      "date": "2026-12-04",
+      "track": "松山",
+      "trackCode": "75",
+      "race": 6,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020006/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020006/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261204-75-6",
+          "sourceSnapshot": "KI｜レース結果手動照合!A414:U414",
+          "preRaceCapturedAt": "2026-12-04T20:57:13+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "b8758f741d1ea2dcae732b9b47a2eab1fd4ac946829ebb585e719e223e45b33f",
+          "comparison": "日次出走表と開催日・場・R・全7車の車番・氏名・府県・期別・級班が一致。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          5,
+          7
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "藤田 祐大",
+          "prefecture": "茨城",
+          "period": "125",
+          "line": [
+            1,
+            5,
+            7
+          ]
+        },
+        {
+          "number": 2,
+          "name": "船瀬 惇平",
+          "prefecture": "広島",
+          "period": "111",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 3,
+          "name": "野口 大誠",
+          "prefecture": "熊本",
+          "period": "105",
+          "line": [
+            4,
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "稲留 敦貴",
+          "prefecture": "鹿児島",
+          "period": "125",
+          "line": [
+            4,
+            3
+          ]
+        },
+        {
+          "number": 5,
+          "name": "平沼 由充",
+          "prefecture": "福島",
+          "period": "83",
+          "line": [
+            1,
+            5,
+            7
+          ]
+        },
+        {
+          "number": 6,
+          "name": "隅 貴史",
+          "prefecture": "山口",
+          "period": "91",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "外崎 一成",
+          "prefecture": "北海道",
+          "period": "94",
+          "line": [
+            1,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-04|75|7",
+      "key": "2026-12-04|75|7",
+      "date": "2026-12-04",
+      "track": "松山",
+      "trackCode": "75",
+      "race": 7,
+      "size": 7,
+      "verifiedDate": "2026-12-04",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020007/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsuyama/racedetail/7520261203020007/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-04",
+          "evidenceRef": "LINE-PASS-20261204-75-7",
+          "sourceSnapshot": "KI｜レース結果手動照合!A415:U415",
+          "preRaceCapturedAt": "2026-12-04T20:57:13+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "8e4f9d9032cd189ca88f1da06c06151b55ac6369d9f820d9538fed9f0d481b24",
+          "comparison": "日次出走表と開催日・場・R・全7車の車番・氏名・府県・期別・級班が一致。"
+        }
+      },
+      "forecastGroups": [
+        [
+          3,
+          1,
+          7
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "近藤 翔馬",
+          "prefecture": "愛媛",
+          "period": "119",
+          "line": [
+            3,
+            1,
+            7
+          ]
+        },
+        {
+          "number": 2,
+          "name": "川口 直人",
+          "prefecture": "神奈川",
+          "period": "84",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "日野 博幸",
+          "prefecture": "愛媛",
+          "period": "103",
+          "line": [
+            3,
+            1,
+            7
+          ]
+        },
+        {
+          "number": 4,
+          "name": "前田 義和",
+          "prefecture": "鹿児島",
+          "period": "94",
+          "line": [
+            6,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "小坂 丈",
+          "prefecture": "茨城",
+          "period": "121",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 6,
+          "name": "長松 大祐",
+          "prefecture": "大分",
+          "period": "121",
+          "line": [
+            6,
+            4
+          ]
+        },
+        {
+          "number": 7,
+          "name": "黒田 大介",
+          "prefecture": "愛媛",
+          "period": "77",
+          "line": [
+            3,
+            1,
             7
           ]
         }
