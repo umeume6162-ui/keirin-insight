@@ -5,6 +5,22 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const load=name=>JSON.parse(fs.readFileSync(name,'utf8'));
+// Execute the same official-direct rule used by browsers.
+const vm=require('node:vm');
+const sandbox={window:{fetch:async()=>{throw Error('offline check')}},URL};
+vm.runInNewContext(fs.readFileSync('verified-publication-guard-v138.js','utf8'),sandbox);
+const siteGuard=sandbox.window.KIVerified;
+const directRiderEvidence=siteGuard.directRiderEvidence;
+const testSource='https://www.keirin.jp/pc/racerprofile?snum=000001';
+const testRider={id:'000001',name:'試験',prefecture:'東京',period:'99',verifiedDate:'2026-12-04',source:testSource,officialVerification:{status:'verified',source:testSource,method:'keirin_jp_direct_verified',fields:['name','prefecture','period','id'],matchingSources:[testSource],sourceProof:{kind:'direct_official_profile_html',evidenceRef:'OFFICIAL-ID-20261204-000001',profileSha256:'0'.repeat(64),retrievedAt:'2026-12-04T21:00:00+09:00'}}};
+assert.ok(directRiderEvidence(testRider),'official direct synthetic acceptance');
+for(const bad of [
+ x=>{x.id='1'},x=>{x.id='000002'},x=>{x.officialVerification.source='https://example.com/pc/racerprofile?snum=000001'},
+ x=>{x.officialVerification.source+='&other=1'},x=>{x.officialVerification.matchingSources.push('https://example.com/')},
+ x=>{delete x.officialVerification.sourceProof},x=>{x.officialVerification.sourceProof.evidenceRef='OFFICIAL-ID-20261204-000002'},
+ x=>{x.officialVerification.sourceProof.profileSha256='missing'},
+ x=>{x.officialVerification.sourceProof.retrievedAt='2026-12-04T13:00:00Z'}
+]){const candidate=structuredClone(testRider);bad(candidate);assert.ok(!directRiderEvidence(candidate),'strict official direct rejection');}
 const ids=load('verified-rider-ids-feed-v1.json');
 const races=load('comparison-races-v1.json');
 const official=load('verified-results-feed-v1.json');
@@ -17,16 +33,24 @@ const kdEvidence=r=>{const e=r.officialVerification,p=e?.sourceProof;return e?.s
 const fallbackEvidence=r=>{const e=r.officialVerification,p=e?.sourceProof;return e?.status==='verified'&&e?.method==='fallback_source_verified'&&/^https:\/\/(?:www\.chariloto\.com\/keirin\/results\/|keirin\.netkeiba\.com\/race\/result\/)/.test(String(e.source||''))&&Array.isArray(e.matchingSources)&&e.matchingSources.length===1&&e.matchingSources[0]===e.source&&p?.kind==='live_html'&&p?.sourceTier==='other_media'&&/^\d{4}-\d\d-\d\d$/.test(p.retrievedDate)&&typeof p.evidenceRef==='string'&&p.evidenceRef.length>8&&/^https:\/\/github\.com\/.+\/actions\/runs\/\d+$/.test(String(p.runUrl||''))};
 assert.equal(ids.summary.rows,ids.riders.length);
 const idset=new Set(),personset=new Set();
+const trial=structuredClone(ids);trial.riders.push(testRider);trial.summary.rows++;
+assert.doesNotThrow(()=>siteGuard.validate(official,full,trial,lines),'official direct and legacy IDs coexist in browser bundle');
+trial.riders.push(structuredClone(testRider));trial.summary.rows++;
+assert.throws(()=>siteGuard.validate(official,full,trial,lines),/選手ID・照合根拠・重複/);
 for(const x of ids.riders){
  assert.match(x.id,/^\d{6}$/);assert.ok(x.name.trim()&&x.prefecture.trim());assert.match(x.period,/^\d+$/);
  assert.equal(x.officialVerification?.status,'verified');
- assert.equal(x.officialVerification?.method,'two_distinct_sites_agree');
  assert.deepEqual(new Set(x.officialVerification.fields),new Set(['name','prefecture','period','id']));
- const sources=x.officialVerification.matchingSources;
- assert.ok(Array.isArray(sources)&&sources.length>=2);
- for(const u of sources)requireUrl(u);
- assert.ok(new Set(sources.map(domain)).size>=2,'same source domain');
- assert.ok(sources.some(s=>s.includes(x.id)),'missing identity-linked evidence URL');
+ if(x.officialVerification.method==='keirin_jp_direct_verified'){
+   assert.ok(directRiderEvidence(x),'direct rider ID evidence mismatch');
+ }else{
+   assert.equal(x.officialVerification.method,'two_distinct_sites_agree');
+   const sources=x.officialVerification.matchingSources;
+   assert.ok(Array.isArray(sources)&&sources.length>=2);
+   for(const u of sources)requireUrl(u);
+   assert.ok(new Set(sources.map(domain)).size>=2,'same source domain');
+   assert.ok(sources.some(s=>s.includes(x.id)),'missing identity-linked evidence URL');
+ }
  assert.ok(!idset.has(x.id),'duplicate id');idset.add(x.id);
  const pk=[x.name.replace(/\s/g,''),x.prefecture.replace(/県|府|都$/g,''),x.period].join('|');
  assert.ok(!personset.has(pk),'duplicate identity');personset.add(pk);
