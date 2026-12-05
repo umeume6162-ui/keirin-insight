@@ -223,15 +223,32 @@ def require_direct_methods(results):
 
 
 def fetch(url):
+    from time import sleep
+
     agent = "KEIRIN-INSIGHT-Research/1.0 (single public result read-only)"
     require_robots_access(url, "keirin.kdreams.jp", agent)
-    response = requests.get(url, headers={"User-Agent": agent}, timeout=20, allow_redirects=False)
-    if 300 <= response.status_code < 400:
-        raise ValueError("Unexpected source redirect")
-    response.raise_for_status()
-    if len(response.content) > 3_000_000:
-        raise ValueError("Source HTML too large")
-    return response.text
+    # Only retry transient page failures, never a robots or access rejection.
+    for attempt in range(3):
+        try:
+            with requests.get(url, headers={"User-Agent": agent}, timeout=(10, 20),
+                              allow_redirects=False, stream=True) as response:
+                if 300 <= response.status_code < 400:
+                    raise ValueError("Unexpected source redirect")
+                if (response.status_code not in (500, 502, 503, 504)
+                        or attempt == 2 or response.headers.get("Retry-After")):
+                    response.raise_for_status()
+                    if response.status_code != 200:
+                        raise ValueError("Unexpected source status")
+                    data = bytearray()
+                    for chunk in response.iter_content(8192):
+                        data.extend(chunk)
+                        if len(data) > 3_000_000:
+                            raise ValueError("Source HTML too large")
+                    return bytes(data).decode(response.encoding or "utf-8", errors="replace")
+        except (requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError):
+            if attempt == 2:
+                raise
+        sleep(2 ** (attempt + 1))
 
 
 def validate_entry_url(entry_url, result_url):
@@ -275,6 +292,49 @@ def evidence_row(observation, proof, result_at):
     ]
 
 def self_test():
+    # Offline transport regression: no actual request or ledger write.
+    from unittest.mock import MagicMock, patch
+
+    def reply(status, body=b"fixture", headers=None):
+        result = MagicMock()
+        result.status_code = status
+        result.headers = headers or {}
+        result.encoding = "utf-8"
+        result.iter_content.return_value = iter([body])
+        result.__enter__.return_value = result
+        if status >= 400:
+            result.raise_for_status.side_effect = requests.exceptions.HTTPError(str(status))
+        return result
+
+    def trial(sequence, expected, delays, success=False, robots_block=False):
+        with patch(__name__ + ".require_robots_access") as policy, \
+                patch("requests.get") as get, patch("time.sleep") as sleep:
+            if robots_block:
+                policy.side_effect = ValueError("robots denied")
+            get.side_effect = sequence
+            if success:
+                assert fetch("https://keirin.kdreams.jp/fixture") == "fixture"
+            else:
+                try:
+                    fetch("https://keirin.kdreams.jp/fixture")
+                except (ValueError, requests.exceptions.RequestException):
+                    pass
+                else:
+                    raise AssertionError("Unexpected retrieval success")
+            assert policy.call_count == 1
+            assert get.call_count == expected
+            assert [call.args[0] for call in sleep.call_args_list] == delays
+
+    trial([reply(503), reply(200)], 2, [2], True)
+    trial([requests.exceptions.Timeout(), reply(502), reply(200)], 3, [2, 4], True)
+    trial([requests.exceptions.ChunkedEncodingError(), reply(200)], 2, [2], True)
+    trial([reply(500), reply(504), reply(503)], 3, [2, 4])
+    for status in (301, 403, 404, 429):
+        trial([reply(status)], 1, [])
+    trial([reply(503, headers={"Retry-After": "120"})], 1, [])
+    trial([reply(200, b"x" * 3_000_001)], 1, [])
+    trial([], 0, [], robots_block=True)
+
     assert canonical_trial_grade("Ａ１／Ａ２") == "A1A2"
     assert canonical_trial_grade("Ｓ級") == "S"
     assert canonical_trial_grade("ガールズ") == "L1"
