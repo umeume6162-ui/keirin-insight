@@ -2,7 +2,7 @@
   "schema": "ki-official-rider-ids-v1",
   "snapshotDate": "2026-11-30",
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
-  "verificationNote": "異なる2掲載元のプロフィール本文で氏名・府県・期別・6桁IDを照合。Google証拠保存と再読み取り済み。",
+  "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
     "rows": 377
   },
