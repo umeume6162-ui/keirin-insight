@@ -74,6 +74,7 @@ def validate_url(url, day, code, track, race):
             or parsed.username or parsed.password or parsed.fragment
             or parse_qs(parsed.query, keep_blank_values=True) not in (
                 {"pageType": ["showResult"]},
+                {"pageType": ["result"]},
                 {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]})
             or match is None or int(match.group(2)) != int(race)):
         raise ValueError("Unverified K-Dreams source URL")
@@ -289,9 +290,16 @@ def self_test():
     legacy = another.replace("pageType=showResult",
                              "pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT")
     validate_url(legacy, "2026-10-01", "83", "久留米", 3)
-    for unsafe in (legacy + "&empty=", legacy + "&other=1"):
+    observed = "https://keirin.kdreams.jp/toride/racedetail/2320261205010004/?pageType=result"
+    validate_url(observed, "2026-12-05", "23", "取手", 4)
+    validate_entry_url(observed.split("?")[0], observed)
+    for valid, args, suffix in (
+        (legacy, ("2026-10-01", "83", "久留米", 3), "&empty="),
+        (legacy, ("2026-10-01", "83", "久留米", 3), "&other=1"),
+        (observed, ("2026-12-05", "23", "取手", 4), "&pageType=showResult"),
+    ):
         try:
-            validate_url(unsafe, "2026-10-01", "83", "久留米", 3)
+            validate_url(valid + suffix, *args)
         except ValueError:
             pass
         else:
@@ -419,7 +427,9 @@ def main():
     rows = normalized_results(observation, args.cars)
     payload = {"status": "DIRECT_OBSERVATION_ONLY",
                       "formalPass": False, "saved": False,
-                      "retrievedAt": result_at, "observation": observation}
+                      "retrievedAt": result_at, "observation": observation,
+                      "stages": {"officialSource": "verified", "save": "not_attempted",
+                                 "reread": "not_attempted", "duplicates": "not_checked"}}
     if args.entry_url:
         roster = compare_racecard(entry_html, result_html, args.date, args.track,
                                   args.race, args.grade, args.cars)
