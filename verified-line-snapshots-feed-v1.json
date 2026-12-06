@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 272,
-    "rider_rows": 1904
+    "races": 273,
+    "rider_rows": 1911
   },
   "races": [
     {
@@ -33379,6 +33379,131 @@
             3,
             7,
             5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-07|55|1",
+      "key": "2026-12-07|55|1",
+      "date": "2026-12-07",
+      "track": "和歌山",
+      "trackCode": "55",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-06",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/wakayama/racedetail/5520261205030001/",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/wakayama/racedetail/5520261205030001/"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-06",
+          "evidenceRef": "LINE-PASS-20261207-55-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A447:U447",
+          "preRaceCapturedAt": "2026-12-06T21:45:38.095059+09:00",
+          "archivedOriginalHtml": false,
+          "sha256": "0eff5ebb0186c68db529b6c45e619cf358d15c182997bc5924b2e1f49ac92d65",
+          "comparison": "同日・同場・同Rの日次出走表と全7車の車番・氏名・府県・期別・級班一致。公式発走予定11:05。"
+        }
+      },
+      "forecastGroups": [
+        [
+          2,
+          5
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          3,
+          4
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "三宅 旬",
+          "prefecture": "岡山",
+          "period": "80",
+          "line": [
+            6,
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "和田 禎嗣",
+          "prefecture": "埼玉",
+          "period": "99",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 3,
+          "name": "玉手 翔",
+          "prefecture": "兵庫",
+          "period": "91",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "金子 浩貴",
+          "prefecture": "京都",
+          "period": "95",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "宮下 貴之",
+          "prefecture": "埼玉",
+          "period": "81",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "中野 真吾",
+          "prefecture": "佐賀",
+          "period": "111",
+          "line": [
+            6,
+            1
+          ]
+        },
+        {
+          "number": 7,
+          "name": "藤原 夏志",
+          "prefecture": "大阪",
+          "period": "125",
+          "line": [
+            7,
+            3,
+            4
           ]
         }
       ]
