@@ -49,6 +49,21 @@ jobs:
           python-version: '3.12'
       - name: Summarize reusable archived line observations
         run: python tools/plan_missing_lines.py --daily-archive-summary --limit 10 >> "$GITHUB_STEP_SUMMARY"
+  scheduled-forecast-source-check:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing parser dependencies
+        run: pip install 'requests==2.32.3' 'beautifulsoup4==4.14.2'
+      - name: Retrieve five missing forecast candidates (read only)
+        run: python scripts/read_forecast_candidates.py --limit 5 --offset 0
   historical-offline-test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
