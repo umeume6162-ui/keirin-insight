@@ -240,6 +240,8 @@ def main():
     verified_results = {r["key"]: r for r in results["races"]}
     meetings = meeting_prefixes(lines)
     blocked_hosts = set()
+    retrieved_keys = set()
+    extracted_keys = set()
     for c in q["candidates"]:
         urls = source_urls(c,meetings,verified_results)
         if not urls:
@@ -274,8 +276,24 @@ def main():
                 record.update(state="HOLD",reason=str(e))
             time.sleep(1)
             print(json.dumps(record,ensure_ascii=False),flush=True)
+            if record["state"] == "HTML_RETRIEVED_UNVERIFIED":
+                retrieved_keys.add(c["key"])
+            if record.get("kdreamsGroupCandidate"):
+                extracted_keys.add(c["key"])
             if record.get("kdreamsGroupCandidate") and record.get("riderTableObservations"):
                 break
+
+    if a.rotate_daily:
+        selected = len(q["candidates"])
+        print(json.dumps({
+            "selected": selected,
+            "htmlRetrieved": len(retrieved_keys),
+            "lineCandidateExtracted": len(extracted_keys),
+            "withoutHtml": selected - len(retrieved_keys),
+            "formalPass": False,
+        }), flush=True)
+        if selected and not retrieved_keys:
+            raise SystemExit("No source HTML retrieved for the selected forecast candidates")
 
 if __name__ == "__main__":
     main()
