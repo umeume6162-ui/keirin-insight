@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'tools/**'
+      - 'jra-research.html'
       - 'prediction-log.*'
       - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
@@ -10,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'tools/**'
+      - 'jra-research.html'
       - 'prediction-log.*'
       - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
