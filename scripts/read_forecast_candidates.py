@@ -167,13 +167,27 @@ def inspect(html, candidate=None):
     return {"identityLinks": identity_links, "title": title, "kdreamsGroupCandidate": kdreams_groups(soup, candidate.get("size")) if candidate else None, "forecastLabelContexts": excerpts,
             "forecastElementHtml": structures, "riderTableObservations": tables}
 
+def rotating_offset(missing, limit, day):
+    """Select a daily page without persistent state or writes."""
+    if missing < 0 or not 5 <= limit <= 20:
+        raise ValueError("Invalid rotation bounds")
+    pages = max(1, (missing + limit - 1) // limit)
+    return (day.toordinal() % pages) * limit
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--limit", type=int, default=5)
     p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--rotate-daily", action="store_true", help="Rotate across current missing pages by JST date")
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args()
     if a.self_test:
+        from datetime import date, timedelta
+        day = date(2026, 12, 6)
+        assert rotating_offset(0, 5, day) == 0
+        assert rotating_offset(4, 5, day) == 0
+        assert {rotating_offset(12, 5, day + timedelta(days=n)) for n in range(3)} == {0, 5, 10}
         lines = {"races":[{"id":"2026-01-02|85|3","officialVerification":{
             "source":"https://keirin.kdreams.jp/gamboo/keirin-kaisai/race-card/yoso/8520260101/85202601010200/3/"}}]}
         meetings = meeting_prefixes(lines)
@@ -212,7 +226,17 @@ def main():
         return
     lines = load("verified-line-snapshots-feed-v1.json")
     results = load("verified-results-feed-v1.json")
-    q = queue(results,lines,a.limit,a.offset,load("verified-rider-results-feed-v1.json"))
+    if a.rotate_daily and a.offset != 0:
+        p.error("--rotate-daily cannot be combined with a nonzero --offset")
+    riders = load("verified-rider-results-feed-v1.json")
+    q = queue(results, lines, a.limit, a.offset, riders)
+    if a.rotate_daily:
+        from zoneinfo import ZoneInfo
+        day = datetime.now(ZoneInfo("Asia/Tokyo")).date()
+        offset = rotating_offset(q["missing"], a.limit, day)
+        if offset:
+            q = queue(results, lines, a.limit, offset, riders)
+        print(json.dumps({"rotationDate": day.isoformat(), "offset": offset, "missing": q["missing"], "selected": len(q["candidates"]), "formalPass": False}), flush=True)
     verified_results = {r["key"]: r for r in results["races"]}
     meetings = meeting_prefixes(lines)
     blocked_hosts = set()
