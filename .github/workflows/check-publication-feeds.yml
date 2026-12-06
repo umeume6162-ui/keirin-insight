@@ -15,6 +15,9 @@ on:
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
       - 'index.html'
+      - 'jra-coverage.html'
+      - 'prediction-log.html'
+      - 'site-ui.css'
       - 'research-hub.html'
       - 'keirin-research.html'
       - 'jra-research.html'
@@ -40,6 +43,9 @@ on:
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
       - 'index.html'
+      - 'jra-coverage.html'
+      - 'prediction-log.html'
+      - 'site-ui.css'
       - 'research-hub.html'
       - 'keirin-research.html'
       - 'jra-research.html'
@@ -75,6 +81,20 @@ jobs:
       - name: Check mobile race-result presentation contract
         if: ${{ success() || failure() }}
         run: node tools/test_mobile_result_contract.cjs
+
+      - name: Check prediction page inline JavaScript syntax
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          for (const file of ['index.html', 'jra-coverage.html', 'prediction-log.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.trim());
+            assert(scripts.length, file + ': no inline scripts');
+            for (const script of scripts) new Function(script);
+            console.log('SYNTAX_OK', file);
+          }
+          JS
 
       - name: Check data volume schema and observation integrity
         run: |
