@@ -63,7 +63,7 @@ jobs:
       - name: Install existing parser dependencies
         run: pip install 'requests==2.32.3' 'beautifulsoup4==4.14.2'
       - name: Retrieve five missing forecast candidates (read only)
-        run: python scripts/read_forecast_candidates.py --limit 5 --offset 0
+        run: python scripts/read_forecast_candidates.py --limit 5 --rotate-daily
   historical-offline-test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
