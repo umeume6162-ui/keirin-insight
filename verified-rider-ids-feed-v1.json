@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 379
+    "rows": 382
   },
   "riders": [
     {
@@ -9129,6 +9129,90 @@
           "evidenceRef": "OFFICIAL-ID-20261206-015737",
           "retrievedAt": "2026-12-06T19:33:27+09:00",
           "profileSha256": "6813bca35af46bdb28807397f266b4deec63af22dfc6583cae55e1535b3fdb0e"
+        }
+      }
+    },
+    {
+      "id": "014532",
+      "name": "柴田 竜史",
+      "prefecture": "静岡",
+      "period": "96",
+      "verifiedDate": "2026-12-06",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014532",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014532",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014532"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261206-014532",
+          "retrievedAt": "2026-12-06T21:35:47+09:00",
+          "profileSha256": "0500255fbb833766893b2e9950296d194d983ff1d1d4e022b31a00d078f4ef4d"
+        }
+      }
+    },
+    {
+      "id": "012960",
+      "name": "水書 義弘",
+      "prefecture": "千葉",
+      "period": "75",
+      "verifiedDate": "2026-12-06",
+      "source": "https://keirin.jp/pc/racerprofile?snum=012960",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=012960",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=012960"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261206-012960",
+          "retrievedAt": "2026-12-06T21:35:47+09:00",
+          "profileSha256": "256cbb29de88e086e99917aa76bf2ae07b08d174beecb8b70fe7f081fb11c139"
+        }
+      }
+    },
+    {
+      "id": "014589",
+      "name": "西巻 秀太",
+      "prefecture": "新潟",
+      "period": "97",
+      "verifiedDate": "2026-12-06",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014589",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014589",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014589"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261206-014589",
+          "retrievedAt": "2026-12-06T21:35:47+09:00",
+          "profileSha256": "c99c04b1773b22ff9fc782f5419e2c18f084f45c71096252bdb6fddc0d39043d"
         }
       }
     }
