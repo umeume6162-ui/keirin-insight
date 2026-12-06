@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from collect_tospo_entry import fetch
-from discover_tospo_races import LIST_URL, VENUE_CODES, collect, list_venue_starts
+from discover_tospo_races import LIST_URL, VENUE_CODES, RacecardDiscoveryError, collect, list_venue_starts
 from upsert_daily_sheets import apply, prepare
 
 APPROVED_EDITOR = "keirin-insight-sheets-reader@possible-helix-433523-q9.iam.gserviceaccount.com"
@@ -83,9 +83,12 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
     details = []
     for track in selected:
         record = {"track": track, "trackCode": VENUE_CODES[track], "saved": False}
+        stage = "COLLECT_SOURCE"
         try:
             payload, missing = collect(day, track, VENUE_CODES[track], index_html, loader)
+            stage = "VALIDATE_RACECARDS"
             race_count = check_venue_payload(day, track, payload)
+            stage = "COMPARE_SHEET"
             dry = apply(payload, dry_run=True)
             summary = dry["summary"]["entries"]
             record.update({"races": race_count, "entries": len(payload["entries"]),
@@ -99,6 +102,7 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
             elif not summary["new"]:
                 record["status"] = "UNCHANGED_NO_WRITE"
             else:
+                stage = "SAVE_AND_REREAD"
                 saved = apply(payload, dry_run=False)
                 saved_entries = saved["summary"]["entries"]
                 if (saved_entries["new"] != summary["new"] or
@@ -108,7 +112,9 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
         except Exception as exc:
             # Never emit credentials, raw pages, or arbitrary URL contents.
             record.update({"status": "SOURCE_OR_WRITE_ERROR_REVIEW",
-                           "errorType": type(exc).__name__})
+                           "failurePhase": stage, "errorType": type(exc).__name__})
+            if isinstance(exc, RacecardDiscoveryError):
+                record["reasonCode"] = exc.reason_code
         details.append(record)
     counts = {"races": sum(x.get("races", 0) for x in details),
               "entries": sum(x.get("entries", 0) for x in details),
@@ -170,6 +176,11 @@ def self_test():
     assert observed.count(("松山", True)) == 1
     assert ("松山", False) not in observed
     assert run("2026-11-24", "<p>no race links</p>")["status"] == "INDEX_UNAVAILABLE_OR_EMPTY"
+    with patch.object(mod, "collect", side_effect=RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "private details")):
+        hold = run("2026-11-24", race_list, max_venues=1)["venues"][0]
+        assert hold["failurePhase"] == "COLLECT_SOURCE"
+        assert hold["reasonCode"] == "NO_MATCHING_VENUE_DATE"
+        assert "private details" not in json.dumps(hold)
     print("SELF_TEST_OK: 48R across four venues, isolated writes, conflict skip and incomplete coverage")
 
 
