@@ -50,7 +50,7 @@ jobs:
       - name: Summarize reusable archived line observations
         run: python tools/plan_missing_lines.py --daily-archive-summary --limit 10 >> "$GITHUB_STEP_SUMMARY"
   scheduled-forecast-source-check:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    if: (github.ref == 'refs/heads/main' && github.event_name == 'schedule') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.title, '[read-forecast-sources]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
