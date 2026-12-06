@@ -32,11 +32,11 @@
 <section class="race-preview" aria-labelledby="race-title">
 <h2 id="race-title">レースの予想・資料</h2>
 <p id="race-meta" class="preview-meta">開催日とレースを選んでください。</p>
-<div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文をdotとのチャットに送ると受け取れます。この画面では自動生成されません。</p>
-<details id="request"><summary>依頼文の全文を見る</summary><label for="request-text">dotに送る依頼文</label>
+<div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文を予想専門のChatGPTチャットに送ると受け取れます。この画面では自動生成されません。</p>
+<details id="request"><summary>依頼文の全文を見る</summary><label for="request-text">ChatGPTに送る依頼文</label>
 <textarea id="request-text" readonly rows="3"></textarea></details>
 <div class="actions"><button type="button" class="action-primary" id="copy-request">レースの依頼文をコピー</button>
-<a id="prediction-chat-link" hidden style="display:none" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
+<a id="prediction-chat-link" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
 <p id="copy-status" class="pick-status" role="status"></p>
 </div>
 <details id="race-details" hidden><summary>出走表・取得データの詳細</summary><div id="race-actions" class="actions" hidden>
@@ -52,7 +52,7 @@
 </section>
 
 
-<details class="surface"><summary>詳細・管理メニュー</summary><p><a href="./line-forecast.html">過去の並び予想</a> ・ <a href="./keirin-research.html">研究・分析</a> ・ <a href="./prediction-log.html?sport=ki">予想・結果検証</a> ・ <a href="./research-hub.html">データ管理</a></p><h3>予想専門部門のリンク設定</h3><p class="muted">自分のChatGPTチャットのURLをこのブラウザだけに保存します。共有リンクは使用しないでください。</p><label for="prediction-chat-url">専門チャットURL</label><input class="form-input" id="prediction-chat-url" type="url" placeholder="https://chatgpt.com/c/…" style="width:100%;font-size:16px"><div class="actions"><button type="button" id="prediction-chat-save">保存</button><button type="button" id="prediction-chat-reset">解除</button></div><p id="prediction-chat-status" role="status"></p></details>
+<details class="surface"><summary>詳細・管理メニュー</summary><p><a href="./daily-board.html">出走表・結果</a> ・ <a href="./publication-audit.html?v=14.8">掲載基準</a></p><p><a href="./line-forecast.html">過去の並び予想</a> ・ <a href="./keirin-research.html">研究・分析</a> ・ <a href="./prediction-log.html?sport=ki">予想・結果検証</a> ・ <a href="./research-hub.html">データ管理</a></p><h3>予想専門部門のリンク設定</h3><p class="muted">自分のChatGPTチャットのURLをこのブラウザだけに保存します。共有リンクは使用しないでください。</p><label for="prediction-chat-url">専門チャットURL</label><input class="form-input" id="prediction-chat-url" type="url" placeholder="https://chatgpt.com/c/…" style="width:100%;font-size:16px"><div class="actions"><button type="button" id="prediction-chat-save">保存</button><button type="button" id="prediction-chat-reset">解除</button></div><p id="prediction-chat-status" role="status"></p></details>
 <footer class="site-footer sport-footer"><a href="./data-volume.html?sport=ki">データ取得件数</a></footer></main>
 <script>
 (() => {
@@ -328,7 +328,7 @@ $("copy-request").addEventListener("click",async()=>{
   const input = $("request-text"), text = input.value;
   try{
     await navigator.clipboard.writeText(text);
-    if(input.value===text)$("copy-status").textContent = "コピーしました。RACE INSIGHTを担当するdotとのチャットに貼り付けてください。";
+    if(input.value===text)$("copy-status").textContent = "コピーしました。予想専門のChatGPTチャットに貼り付けてください。";
   }catch{
     if(input.value!==text)return;
     $("request").open=true;
@@ -347,4 +347,4 @@ fetchJson("./daily-board-feed-v1.json").then(data=>{
 }).catch(()=>{$("pick-status").textContent = "出走データを読み込めませんでした。";});
 })();
 </script>
-<script>(()=>{const key="race-insight-prediction-chat-v1",input=document.getElementById("prediction-chat-url"),link=document.getElementById("prediction-chat-link"),status=document.getElementById("prediction-chat-status");function valid(v){try{const u=new URL(v);return u.origin==="https://chatgpt.com"&&/^\/(?:c\/[a-zA-Z0-9-]+|g\/[a-zA-Z0-9_-]+(?:\/project|\/c\/[a-zA-Z0-9-]+)?)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password?u.href:null}catch{return null}}function apply(v){input.value=v||"";link.href=v||"https://chatgpt.com/";link.hidden=!v;link.style.display=v?"":"none";link.textContent="設定済みの予想チャットを開く";}try{apply(valid(localStorage.getItem(key)))}catch{apply(null)}document.getElementById("prediction-chat-save").onclick=()=>{const v=valid(input.value.trim());if(!v){status.textContent="ChatGPTのチャットまたはプロジェクトURLを入力してください。";return}try{localStorage.setItem(key,v);apply(v);status.textContent="競輪・競馬共通のリンクを保存しました。"}catch{status.textContent="ブラウザに保存できませんでした。"}};document.getElementById("prediction-chat-reset").onclick=()=>{try{localStorage.removeItem(key);apply(null);status.textContent="設定を解除しました。"}catch{status.textContent="解除できませんでした。"}};window.addEventListener("storage",e=>{if(e.key===key)apply(valid(e.newValue))});})();</script></body></html>
+<script>(()=>{const key="race-insight-prediction-chat-v1",input=document.getElementById("prediction-chat-url"),link=document.getElementById("prediction-chat-link"),status=document.getElementById("prediction-chat-status");function valid(v){try{const u=new URL(v);return u.origin==="https://chatgpt.com"&&/^\/(?:c\/[a-zA-Z0-9-]+|g\/[a-zA-Z0-9_-]+(?:\/project|\/c\/[a-zA-Z0-9-]+)?)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password?u.href:null}catch{return null}}function apply(v){input.value=v||"";link.href=v||"https://chatgpt.com/";link.hidden=false;link.style.display="";link.textContent=v?"予想専門部門を開く":"ChatGPTを開く";}try{apply(valid(localStorage.getItem(key)))}catch{apply(null)}document.getElementById("prediction-chat-save").onclick=()=>{const v=valid(input.value.trim());if(!v){status.textContent="ChatGPTのチャットまたはプロジェクトURLを入力してください。";return}try{localStorage.setItem(key,v);apply(v);status.textContent="競輪・競馬共通のリンクを保存しました。"}catch{status.textContent="ブラウザに保存できませんでした。"}};document.getElementById("prediction-chat-reset").onclick=()=>{try{localStorage.removeItem(key);apply(null);status.textContent="設定を解除しました。"}catch{status.textContent="解除できませんでした。"}};window.addEventListener("storage",e=>{if(e.key===key)apply(valid(e.newValue))});})();</script></body></html>
