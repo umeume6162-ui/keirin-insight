@@ -285,11 +285,11 @@
       "measuredOn": "2026-12-05"
     },
     "horses": {
-      "total": 444,
+      "total": 491,
       "unit": "頭",
       "countBasis": "馬マスター保存数",
       "daily": null,
-      "change": 401,
+      "change": 47,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -300,26 +300,38 @@
         {
           "date": "2026-12-05",
           "total": 444
+        },
+        {
+          "date": "2026-12-07",
+          "sequence": 1,
+          "total": 491
         }
       ],
-      "measuredOn": "2026-12-05",
+      "measuredOn": "2026-12-07",
       "acquiredToday": null,
       "notes": "馬マスターの登録数。血統の確認済み頭数とは別。"
     },
     "pedigree": {
-      "total": 43,
+      "total": 490,
       "unit": "頭",
       "countBasis": "父・母・母父記載済み馬マスター",
       "daily": null,
-      "change": null,
+      "change": 447,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
         {
           "date": "2026-11-29",
           "total": 43
+        },
+        {
+          "date": "2026-12-07",
+          "sequence": 1,
+          "total": 490
         }
-      ]
+      ],
+      "measuredOn": "2026-12-07",
+      "notes": "馬マスターで父・母・母父の3項目すべてに記載がある馬を、公式馬IDごとに集計。公式照合の合格数とは別。"
     },
     "tracks": {
       "total": 60,
