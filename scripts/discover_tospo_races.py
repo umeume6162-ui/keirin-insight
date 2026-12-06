@@ -35,6 +35,12 @@ VENUE_CODES = {
 VENUE_ALIASES = {"伊東":"伊東温泉"}
 
 
+class RacecardDiscoveryError(ValueError):
+    def __init__(self, reason_code, message):
+        super().__init__(message)
+        self.reason_code = reason_code
+
+
 def race_link(base, href):
     url = urljoin(base, href or "")
     u = urlsplit(url)
@@ -68,8 +74,10 @@ def discover(list_html, track, loader, date=None):
             rf"{int(yyyy)}年\s*{int(mm)}月\s*{int(dd)}日", title
         )):
             matches.append((candidate, page))
+    if not matches:
+        raise RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "No listed 1R page proves the requested venue and date")
     if len(matches) != 1:
-        raise ValueError("Venue/date 1R not uniquely confirmed")
+        raise RacecardDiscoveryError("AMBIGUOUS_VENUE_DATE", "Multiple listed 1R pages match the requested venue and date")
     first, page = matches[0]
     nav = BeautifulSoup(page, "html.parser")
     urls = {1: first}
