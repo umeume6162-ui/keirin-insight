@@ -19,6 +19,11 @@ on:
       - 'tools/test_preflight_rider_intake.py'
       - '.github/workflows/verify-rider-intake.yml'
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'One official profile candidate as JSON: url, name, prefecture, period'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +34,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -38,3 +45,41 @@ jobs:
         run: python tools/read_official_rider_profile.py --self-test
       - name: Run prediction timestamp regression tests
         run: python tools/race_card_score.py
+
+      - name: Retrieve one official profile (read only)
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.profile != '') ||
+          (github.event_name == 'pull_request' &&
+           github.event.pull_request.head.repo.full_name == github.repository &&
+           contains(github.event.pull_request.title, '[read-rider-profile]'))
+        env:
+          PROFILE_INPUT: ${{ inputs.profile }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          data = os.environ.get("PROFILE_INPUT", "")
+          if not data:
+              prefix = "Keirin-Rider-Profile:"
+              matches = [line[len(prefix):].strip()
+                         for line in os.environ.get("PR_BODY", "").splitlines()
+                         if line.startswith(prefix)]
+              if len(matches) != 1:
+                  raise SystemExit("Provide exactly one rider profile candidate")
+              data = matches[0]
+          item = json.loads(data)
+          fields = ("url", "name", "prefecture", "period")
+          if not isinstance(item, dict) or set(item) != set(fields) or any(
+                  not isinstance(item[field], str) or not item[field].strip()
+                  or len(item[field]) > 300 for field in fields):
+              raise SystemExit("Invalid rider profile candidate fields")
+          subprocess.run(
+              [sys.executable, "tools/read_official_rider_profile.py",
+               *(f"--{field}={item[field]}" for field in fields)],
+              check=True,
+          )
+          PY
