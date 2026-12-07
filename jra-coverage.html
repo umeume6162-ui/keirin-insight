@@ -72,10 +72,14 @@ function render() {
   }
 }
 
-one.addEventListener("change",()=>{const key=one.value;venue.value=key?key.split("-")[3]:"";refreshVenue();race.value=key;render();const url=new URL(location.href);url.searchParams.set("day",day.value);if(key){url.searchParams.set("venue",venue.value);url.searchParams.set("race",key);}else{url.searchParams.delete("venue");url.searchParams.delete("race");}history.replaceState(null,"",url);});
-race.addEventListener("change", render);
+function syncUrl(){const url=new URL(location.href);if(validDay(day.value))url.searchParams.set("day",day.value);else url.searchParams.delete("day");if(race.value){url.searchParams.set("venue",venue.value);url.searchParams.set("race",race.value);}else{url.searchParams.delete("venue");url.searchParams.delete("race");}history.replaceState(null,"",url);}
+function restoreSelection(code,key){if([...venue.options].some(o=>o.value===code)){venue.value=code;refreshVenue();if([...race.options].some(o=>o.value===key)){race.value=key;render();}}}
+one.addEventListener("change",()=>{const key=one.value;venue.value=key?key.split("-")[3]:"";refreshVenue();race.value=key;render();syncUrl();});
+race.addEventListener("change",()=>{render();syncUrl();});
+for(const id of ["day","venue","saved-day"])document.getElementById(id).addEventListener("change",syncUrl);
+for(const id of ["today","tomorrow"])document.getElementById(id).addEventListener("click",syncUrl);
 document.getElementById("copy-request").addEventListener("click",async()=>{const t=document.getElementById("request-text");try{await navigator.clipboard.writeText(t.value);document.getElementById("copy-status").textContent="コピーしました。";}catch{document.getElementById("request").open=true;t.focus();t.select();document.getElementById("copy-status").textContent="選択した文章をコピーしてください。";}});
-day.value=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay();
+const initialQuery=new URLSearchParams(location.search);day.value=validDay(initialQuery.get("day"))?initialQuery.get("day"):new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay();restoreSelection(initialQuery.get("venue"),initialQuery.get("race"));
 fetch(feed).then(response => {
   if (!response.ok) throw new Error("Public coverage unavailable");
   return response.json();
@@ -83,21 +87,13 @@ fetch(feed).then(response => {
   if (data.schema !== "jra-public-prediction-coverage-v1") throw new Error("Unknown schema");
   const entries = Object.entries(data.reports || {}).sort(([a], [b]) => b.localeCompare(a));
   if (!entries.every(([key,row]) => {labelRace(key);return valid(row);})) throw new Error("Invalid coverage rows");
-  race.replaceChildren(...entries.map(([key]) => {
-    const option = document.createElement("option");
-    option.value = key;
-    option.textContent = labelRace(key);
-    return option;
-  }));
+  const code=venue.value,key=race.value;
   reports = new Map(entries);
   document.getElementById("picker").hidden = false;
   const dates=[...new Set(entries.map(([k])=>k.slice(0,10)))];options(savedDay,"収録済み開催日を選択",dates.map(d=>[d,d]));
-  const q=new URLSearchParams(location.search),today=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
-  day.value=validDay(q.get("day"))?q.get("day"):today;
-  refreshDay();
-  if([...venue.options].some(o=>o.value===q.get("venue"))){venue.value=q.get("venue");refreshVenue();}
-  if([...race.options].some(o=>o.value===q.get("race"))){race.value=q.get("race");one.value=race.value;render();}
+  refreshDay();restoreSelection(code,key);
 }).catch(() => {
-  refreshDay();status.textContent = "公開用の検査集計を読み込めませんでした。未収録レース指定は利用できます。";
+  render();status.textContent += " 公開用の検査集計を読み込めませんでした。";
+
 });
 </script><script>(()=>{const key="race-insight-prediction-chat-v1",input=document.getElementById("prediction-chat-url"),link=document.getElementById("prediction-chat-link"),status=document.getElementById("prediction-chat-status");function valid(v){try{const u=new URL(v);return u.origin==="https://chatgpt.com"&&/^\/(?:c\/[a-zA-Z0-9-]+|g\/[a-zA-Z0-9_-]+(?:\/project|\/c\/[a-zA-Z0-9-]+)?)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password?u.href:null}catch{return null}}function apply(v){input.value=v||"";link.href=v||"https://chatgpt.com/";link.hidden=false;link.style.display="";link.textContent=v?"予想専門部門を開く":"ChatGPTを開く";}try{apply(valid(localStorage.getItem(key)))}catch{apply(null)}document.getElementById("prediction-chat-save").onclick=()=>{const v=valid(input.value.trim());if(!v){status.textContent="ChatGPTのチャットまたはプロジェクトURLを入力してください。";return}try{localStorage.setItem(key,v);apply(v);status.textContent="競輪・競馬共通のリンクを保存しました。"}catch{status.textContent="ブラウザに保存できませんでした。"}};document.getElementById("prediction-chat-reset").onclick=()=>{try{localStorage.removeItem(key);apply(null);status.textContent="設定を解除しました。"}catch{status.textContent="解除できませんでした。"}};window.addEventListener("storage",e=>{if(e.key===key)apply(valid(e.newValue))});})();</script></body></html>
