@@ -161,7 +161,10 @@
   function render() {
     $("records").replaceChildren();
     const shown = rows.filter(r => (!$("filter").value || r.sport === $("filter").value) &&
-      (!$("filter-day").value || r.day === $("filter-day").value));
+      (!$("filter-day").value || r.day === $("filter-day").value) &&
+      (!$("filter-venue").value.trim() || r.venue.trim() === $("filter-venue").value.trim()) &&
+      (!$("filter-race").value || r.race === Number($("filter-race").value)));
+    $("filter-count").textContent = `${shown.length}件 / 全${rows.length}件（このブラウザ）`;
     if (!shown.length) {
       $("records").textContent = "保存された分析はありません。";
       return;
@@ -230,7 +233,11 @@
   });
   $("filter").addEventListener("change", render);
   $("filter-day").addEventListener("change", render);
+  $("filter-venue").addEventListener("input", render);
+  $("filter-race").addEventListener("input", render);
   $("clear-filter").addEventListener("click", () => {
+    $("filter-venue").value = "";
+    $("filter-race").value = "";
     $("filter").value = "";
     $("filter-day").value = "";
     render();
