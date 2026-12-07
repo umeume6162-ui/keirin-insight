@@ -935,6 +935,121 @@
       "startTime": "19:20",
       "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261206_35040",
       "signature": "64693cb31cfe4649cd2a70e3889544564fe6218c2c445ed32579fa873097deb0"
+    },
+    "2026-12-08|宇都宮|1": {
+      "startTime": "11:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30928",
+      "signature": "61b1ba486b6715b6750d80530f8e1942df5eb1542bbe657f269d727b1716eead"
+    },
+    "2026-12-08|宇都宮|10": {
+      "startTime": "15:09",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30901",
+      "signature": "5ce120530d50d8b5560c32e3427726f80f2d6a2274426d86e372a246bee53d5b"
+    },
+    "2026-12-08|宇都宮|11": {
+      "startTime": "15:38",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30900",
+      "signature": "6a6156f381d52192ba33ea8bcfac12c5eb5500769652dffd66c6111787a93f46"
+    },
+    "2026-12-08|宇都宮|12": {
+      "startTime": "16:12",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30899",
+      "signature": "df1cba021ec600c1287df7d7a7226284dac6e4ba5f5caede5fe7afe058780c53"
+    },
+    "2026-12-08|宇都宮|2": {
+      "startTime": "11:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30921",
+      "signature": "0f74e35ee2e6a057666a54b1c2fa807d5b1edd37177ca2299e7d8b54925fee12"
+    },
+    "2026-12-08|宇都宮|3": {
+      "startTime": "11:58",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30920",
+      "signature": "bf4ea2d2dbe75d074936c5b781e8d729c16f150096b4bee33a32b3a82eeae090"
+    },
+    "2026-12-08|宇都宮|4": {
+      "startTime": "12:25",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30919",
+      "signature": "43c9f050a59e1c7b7f41cf7f97bda47473962d4971bc07af46262e04cda708dd"
+    },
+    "2026-12-08|宇都宮|5": {
+      "startTime": "12:52",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30911",
+      "signature": "9b5765ea9f902381e975c0cc0e9ebe3505a7c8b1fad446590cb085f7dcf18390"
+    },
+    "2026-12-08|宇都宮|6": {
+      "startTime": "13:19",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30910",
+      "signature": "cf27f2d31d8243c085f315739798ac6615f763e0b56c571a0390bc406a1082ff"
+    },
+    "2026-12-08|宇都宮|7": {
+      "startTime": "13:46",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30909",
+      "signature": "46da62d4963d5debc308baa28ec11946bce8d7ee979ca0149cad689b6ce9ed19"
+    },
+    "2026-12-08|宇都宮|8": {
+      "startTime": "14:13",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30903",
+      "signature": "1c9492675f28d93103a462c5a82c5d71282a8c01e844042539d5ca1b23ca9496"
+    },
+    "2026-12-08|宇都宮|9": {
+      "startTime": "14:41",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_30902",
+      "signature": "c90b5cbf26ee03e70a048bb275e8ba479ff3bd50589b2ab8b51f9c8289b77d88"
+    },
+    "2026-12-08|松阪|1": {
+      "startTime": "16:04",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31218",
+      "signature": "f88b07a364595ef4cda22f3b0126d17cfcc64b3dbc3e9ba8f36cb6805e2bc6f1"
+    },
+    "2026-12-08|松阪|10": {
+      "startTime": "19:47",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31201",
+      "signature": "0ba433e403544962bc88bdb89230cd654f628974fc0957f67c5a56d62e0c8bf4"
+    },
+    "2026-12-08|松阪|11": {
+      "startTime": "20:15",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31200",
+      "signature": "d14c72950c28ba7f786295993617713577ad313f739aa37d1478a5c1de83ed02"
+    },
+    "2026-12-08|松阪|2": {
+      "startTime": "16:30",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31217",
+      "signature": "5ee74c7fa17b7154fc30227532be275c75cf273dbb759ab53e4b0964af788fc3"
+    },
+    "2026-12-08|松阪|3": {
+      "startTime": "16:55",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31216",
+      "signature": "808a39f95a12911abc49905e4ee53139123bf07905537b9f0ad9738db00dc612"
+    },
+    "2026-12-08|松阪|4": {
+      "startTime": "17:19",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31215",
+      "signature": "cd2185f0c7522692ff3db2392bfb0a3eee73b58b5444b409057f7d1b4b854edb"
+    },
+    "2026-12-08|松阪|5": {
+      "startTime": "17:43",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31214",
+      "signature": "66b7e5f3572e848a7fb02d8257d04abe1fe5bee0457ceefb08a950175fa66a98"
+    },
+    "2026-12-08|松阪|6": {
+      "startTime": "18:07",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31213",
+      "signature": "9a8580d5930b9cfbfdd8b8b872eeefe6742e39548e39fb437eb0fce2e20c6c1b"
+    },
+    "2026-12-08|松阪|7": {
+      "startTime": "18:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31208",
+      "signature": "026684acf248beeeb5531f02c6c6b5e9fc6810881bf447b301192884090c3090"
+    },
+    "2026-12-08|松阪|8": {
+      "startTime": "18:55",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31205",
+      "signature": "0821e543d54f11f88d6d9e1a49eeec42d777c28b23b585f8fcb0f6ef9b8dc616"
+    },
+    "2026-12-08|松阪|9": {
+      "startTime": "19:21",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261207_31204",
+      "signature": "6313a071bb887268e5492cc79ffaa29c9f1ac75dfe3a29cc996d728c27bf5a10"
     }
   }
 }
