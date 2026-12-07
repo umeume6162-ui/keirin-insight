@@ -129,6 +129,42 @@ def kdreams_groups(soup, size):
         return None
     return groups if sorted(n for g in groups for n in g) == list(range(1,size+1)) else None
 
+def identity_diagnostic(tables, candidate):
+    """Compare labelled roster cells; observation only, not formal approval."""
+    from compare_race_results import normalized_name, normalized_prefecture
+    if not candidate or not candidate.get("referenceIdentityComplete"):
+        return {"status": "REFERENCE_INCOMPLETE", "matched": 0}
+    refs = candidate["referenceRiders"]
+    expected = {int(r["number"]): r for r in refs}
+    for table in tables:
+        headers = [re.sub(r"\s+", "", h) for h in table["headers"]]
+        if "車番" not in headers or not any("選手名" in h and "府県" in h and "期別" in h for h in headers):
+            continue
+        observed = {}
+        for row in table["rows"]:
+            for i, cell in enumerate(row):
+                if i == 0 or not re.fullmatch(r"[1-9]", row[i-1]):
+                    continue
+                m = re.fullmatch(r"(.+)/(\d+)/(\d+)", cell)
+                if not m:
+                    continue
+                n = int(row[i-1])
+                if n in observed:
+                    return {"status": "DUPLICATE_CAR", "matched": 0}
+                observed[n] = (re.sub(r"\s+", "", m.group(1)), m.group(3))
+        if set(observed) != set(expected):
+            continue
+        matched = []
+        for n, r in expected.items():
+            label = normalized_name(r["name"]) + normalized_prefecture(r["prefecture"])
+            if observed[n] == (label, str(r["period"])):
+                matched.append(n)
+        return {"status": "ALL_MATCH" if len(matched) == len(expected) else "MISMATCH",
+                "matched": len(matched), "expected": len(expected),
+                "unmatchedCars": sorted(set(expected) - set(matched))}
+    return {"status": "ROSTER_UNCONFIRMED", "matched": 0}
+
+
 def inspect(html, candidate=None):
     soup = BeautifulSoup(html, "html.parser")
     title = soup.title.get_text(" ", strip=True) if soup.title else ""
@@ -165,7 +201,7 @@ def inspect(html, candidate=None):
     identity_links = [a.get("href") for a in soup.select("a[href]") if "/race/shutuba/" in a.get("href", "") or "/race/entry/" in a.get("href", "")][:20]
     # Keep compact racecard observations including full identity text if published.
     return {"identityLinks": identity_links, "title": title, "kdreamsGroupCandidate": kdreams_groups(soup, candidate.get("size")) if candidate else None, "forecastLabelContexts": excerpts,
-            "forecastElementHtml": structures, "riderTableObservations": tables}
+            "forecastElementHtml": structures, "riderTableObservations": tables, "identityDiagnostic": identity_diagnostic(tables, candidate)}
 
 def rotating_offset(missing, limit, day):
     """Select a daily page without persistent state or writes."""
@@ -222,6 +258,16 @@ def main():
         assert inspect(direct.replace('>7<','>6<'),{"size":7})["kdreamsGroupCandidate"] is None
         assert inspect(direct.replace('icon_p space','icon_p other'),{"size":7})["kdreamsGroupCandidate"] is None
         assert inspect('<div class="DeployYosoIn"><div class="DeployYosoWrap"><div class="DeployBox"></div></div></div>',{"size":7})["kdreamsGroupCandidate"] is None
+        roster = {"referenceIdentityComplete": True, "referenceRiders": [
+            {"number": n, "name": "選手"+str(n), "prefecture": "北海", "period": "89"}
+            for n in range(1,8)]}
+        table = {"headers": ["車 番", "選手名 府県/年齢/期別"],
+                 "rows": [[str(n), "選手"+str(n)+" 北海道/46/89"] for n in range(1,8)]}
+        assert identity_diagnostic([table], roster)["status"] == "ALL_MATCH"
+        table["rows"][0][1] = "別人 北海道/46/89"
+        assert identity_diagnostic([table], roster)["unmatchedCars"] == [1]
+        table["rows"].append(table["rows"][0])
+        assert identity_diagnostic([table], roster)["status"] == "DUPLICATE_CAR"
         print("SELF_TEST_OK: K-Dreams-only discovery, full-roster and direct/nested forecast markup")
         return
     lines = load("verified-line-snapshots-feed-v1.json")
