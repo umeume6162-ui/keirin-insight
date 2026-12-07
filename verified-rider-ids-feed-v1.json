@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 382
+    "rows": 383
   },
   "riders": [
     {
@@ -9213,6 +9213,34 @@
           "evidenceRef": "OFFICIAL-ID-20261206-014589",
           "retrievedAt": "2026-12-06T21:35:47+09:00",
           "profileSha256": "c99c04b1773b22ff9fc782f5419e2c18f084f45c71096252bdb6fddc0d39043d"
+        }
+      }
+    },
+    {
+      "id": "014326",
+      "name": "福島 栄一",
+      "prefecture": "香川",
+      "period": "93",
+      "verifiedDate": "2026-12-07",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014326",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014326",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014326"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261207-014326",
+          "retrievedAt": "2026-12-07T21:24:49+09:00",
+          "profileSha256": "1e773877abf1dca68042c68fbfb8a27c90bf56d7028e4c1bd8d4cfbe238200b5"
         }
       }
     }
