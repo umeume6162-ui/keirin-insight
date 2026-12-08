@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 279,
-    "rider_rows": 1953
+    "races": 295,
+    "rider_rows": 2065
   },
   "races": [
     {
@@ -34269,6 +34269,2018 @@
           "line": [
             7,
             3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-10-20|12|3",
+      "key": "2026-10-20|12|3",
+      "date": "2026-10-20",
+      "track": "青森",
+      "trackCode": "12",
+      "race": 3,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/aomori/racedetail/1220261019020003/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/aomori/racedetail/1220261019020003/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:43.261260+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261020-12-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!A466:U466",
+          "archivedOriginalHtml": false,
+          "sha256": "33b3013c7c06c079a9c0abebc3526b7e4891bd833585c53f1603fec5f72a0505",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          2,
+          6
+        ],
+        [
+          1
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          7,
+          4
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "取鳥 敬一",
+          "prefecture": "岡山",
+          "period": "69",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "猪野 泰介",
+          "prefecture": "山形",
+          "period": "111",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 3,
+          "name": "鈴木 広人",
+          "prefecture": "神奈川",
+          "period": "99",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "沖本 尚織",
+          "prefecture": "広島",
+          "period": "87",
+          "line": [
+            7,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "吉原 友彦",
+          "prefecture": "神奈川",
+          "period": "83",
+          "line": [
+            3,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "奥山 雅士",
+          "prefecture": "静岡",
+          "period": "65",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "早川 成矢",
+          "prefecture": "埼玉",
+          "period": "78",
+          "line": [
+            7,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-10-21|12|1",
+      "key": "2026-10-21|12|1",
+      "date": "2026-10-21",
+      "track": "青森",
+      "trackCode": "12",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/aomori/racedetail/1220261019030001/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/aomori/racedetail/1220261019030001/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:44.834114+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261021-12-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A467:U467",
+          "archivedOriginalHtml": false,
+          "sha256": "32fb61f42419743fbec917446a7a48130a42d958e0a7df4a8b2ad6b9439904d5",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          3,
+          1,
+          5,
+          6
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "櫻川 雅彦",
+          "prefecture": "千葉",
+          "period": "99",
+          "line": [
+            3,
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 2,
+          "name": "矢田 晋",
+          "prefecture": "福岡",
+          "period": "94",
+          "line": [
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "吉原 友彦",
+          "prefecture": "神奈川",
+          "period": "83",
+          "line": [
+            3,
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 4,
+          "name": "富永 昌久",
+          "prefecture": "佐賀",
+          "period": "88",
+          "line": [
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "奥山 雅士",
+          "prefecture": "静岡",
+          "period": "65",
+          "line": [
+            3,
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 6,
+          "name": "落合 豊",
+          "prefecture": "茨城",
+          "period": "69",
+          "line": [
+            3,
+            1,
+            5,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "中野 功史",
+          "prefecture": "長崎",
+          "period": "84",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|1",
+      "key": "2026-11-11|25|1",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020001/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020001/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:52.558376+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A468:U468",
+          "archivedOriginalHtml": false,
+          "sha256": "3f9961bd460020c0c768c8bb3ef073b220fee012b1daea7ffbdbb1ff07be0811",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          4,
+          6
+        ],
+        [
+          3
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "山口 直樹",
+          "prefecture": "神奈川",
+          "period": "123",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 2,
+          "name": "石貞 有基",
+          "prefecture": "兵庫",
+          "period": "100",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "赤星 俊光",
+          "prefecture": "熊本",
+          "period": "86",
+          "line": [
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "山崎 明寛",
+          "prefecture": "千葉",
+          "period": "81",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 5,
+          "name": "布居 翼",
+          "prefecture": "和歌山",
+          "period": "109",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 6,
+          "name": "落合 豊",
+          "prefecture": "茨城",
+          "period": "69",
+          "line": [
+            1,
+            4,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "柴田 昌樹",
+          "prefecture": "愛知",
+          "period": "79",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|2",
+      "key": "2026-11-11|25|2",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 2,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020002/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020002/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:54.117386+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-2",
+          "sourceSnapshot": "KI｜レース結果手動照合!A469:U469",
+          "archivedOriginalHtml": false,
+          "sha256": "93917715112dc505d9b32f050233e9f1d220ca9ee9cca3930b2d85509dfb879c",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          7,
+          3,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "光畑 政志",
+          "prefecture": "岡山",
+          "period": "84",
+          "line": [
+            7,
+            3,
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "大越 啓介",
+          "prefecture": "栃木",
+          "period": "97",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 3,
+          "name": "南 蓮",
+          "prefecture": "和歌山",
+          "period": "115",
+          "line": [
+            7,
+            3,
+            1
+          ]
+        },
+        {
+          "number": 4,
+          "name": "戸ノ下太郎",
+          "prefecture": "千葉",
+          "period": "76",
+          "line": [
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "長岡 豪",
+          "prefecture": "群馬",
+          "period": "91",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "清水 広幸",
+          "prefecture": "愛知",
+          "period": "57",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "井坂 泰誓",
+          "prefecture": "大阪",
+          "period": "115",
+          "line": [
+            7,
+            3,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|3",
+      "key": "2026-11-11|25|3",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 3,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020003/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020003/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:55.944939+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!A470:U470",
+          "archivedOriginalHtml": false,
+          "sha256": "e9ba1e4aa7044b47e9e91bd64ed8d2390e8f9e5f330d458233a2439ceb2abfd7",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          5,
+          1,
+          4
+        ],
+        [
+          7,
+          2,
+          3
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "川村 昭弘",
+          "prefecture": "新潟",
+          "period": "81",
+          "line": [
+            5,
+            1,
+            4
+          ]
+        },
+        {
+          "number": 2,
+          "name": "橋本 祐司",
+          "prefecture": "青森",
+          "period": "95",
+          "line": [
+            7,
+            2,
+            3
+          ]
+        },
+        {
+          "number": 3,
+          "name": "金田健一郎",
+          "prefecture": "大阪",
+          "period": "60",
+          "line": [
+            7,
+            2,
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "薮田 貴幸",
+          "prefecture": "茨城",
+          "period": "94",
+          "line": [
+            5,
+            1,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "松本 一成",
+          "prefecture": "新潟",
+          "period": "77",
+          "line": [
+            5,
+            1,
+            4
+          ]
+        },
+        {
+          "number": 6,
+          "name": "柳澤 達也",
+          "prefecture": "兵庫",
+          "period": "72",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "十文字悠真",
+          "prefecture": "福島",
+          "period": "127",
+          "line": [
+            7,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|4",
+      "key": "2026-11-11|25|4",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 4,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020004/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020004/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:57.584001+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-4",
+          "sourceSnapshot": "KI｜レース結果手動照合!A471:U471",
+          "archivedOriginalHtml": false,
+          "sha256": "c283fa07529934bc579dc44ad6a28c94d8f6784fa5e401ffb9e929ceec10cd41",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          3,
+          4,
+          1,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "佐藤 純嘉",
+          "prefecture": "青森",
+          "period": "94",
+          "line": [
+            3,
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 2,
+          "name": "檀 雄二",
+          "prefecture": "福岡",
+          "period": "66",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 3,
+          "name": "松田 祥位",
+          "prefecture": "静岡",
+          "period": "129",
+          "line": [
+            3,
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "河合 康晴",
+          "prefecture": "静岡",
+          "period": "68",
+          "line": [
+            3,
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 5,
+          "name": "亀井 道佳",
+          "prefecture": "宮城",
+          "period": "83",
+          "line": [
+            3,
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "松尾 正人",
+          "prefecture": "熊本",
+          "period": "66",
+          "line": [
+            2,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "杉山 正和",
+          "prefecture": "三重",
+          "period": "59",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|5",
+      "key": "2026-11-11|25|5",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 5,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020005/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020005/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:12:59.175169+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-5",
+          "sourceSnapshot": "KI｜レース結果手動照合!A472:U472",
+          "archivedOriginalHtml": false,
+          "sha256": "78c5a4a14a2fd41a17f5b8bc19d3d537f18132e4f201d717559e21e340897893",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          4,
+          1
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "高田 大輔",
+          "prefecture": "徳島",
+          "period": "88",
+          "line": [
+            4,
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "齊藤 宏樹",
+          "prefecture": "東京",
+          "period": "129",
+          "line": [
+            2,
+            7
+          ]
+        },
+        {
+          "number": 3,
+          "name": "本馬 鎌",
+          "prefecture": "福島",
+          "period": "109",
+          "line": [
+            5,
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "渡邊 諒馬",
+          "prefecture": "愛媛",
+          "period": "129",
+          "line": [
+            4,
+            1
+          ]
+        },
+        {
+          "number": 5,
+          "name": "猪野 泰介",
+          "prefecture": "山形",
+          "period": "111",
+          "line": [
+            5,
+            3
+          ]
+        },
+        {
+          "number": 6,
+          "name": "小林 寛弥",
+          "prefecture": "静岡",
+          "period": "101",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "飯田 威文",
+          "prefecture": "埼玉",
+          "period": "67",
+          "line": [
+            2,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|6",
+      "key": "2026-11-11|25|6",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 6,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020006/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020006/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:00.889931+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-6",
+          "sourceSnapshot": "KI｜レース結果手動照合!A473:U473",
+          "archivedOriginalHtml": false,
+          "sha256": "5cea7cbb51753cbcdf0b64dfc6369700262d89c7ac51307f0ac08edc6127ceeb",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          7,
+          3,
+          4
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "坂井 央雅",
+          "prefecture": "岐阜",
+          "period": "129",
+          "line": [
+            1,
+            6
+          ]
+        },
+        {
+          "number": 2,
+          "name": "近藤 雄太",
+          "prefecture": "岡山",
+          "period": "121",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 3,
+          "name": "安藤 宜明",
+          "prefecture": "神奈川",
+          "period": "74",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "佐藤 有輝",
+          "prefecture": "神奈川",
+          "period": "85",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "塩川真一郎",
+          "prefecture": "広島",
+          "period": "74",
+          "line": [
+            2,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "古田 義明",
+          "prefecture": "三重",
+          "period": "79",
+          "line": [
+            1,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "星野 京旺",
+          "prefecture": "新潟",
+          "period": "127",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|25|7",
+      "key": "2026-11-11|25|7",
+      "date": "2026-11-11",
+      "track": "大宮",
+      "trackCode": "25",
+      "race": 7,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/omiya/racedetail/2520261110020007/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/omiya/racedetail/2520261110020007/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:02.627012+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-25-7",
+          "sourceSnapshot": "KI｜レース結果手動照合!A474:U474",
+          "archivedOriginalHtml": false,
+          "sha256": "aaea83c64d13affbbed98d02acdce9c44b333d6cff463fc766ffb029e84e56c3",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          4,
+          6,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "山本恵太郎",
+          "prefecture": "東京",
+          "period": "71",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "廣田 敦士",
+          "prefecture": "三重",
+          "period": "107",
+          "line": [
+            7,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "阿部 弘",
+          "prefecture": "高知",
+          "period": "99",
+          "line": [
+            5,
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "篠原 輝利",
+          "prefecture": "茨城",
+          "period": "129",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 5,
+          "name": "中西 勇",
+          "prefecture": "福岡",
+          "period": "125",
+          "line": [
+            5,
+            3
+          ]
+        },
+        {
+          "number": 6,
+          "name": "相川 巧",
+          "prefecture": "埼玉",
+          "period": "98",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 7,
+          "name": "永田 吏玖",
+          "prefecture": "岐阜",
+          "period": "129",
+          "line": [
+            7,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|31|1",
+      "key": "2026-11-11|31|1",
+      "date": "2026-11-11",
+      "track": "松戸",
+      "trackCode": "31",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030001/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030001/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:04.694447+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-31-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A475:U475",
+          "archivedOriginalHtml": false,
+          "sha256": "007e34688bc6e93d7f128fdf9fb0f066b88d503c4ee0efd514871d5bf99be9c3",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          2,
+          4
+        ],
+        [
+          1
+        ],
+        [
+          6,
+          3,
+          5
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "在本 直樹",
+          "prefecture": "岡山",
+          "period": "93",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "神山 尚",
+          "prefecture": "栃木",
+          "period": "109",
+          "line": [
+            2,
+            4
+          ]
+        },
+        {
+          "number": 3,
+          "name": "梶原 恵介",
+          "prefecture": "大分",
+          "period": "92",
+          "line": [
+            6,
+            3,
+            5
+          ]
+        },
+        {
+          "number": 4,
+          "name": "山口 茂",
+          "prefecture": "福島",
+          "period": "98",
+          "line": [
+            2,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "深見 仁哉",
+          "prefecture": "愛知",
+          "period": "91",
+          "line": [
+            6,
+            3,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "米村 光星",
+          "prefecture": "熊本",
+          "period": "121",
+          "line": [
+            6,
+            3,
+            5
+          ]
+        },
+        {
+          "number": 7,
+          "name": "桶谷 明誉",
+          "prefecture": "広島",
+          "period": "94",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|31|11",
+      "key": "2026-11-11|31|11",
+      "date": "2026-11-11",
+      "track": "松戸",
+      "trackCode": "31",
+      "race": 11,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030011/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030011/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:06.261099+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-31-11",
+          "sourceSnapshot": "KI｜レース結果手動照合!A476:U476",
+          "archivedOriginalHtml": false,
+          "sha256": "b867d0dc128435203fa46e6d9bf9c0501c519ca113f9f65202dd6cd13b8c4d93",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          4,
+          6,
+          1
+        ],
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "飯田 辰哉",
+          "prefecture": "千葉",
+          "period": "72",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "仲野 結音",
+          "prefecture": "大阪",
+          "period": "117",
+          "line": [
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "船瀬 惇平",
+          "prefecture": "広島",
+          "period": "111",
+          "line": [
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "小笠原匠海",
+          "prefecture": "東京",
+          "period": "129",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 5,
+          "name": "中村弘之輔",
+          "prefecture": "北海道",
+          "period": "109",
+          "line": [
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "山中 秀将",
+          "prefecture": "千葉",
+          "period": "95",
+          "line": [
+            4,
+            6,
+            1
+          ]
+        },
+        {
+          "number": 7,
+          "name": "西浦 仙哉",
+          "prefecture": "三重",
+          "period": "73",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|31|2",
+      "key": "2026-11-11|31|2",
+      "date": "2026-11-11",
+      "track": "松戸",
+      "trackCode": "31",
+      "race": 2,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030002/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030002/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:08.110925+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-31-2",
+          "sourceSnapshot": "KI｜レース結果手動照合!A477:U477",
+          "archivedOriginalHtml": false,
+          "sha256": "f4ea609c2ff7ded205e7b01303975379b6aec02da0d19d80b69a5bfe6255ba1f",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          5,
+          2
+        ],
+        [
+          1
+        ],
+        [
+          7,
+          3,
+          4
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "太田 真一",
+          "prefecture": "埼玉",
+          "period": "75",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "廣川 泰昭",
+          "prefecture": "愛媛",
+          "period": "90",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "四宮 哲郎",
+          "prefecture": "京都",
+          "period": "71",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "乾 庄平",
+          "prefecture": "滋賀",
+          "period": "95",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "吉岡伸太郎",
+          "prefecture": "愛媛",
+          "period": "105",
+          "line": [
+            5,
+            2
+          ]
+        },
+        {
+          "number": 6,
+          "name": "福森慎太郎",
+          "prefecture": "千葉",
+          "period": "84",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "勝谷 勝治",
+          "prefecture": "三重",
+          "period": "115",
+          "line": [
+            7,
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|31|3",
+      "key": "2026-11-11|31|3",
+      "date": "2026-11-11",
+      "track": "松戸",
+      "trackCode": "31",
+      "race": 3,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030003/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030003/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:09.849683+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-31-3",
+          "sourceSnapshot": "KI｜レース結果手動照合!A478:U478",
+          "archivedOriginalHtml": false,
+          "sha256": "09fbdce72569a463aa36d687cccdec942f1aee9f0535ca063dec4426c257685f",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          4,
+          1,
+          5
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          3
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "三澤 康人",
+          "prefecture": "宮城",
+          "period": "91",
+          "line": [
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 2,
+          "name": "田中 秀治",
+          "prefecture": "岐阜",
+          "period": "82",
+          "line": [
+            7,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "高倉 俊宏",
+          "prefecture": "福岡",
+          "period": "93",
+          "line": [
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "森田 康嗣",
+          "prefecture": "北海道",
+          "period": "89",
+          "line": [
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 5,
+          "name": "稲村 好将",
+          "prefecture": "群馬",
+          "period": "81",
+          "line": [
+            4,
+            1,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "井上 将志",
+          "prefecture": "福岡",
+          "period": "98",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "後藤 祐貴",
+          "prefecture": "兵庫",
+          "period": "103",
+          "line": [
+            7,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|31|4",
+      "key": "2026-11-11|31|4",
+      "date": "2026-11-11",
+      "track": "松戸",
+      "trackCode": "31",
+      "race": 4,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030004/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/matsudo/racedetail/3120261109030004/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:11.654116+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-31-4",
+          "sourceSnapshot": "KI｜レース結果手動照合!A479:U479",
+          "archivedOriginalHtml": false,
+          "sha256": "54b0c0c13a960b467dc02b0c89bff4d3782fdb4039f38c21b4dae7672475a524",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          5,
+          3
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "重倉 高史",
+          "prefecture": "富山",
+          "period": "95",
+          "line": [
+            1,
+            5,
+            3
+          ]
+        },
+        {
+          "number": 2,
+          "name": "山口 龍也",
+          "prefecture": "長崎",
+          "period": "111",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "木村 貴宏",
+          "prefecture": "茨城",
+          "period": "80",
+          "line": [
+            1,
+            5,
+            3
+          ]
+        },
+        {
+          "number": 4,
+          "name": "川野 深",
+          "prefecture": "福岡",
+          "period": "119",
+          "line": [
+            4,
+            2
+          ]
+        },
+        {
+          "number": 5,
+          "name": "吉村 和之",
+          "prefecture": "岐阜",
+          "period": "80",
+          "line": [
+            1,
+            5,
+            3
+          ]
+        },
+        {
+          "number": 6,
+          "name": "野間 司",
+          "prefecture": "茨城",
+          "period": "94",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "吉永 好宏",
+          "prefecture": "広島",
+          "period": "80",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|46|1",
+      "key": "2026-11-11|46|1",
+      "date": "2026-11-11",
+      "track": "富山",
+      "trackCode": "46",
+      "race": 1,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/toyama/racedetail/4620261110020001/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/toyama/racedetail/4620261110020001/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:13.275062+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-46-1",
+          "sourceSnapshot": "KI｜レース結果手動照合!A480:U480",
+          "archivedOriginalHtml": false,
+          "sha256": "ba86cc4a510d80386a07ff037d9df5d557173f6329dd7008362d80bac52eb7e0",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          5,
+          1,
+          3,
+          4
+        ],
+        [
+          2
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "樋口 奨平",
+          "prefecture": "富山",
+          "period": "87",
+          "line": [
+            5,
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 2,
+          "name": "千澤 大輔",
+          "prefecture": "青森",
+          "period": "95",
+          "line": [
+            2
+          ]
+        },
+        {
+          "number": 3,
+          "name": "岡嵜 浩一",
+          "prefecture": "神奈川",
+          "period": "69",
+          "line": [
+            5,
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "中川 昌久",
+          "prefecture": "茨城",
+          "period": "94",
+          "line": [
+            5,
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "竹田 慎一",
+          "prefecture": "富山",
+          "period": "94",
+          "line": [
+            5,
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "number": 6,
+          "name": "佐藤 裕輝",
+          "prefecture": "福島",
+          "period": "98",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "湯浅 弘光",
+          "prefecture": "千葉",
+          "period": "74",
+          "line": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-11|46|10",
+      "key": "2026-11-11|46|10",
+      "date": "2026-11-11",
+      "track": "富山",
+      "trackCode": "46",
+      "race": 10,
+      "size": 7,
+      "verifiedDate": "2026-12-09",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/toyama/racedetail/4620261110020010/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/toyama/racedetail/4620261110020010/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-07",
+          "retrievedAt": "2026-12-07T14:13:14.935186+00:00",
+          "evidenceRef": "LINE-KDREAMS-20261207-20261111-46-10",
+          "sourceSnapshot": "KI｜レース結果手動照合!A481:U481",
+          "archivedOriginalHtml": false,
+          "sha256": "9545ab8afe20726671bcc0f8ed1773755b95af3a31a8d09f604df344c8627eeb",
+          "comparison": "原文の並び予想・全7車本人・級班一致。事後取得の媒体掲載予想であり発走前取得の証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          5,
+          2,
+          6
+        ],
+        [
+          1
+        ],
+        [
+          3,
+          7,
+          4
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "工藤 政志",
+          "prefecture": "青森",
+          "period": "84",
+          "line": [
+            1
+          ]
+        },
+        {
+          "number": 2,
+          "name": "橋本 英也",
+          "prefecture": "岐阜",
+          "period": "113",
+          "line": [
+            5,
+            2,
+            6
+          ]
+        },
+        {
+          "number": 3,
+          "name": "山本 勝利",
+          "prefecture": "東京",
+          "period": "117",
+          "line": [
+            3,
+            7,
+            4
+          ]
+        },
+        {
+          "number": 4,
+          "name": "梅山 英樹",
+          "prefecture": "群馬",
+          "period": "72",
+          "line": [
+            3,
+            7,
+            4
+          ]
+        },
+        {
+          "number": 5,
+          "name": "真木 寛斗",
+          "prefecture": "愛知",
+          "period": "127",
+          "line": [
+            5,
+            2,
+            6
+          ]
+        },
+        {
+          "number": 6,
+          "name": "中川 貴史",
+          "prefecture": "三重",
+          "period": "79",
+          "line": [
+            5,
+            2,
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "池田 勇人",
+          "prefecture": "埼玉",
+          "period": "90",
+          "line": [
+            3,
+            7,
             4
           ]
         }
