@@ -26,6 +26,8 @@ on:
       - 'tools/test_single_source_forecast.cjs'
       - 'race-result-detail.html'
       - 'race-index-live.html'
+      - 'rider-records-live.html'
+      - 'prediction-log.js'
       - 'reconstruction-status.html'
       - '.github/workflows/check-publication-feeds.yml'
   pull_request:
@@ -54,6 +56,8 @@ on:
       - 'tools/test_single_source_forecast.cjs'
       - 'race-result-detail.html'
       - 'race-index-live.html'
+      - 'rider-records-live.html'
+      - 'prediction-log.js'
       - 'reconstruction-status.html'
       - '.github/workflows/check-publication-feeds.yml'
   workflow_dispatch:
@@ -87,13 +91,14 @@ jobs:
           node <<'JS'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
-          for (const file of ['index.html', 'jra-coverage.html', 'prediction-log.html']) {
+          for (const file of ['index.html', 'jra-coverage.html', 'prediction-log.html', 'rider-records-live.html']) {
             const html = fs.readFileSync(file, 'utf8');
             const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.trim());
             assert(scripts.length, file + ': no inline scripts');
             for (const script of scripts) new Function(script);
             console.log('SYNTAX_OK', file);
           }
+          new Function(fs.readFileSync('prediction-log.js', 'utf8'));
           JS
 
       - name: Check data volume schema and observation integrity
