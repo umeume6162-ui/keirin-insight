@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 388
+    "rows": 391
   },
   "riders": [
     {
@@ -9381,6 +9381,90 @@
           "evidenceRef": "OFFICIAL-ID-20261210-014737",
           "retrievedAt": "2026-12-10T00:34:16+09:00",
           "profileSha256": "1c29f650e313e08f950a7bd1d56390473673fc8313704d382a5d2d101a4d1399"
+        }
+      }
+    },
+    {
+      "id": "014120",
+      "name": "永田 修一",
+      "prefecture": "熊本",
+      "period": "90",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014120",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014120",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014120"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014120",
+          "retrievedAt": "2026-12-10T00:40:24+09:00",
+          "profileSha256": "d52640e412f709ae8bec78f5c989fde55f0e4b76460d505595be99f54a365411"
+        }
+      }
+    },
+    {
+      "id": "015992",
+      "name": "永田 吏玖",
+      "prefecture": "岐阜",
+      "period": "129",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=015992",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=015992",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=015992"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-015992",
+          "retrievedAt": "2026-12-10T00:40:24+09:00",
+          "profileSha256": "092528459311588b789e501c0962cf43c582b2d6e8e01a83223b7e65e833c4c7"
+        }
+      }
+    },
+    {
+      "id": "014269",
+      "name": "梶原 恵介",
+      "prefecture": "大分",
+      "period": "92",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014269",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014269",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014269"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014269",
+          "retrievedAt": "2026-12-10T00:40:24+09:00",
+          "profileSha256": "93aecd211bcc5481ac81af92bdf815d42754806c3158a82a374f58df5d7f7811"
         }
       }
     }
