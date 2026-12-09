@@ -207,6 +207,26 @@ def id_key(r):
     p={'神奈川':'神奈','北海道':'北海','和歌山':'和歌'}.get(p,p)
     return (norm(r['name']), p, re.sub(r'期$', '', norm(r['period'])))
 
+def research_id_official_source(source, rid):
+    """Extract the single exact official URL from legacy two-source ledger cells."""
+    parts = [part.strip() for part in source.split(';')]
+    if len(parts) not in (1, 2) or len(set(parts)) != len(parts):
+        raise ValueError('Invalid research ID source list')
+    official = []
+    for part in parts:
+        match = re.fullmatch(r'https://([A-Za-z0-9.-]+)/[^\s]+', part)
+        if not match:
+            raise ValueError('Invalid research ID source URL')
+        host = match.group(1).lower()
+        if host in ('keirin.jp', 'www.keirin.jp'):
+            if not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid, part):
+                raise ValueError('Mismatched official research ID URL')
+            official.append(part)
+    if len(official) != 1:
+        raise ValueError('Exactly one matching official research ID URL required')
+    return official[0]
+
+
 def construct_ids(values,date):
     if not values or [cleaned(x) for x in values[0]]!=ID_HEADERS:
         raise ValueError('ID ledger header mismatch')
@@ -216,8 +236,12 @@ def construct_ids(values,date):
         if v[7]!='公式照合済': continue
         if len(v)!=11: raise ValueError('Unexpected ID ledger columns')
         name,pref,period,_,_,_,rid,status,source,verified,_=v
-        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid) or not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid,source):
+        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid):
             raise ValueError('Invalid official ID row: '+name)
+        try:
+            source = research_id_official_source(source, rid)
+        except ValueError as exc:
+            raise ValueError('Invalid official ID row: '+name+': '+str(exc)) from exc
         if not re.fullmatch(r'20\d\d-\d\d-\d\d',verified): raise ValueError('Invalid ID verification date: '+name)
         r=dict(name=name,prefecture=pref,period=period,id=rid,source=source,verifiedDate=verified)
         key=id_key(r)
@@ -738,6 +762,31 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    official = 'https://keirin.jp/sp/racerprofile?snum=013705'
+    secondary = 'https://www.chariloto.com/keirin_athletes/13705'
+    assert research_id_official_source(official, '013705') == official
+    assert research_id_official_source(official+' ; '+secondary, '013705') == official
+    assert research_id_official_source(secondary+' ; '+official, '013705') == official
+    for invalid in (secondary, secondary+' ; https://www.winticket.jp/keirin/cyclist/013705',
+                    official+' ; '+official, official+' ; https://keirin.jp/pc/racerprofile?snum=000001',
+                    official+' ; ', official+' ; http://example.com/profile',
+                    'https://keirin.jp.evil.example/sp/racerprofile?snum=013705',
+                    'https://keirin.jp/sp/racerprofile?snum=000001'):
+        try:
+            research_id_official_source(invalid, '013705')
+        except ValueError:
+            continue
+        raise AssertionError('Invalid research ID source accepted')
+    row = ['佐藤 有輝','神奈','85','1','2026-11-01','2026-11-01','013705','公式照合済',official+' ; '+secondary,'2026-11-24','fixture']
+    fixture = construct_ids([ID_HEADERS, row], '2026-12-10')
+    assert fixture['riders'][0]['source'] == official
+    validate_id_baseline(fixture, fixture)
+    try:
+        validate_id_baseline(fixture, {'riders': []})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Missing published research ID accepted')
     statuses = ['JRA競走馬情報確認・父母母父照合済み', 'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み', '再照合保留：旧記載：確認済み', '', '確認済み']
     assert jra_master_status_counts([{'検証状態': x} for x in statuses]) == dict(officialRecorded=1, workRecorded=1, hold=1, unknown=2, total=5, independentlyVerified=None)
     assert jra_master_status_counts([])['total'] == 0
