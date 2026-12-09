@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 391
+    "rows": 396
   },
   "riders": [
     {
@@ -9465,6 +9465,146 @@
           "evidenceRef": "OFFICIAL-ID-20261210-014269",
           "retrievedAt": "2026-12-10T00:40:24+09:00",
           "profileSha256": "93aecd211bcc5481ac81af92bdf815d42754806c3158a82a374f58df5d7f7811"
+        }
+      }
+    },
+    {
+      "id": "013363",
+      "name": "宇根 秀俊",
+      "prefecture": "愛媛",
+      "period": "80",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=013363",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=013363",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=013363"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-013363",
+          "retrievedAt": "2026-12-10T01:01:22+09:00",
+          "profileSha256": "5e2c7b25ccde8435d68f10f2afe30c6bbf9362f0c74b44af96814b3f975f0589"
+        }
+      }
+    },
+    {
+      "id": "014851",
+      "name": "横内 裕人",
+      "prefecture": "愛媛",
+      "period": "100",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014851",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014851",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014851"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014851",
+          "retrievedAt": "2026-12-10T01:01:23+09:00",
+          "profileSha256": "06b4528632fbf27a132b132379486e728c7d82d15206bdf4a6483b3a70aff6e2"
+        }
+      }
+    },
+    {
+      "id": "014765",
+      "name": "樫村 伸平",
+      "prefecture": "兵庫",
+      "period": "99",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014765",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014765",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014765"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014765",
+          "retrievedAt": "2026-12-10T01:01:22+09:00",
+          "profileSha256": "9ad7225fe0025ce29ff29961e00b45bfff2d4dee2eb76977bcb42f80fbbbb58e"
+        }
+      }
+    },
+    {
+      "id": "013525",
+      "name": "亀井 道佳",
+      "prefecture": "宮城",
+      "period": "83",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=013525",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=013525",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=013525"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-013525",
+          "retrievedAt": "2026-12-10T01:01:22+09:00",
+          "profileSha256": "9c626ef73468b645b989deee7978ac70449c631eaa3a2a0354cb0e028bbf3df6"
+        }
+      }
+    },
+    {
+      "id": "013507",
+      "name": "吉岡 篤志",
+      "prefecture": "徳島",
+      "period": "82",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=013507",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=013507",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=013507"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-013507",
+          "retrievedAt": "2026-12-10T01:01:23+09:00",
+          "profileSha256": "540ce522d5f5856386b28b63caf0672eda0c72cf68df9debf53a24d8c263963f"
         }
       }
     }
