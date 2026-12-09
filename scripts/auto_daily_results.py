@@ -81,6 +81,24 @@ def canonical_prefecture(value):
 
 
 
+# Existing approved identity rescue, not a general truncation or kanji rule.
+# Official ID 016040; KI-V4-20261123-016040. Daily rows do not carry IDs.
+# Require the complete approved name pair and both prefecture/period values.
+def daily_rider_name_matches(left_name, left_pref, left_period,
+                             right_name, right_pref, right_period):
+    left = normalized_name(left_name)
+    right = normalized_name(right_name)
+    if canonical_rider_name(left) == canonical_rider_name(right):
+        return True
+    return (
+        {left, right} == {"アニー紗世", "アニー紗世子"}
+        and canonical_prefecture(left_pref) == "和歌山"
+        and canonical_prefecture(right_pref) == "和歌山"
+        and clean(left_period).removesuffix("期") == "130"
+        and clean(right_period).removesuffix("期") == "130"
+    )
+
+
 def clean(value):
     return unicodedata.normalize("NFKC", str(value if value is not None else "")).strip()
 
@@ -165,7 +183,8 @@ def partial_existing_results(entries, results, start, end):
             # Result rows must retain date/venue/race/class and rider identity.
             if original is None or len(row) < 9 or any((
                 clean(row[i]) != clean(original[i]) for i in (0, 1, 2, 3, 4)
-            )) or (canonical_rider_name(row[6]) != canonical_rider_name(original[6])
+            )) or (not daily_rider_name_matches(row[6], row[7], row[8],
+                                                   original[6], original[7], original[8])
                    or canonical_prefecture(row[7]) != canonical_prefecture(original[7])
                    or clean(row[8]).removesuffix("期")
                    != clean(original[8]).removesuffix("期")):
@@ -216,7 +235,8 @@ def safe_missing_result_payload(candidate_payload, stored_rows, entry_rows):
         for pos in range(12):
             old, new = clean(row[pos]), clean(values[pos])
             if pos == 6:
-                equal = canonical_rider_name(old) == canonical_rider_name(new)
+                equal = daily_rider_name_matches(old, row[7], row[8],
+                                                 new, values[7], values[8])
             elif pos == 7:
                 equal = canonical_prefecture(old) == canonical_prefecture(new)
             elif pos == 8:
@@ -271,7 +291,8 @@ def candidate(key, rows, collect_fn=collect):
         number = int(source["number"])
         old = snapshots[number]
         mismatches = []
-        if canonical_rider_name(old[6]) != canonical_rider_name(source["name"]):
+        if not daily_rider_name_matches(old[6], old[7], old[8], source["name"],
+                                        source["prefecture"], source["period"]):
             mismatches.append("name")
         # Result-only marker is insufficient without a stored matching entry.
         guest = invited_identity(left, source) or (
@@ -582,6 +603,20 @@ def self_test():
         assert canonical_rider_name(original) == canonical_rider_name(published)
     assert canonical_rider_name("末広快理") != canonical_rider_name("末廣別人")
     assert canonical_rider_name("辺見竜馬") != canonical_rider_name("辺見別人")
+    # Previously approved short display name, scoped to Wakayama / 130.
+    assert daily_rider_name_matches("アニー 紗世", "和歌", "130",
+                                    "アニー　紗世子", "和歌山", "130期")
+    assert daily_rider_name_matches("アニー紗世子", "和歌山", "130",
+                                    "アニー紗世", "和歌山", "130")
+    for bad_name, bad_pref, bad_period in (
+        ("アニー紗", "和歌山", "130"),
+        ("アニー紗世", "大阪", "130"),
+        ("アニー紗世", "和歌山", "129"),
+        ("アニー紗世", "", "130"),
+        ("アニー紗世", "和歌山", ""),
+    ):
+        assert not daily_rider_name_matches("アニー紗世子", "和歌山", "130",
+                                            bad_name, bad_pref, bad_period)
     race_data = dict(date=day, trackCode="26", track="西武園",
                      race=1, className="A3", expectedCars=7)
     riders = [dict(number=n, name=f"選手 {n}", prefecture="埼玉",
