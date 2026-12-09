@@ -4,8 +4,8 @@
   "sourceTab": "VERIFIED publication",
   "verificationNote": "2026-11-25西武園7R・静岡8R/11Rの発走前予想を全車照合・証拠再読後に追加。",
   "summary": {
-    "races": 300,
-    "rider_rows": 2100
+    "races": 301,
+    "rider_rows": 2107
   },
   "races": [
     {
@@ -36911,6 +36911,133 @@
           "period": "69",
           "line": [
             6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-11-02|84|7",
+      "key": "2026-11-02|84|7",
+      "date": "2026-11-02",
+      "track": "武雄",
+      "trackCode": "84",
+      "race": 7,
+      "size": 7,
+      "verifiedDate": "2026-12-10",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.kdreams.jp/takeo/racedetail/8420261102010007/?pageType=showResult",
+        "method": "published_single_source_forecast",
+        "forecastType": "media_prediction",
+        "matchingSources": [
+          "https://keirin.kdreams.jp/takeo/racedetail/8420261102010007/?pageType=showResult"
+        ],
+        "fields": [
+          "completePreRaceLineGroups",
+          "lineRiderNumbers",
+          "lineRiderIdentities"
+        ],
+        "sourceProof": {
+          "kind": "published_pre_race_forecast",
+          "provider": "楽天Kドリームス",
+          "retrievedDate": "2026-12-10",
+          "retrievedAt": "2026-12-09T20:22:07.123Z",
+          "evidenceRef": "LINE-KDREAMS-20261210-20261102-84-7",
+          "sourceSnapshot": "KI｜レース結果手動照合!A482:U482",
+          "archivedOriginalHtml": false,
+          "sha256": "2d34d2379e6f356872c6d461c05a3bcd08e3bf6eaa30ad8039ea81dcf9c90d85",
+          "comparison": "原HTML明示区切りと正式選手結果の全7車車番・氏名・府県・期別・級班一致。返却文字列UTF-8 SHA-256。事後取得の媒体掲載予想であり発走前取得証明ではない。予想入力への転用禁止。"
+        }
+      },
+      "forecastGroups": [
+        [
+          1,
+          2,
+          5
+        ],
+        [
+          4,
+          3,
+          7
+        ],
+        [
+          6
+        ]
+      ],
+      "riders": [
+        {
+          "number": 1,
+          "name": "下山 聖斗",
+          "prefecture": "鹿児島",
+          "period": "127",
+          "line": [
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "number": 2,
+          "name": "秋山 貴宏",
+          "prefecture": "佐賀",
+          "period": "89",
+          "line": [
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "number": 3,
+          "name": "西巻 秀太",
+          "prefecture": "新潟",
+          "period": "97",
+          "line": [
+            4,
+            3,
+            7
+          ]
+        },
+        {
+          "number": 4,
+          "name": "横田 政直",
+          "prefecture": "群馬",
+          "period": "103",
+          "line": [
+            4,
+            3,
+            7
+          ]
+        },
+        {
+          "number": 5,
+          "name": "後田 康成",
+          "prefecture": "長崎",
+          "period": "75",
+          "line": [
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "number": 6,
+          "name": "吉原 友彦",
+          "prefecture": "神奈川",
+          "period": "83",
+          "line": [
+            6
+          ]
+        },
+        {
+          "number": 7,
+          "name": "亀井 宏佳",
+          "prefecture": "宮城",
+          "period": "74",
+          "line": [
+            4,
+            3,
+            7
           ]
         }
       ]
