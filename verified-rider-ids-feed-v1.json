@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 386
+    "rows": 388
   },
   "riders": [
     {
@@ -9325,6 +9325,62 @@
           "evidenceRef": "OFFICIAL-ID-20261210-012598",
           "retrievedAt": "2026-12-10T00:28:42+09:00",
           "profileSha256": "bf16bf51bc60d58ed2eddc0257a6f9871b130188975bd76d2237725b29f9f716"
+        }
+      }
+    },
+    {
+      "id": "014862",
+      "name": "坂本将太郎",
+      "prefecture": "栃木",
+      "period": "101",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014862",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014862",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014862"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014862",
+          "retrievedAt": "2026-12-10T00:34:16+09:00",
+          "profileSha256": "88a78ab8900e0baef9fa4eb982ce132648b459df8c30a86b465321e36f1550ad"
+        }
+      }
+    },
+    {
+      "id": "014737",
+      "name": "河上 陽一",
+      "prefecture": "千葉",
+      "period": "99",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014737",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014737",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014737"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014737",
+          "retrievedAt": "2026-12-10T00:34:16+09:00",
+          "profileSha256": "1c29f650e313e08f950a7bd1d56390473673fc8313704d382a5d2d101a4d1399"
         }
       }
     }
