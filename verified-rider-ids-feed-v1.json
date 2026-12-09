@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 383
+    "rows": 386
   },
   "riders": [
     {
@@ -9241,6 +9241,90 @@
           "evidenceRef": "OFFICIAL-ID-20261207-014326",
           "retrievedAt": "2026-12-07T21:24:49+09:00",
           "profileSha256": "1e773877abf1dca68042c68fbfb8a27c90bf56d7028e4c1bd8d4cfbe238200b5"
+        }
+      }
+    },
+    {
+      "id": "012556",
+      "name": "落合 豊",
+      "prefecture": "茨城",
+      "period": "69",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=012556",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=012556",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=012556"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-012556",
+          "retrievedAt": "2026-12-10T00:28:33+09:00",
+          "profileSha256": "e0656160dd4477dd7b92fe399457fe3b5ddefe87c7d7e675d7e1bf5aae1f88bd"
+        }
+      }
+    },
+    {
+      "id": "014046",
+      "name": "秋山 貴宏",
+      "prefecture": "佐賀",
+      "period": "89",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=014046",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=014046",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=014046"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-014046",
+          "retrievedAt": "2026-12-10T00:28:38+09:00",
+          "profileSha256": "64b469896694a7294f8f42ef2b32593e447b5d959d68e780171d76818cdd15dc"
+        }
+      }
+    },
+    {
+      "id": "012598",
+      "name": "大庭 正紀",
+      "prefecture": "富山",
+      "period": "70",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=012598",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=012598",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=012598"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-012598",
+          "retrievedAt": "2026-12-10T00:28:42+09:00",
+          "profileSha256": "bf16bf51bc60d58ed2eddc0257a6f9871b130188975bd76d2237725b29f9f716"
         }
       }
     }
