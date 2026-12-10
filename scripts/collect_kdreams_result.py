@@ -5,14 +5,13 @@ Never grants PASS or writes to Sheets. Requires a separately identified RESULT
 table, a complete racecard identity table, exact race/date and 7/9 car coverage.
 """
 import re
-import unicodedata
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
 
-from collect_lotoplace_result import EXCEPTION_LABELS, grade_matches
+from collect_lotoplace_result import EXCEPTION_LABELS, compact, grade_matches
 from compare_race_results import normalized_name, normalized_prefecture, normalized_results
 from result_robots import require_robots_access
 
@@ -25,13 +24,6 @@ PREFECTURES = (
     "徳島", "香川", "愛媛", "高知", "福岡", "佐賀", "長崎",
     "熊本", "大分", "宮崎", "鹿児島", "沖縄",
 )
-
-def normalized(value):
-    return unicodedata.normalize("NFKC", str(value or "")).strip()
-
-def compact(value):
-    return re.sub(r"\s+", "", normalized(value))
-
 
 RACE_CLASS_LABELS = {
     "A1A2": "A級", "A1": "A級", "A2": "A級", "A3": "チャレンジ",

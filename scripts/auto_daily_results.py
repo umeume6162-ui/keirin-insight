@@ -12,7 +12,6 @@ import json
 import re
 import sys
 import time
-import unicodedata
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -22,7 +21,7 @@ import requests
 
 from collect_historical_pair import collect_auto, SourceStageError
 from result_hold_diagnostics import classify_result_hold, review_route
-from compare_race_results import (normalized_name, canonical_method, compare,
+from compare_race_results import (clean, normalized_name, canonical_method, compare,
                                   require_source, normalized_race, normalized_results, invited_identity, foreign_source_marker)
 from upsert_daily_sheets import (
     SHEET_ID, HEADERS, CONFIG, apply, remote_client
@@ -79,10 +78,6 @@ def canonical_prefecture(value):
     return PREFECTURE_ALIASES.get(value, value)
 
 
-
-
-def clean(value):
-    return unicodedata.normalize("NFKC", str(value if value is not None else "")).strip()
 
 
 def read_existing():
