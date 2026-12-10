@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 398
+    "rows": 401
   },
   "riders": [
     {
@@ -9661,6 +9661,90 @@
           "evidenceRef": "OFFICIAL-ID-20261210-012785",
           "retrievedAt": "2026-12-10T20:49:33+09:00",
           "profileSha256": "142157f1fbeb47d135cbab6169ef7e420b163cb089c0722d37c4f596a6f6eed4"
+        }
+      }
+    },
+    {
+      "id": "013264",
+      "name": "山中 貴雄",
+      "prefecture": "愛知",
+      "period": "79",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=013264",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=013264",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=013264"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-013264",
+          "retrievedAt": "2026-12-10T20:59:21+09:00",
+          "profileSha256": "64a1fc8e60d556860bd31fbc410b6d96e54cdc4b8d625e83ad929ac4eea916e7"
+        }
+      }
+    },
+    {
+      "id": "015812",
+      "name": "森崎 英登",
+      "prefecture": "愛知",
+      "period": "125",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=015812",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=015812",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=015812"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-015812",
+          "retrievedAt": "2026-12-10T20:59:21+09:00",
+          "profileSha256": "e1d2481defec1474533892fa00cdec58c73ee0ba4f0a6031433f7c78d41c49c9"
+        }
+      }
+    },
+    {
+      "id": "013176",
+      "name": "早川 成矢",
+      "prefecture": "埼玉",
+      "period": "78",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=013176",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=013176",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=013176"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-013176",
+          "retrievedAt": "2026-12-10T20:59:21+09:00",
+          "profileSha256": "9ffb850bd098ece40ca6716473c44a8e274196cda9456ea0bebb88511d498c75"
         }
       }
     }
