@@ -9,7 +9,6 @@ import argparse
 import json
 import re
 import sys
-import unicodedata
 from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -17,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 
 # Shared race-class compatibility policy; source-specific parsing stays here.
-from collect_lotoplace_result import grade_matches
+from collect_lotoplace_result import compact, grade_matches, norm
 
 EXCEPTIONS = {
     "失": "失格", "失格": "失格",
@@ -27,14 +26,6 @@ EXCEPTIONS = {
     "棄": "棄権", "棄権": "棄権",
     "途中棄権": "途中棄権",
 }
-
-
-def norm(value):
-    return unicodedata.normalize("NFKC", str(value or "")).strip()
-
-
-def compact(value):
-    return re.sub(r"\s+", "", norm(value))
 
 
 def validate_url(url, event_date, code, race):
