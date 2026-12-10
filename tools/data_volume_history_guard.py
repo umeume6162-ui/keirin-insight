@@ -188,12 +188,14 @@ def validate_candidate(old, new):
     date.fromisoformat(new['asOf'])
     def count(v):
         return type(v) is int and v >= 0
-    for sport, names in {'ki': ('cards','results','form','races','lines','identity'),
+    for sport, names in {'ki': ('cards','results','form','races','lines','identity','verifiedRiderResults'),
                          'jra': ('results','horses','pedigree','tracks')}.items():
         for name in names:
             item = new[sport][name]
             if not count(item['total']) or not item['history'] or item['history'][-1]['total'] != item['total']:
                 raise ValueError('candidate total/history mismatch: '+sport+'/'+name)
+            if item.get('measuredOn') is not None and item['measuredOn'] != item['history'][-1]['date']:
+                raise ValueError('candidate measuredOn/history mismatch: '+sport+'/'+name)
             for field in ('daily','acquiredToday'):
                 if item.get(field) is not None and not count(item[field]):
                     raise ValueError('invalid candidate count: '+field)
@@ -229,10 +231,14 @@ def preflight_self_test():
     import json
     old = json.loads((Path(__file__).resolve().parents[1]/'data-volume.json').read_text(encoding='utf-8'))
     validate_candidate(old, old)
-    for kind in ('total','ratio','ratio_history','duplicate'):
+    for kind in ('total','rider_total','rider_date','ratio','ratio_history','duplicate'):
         bad = deepcopy(old)
         if kind == 'total':
             bad['ki']['cards']['total'] += 1
+        elif kind == 'rider_total':
+            bad['ki']['verifiedRiderResults']['total'] += 1
+        elif kind == 'rider_date':
+            bad['ki']['verifiedRiderResults']['measuredOn'] = '1900-01-01'
         elif kind == 'ratio':
             bad['ki']['cards']['coverage'][0]['numerator'] = bad['ki']['cards']['coverage'][0]['denominator'] + 1
         elif kind == 'ratio_history':
