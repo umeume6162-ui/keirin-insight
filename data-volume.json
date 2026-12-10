@@ -94,12 +94,12 @@
       "notes": "日次結果と重複範囲未確認。"
     },
     "races": {
-      "total": 345,
+      "total": 354,
       "unit": "R",
       "countBasis": "正式公開レース結果",
       "daily": null,
-      "change": 109,
-      "period": null,
+      "change": 9,
+      "period": "2026-10-01～2026-12-07（25開催日）",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
         {
@@ -109,32 +109,43 @@
         {
           "date": "2026-12-05",
           "total": 345
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 354
         }
       ],
-      "notes": "",
+      "notes": "正式選手結果2480行。日次・V99とは合算禁止。",
       "joinRate": [
         {
           "label": "正式結果とラインのレースキー結合率",
-          "numerator": 235,
-          "denominator": 236,
+          "numerator": 274,
+          "denominator": 354,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 235,
               "denominator": 236
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 274,
+              "denominator": 354
             }
           ]
         }
       ],
-      "measuredOn": "2026-12-05",
+      "measuredOn": "2026-12-11",
       "acquiredToday": null
     },
     "lines": {
-      "total": 272,
+      "total": 302,
       "unit": "R",
       "countBasis": "正式公開ライン",
       "daily": null,
-      "change": 27,
+      "change": 30,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -145,18 +156,23 @@
         {
           "date": "2026-12-05",
           "total": 272
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 302
         }
       ],
-      "notes": "",
-      "measuredOn": "2026-12-05",
+      "notes": "結果のみ80R、ラインのみ28R。",
+      "measuredOn": "2026-12-11",
       "acquiredToday": null
     },
     "identity": {
-      "total": 377,
+      "total": 401,
       "unit": "人",
       "countBasis": "正式公開選手ID",
       "daily": null,
-      "change": 90,
+      "change": 24,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -167,36 +183,53 @@
         {
           "date": "2026-12-05",
           "total": 377
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 401
         }
       ],
       "notes": "",
       "joinRate": [
         {
           "label": "正式選手IDと正式出走結果の行単位結合率",
-          "numerator": 249,
-          "denominator": 1652,
+          "numerator": 621,
+          "denominator": 2480,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 249,
               "denominator": 1652
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 621,
+              "denominator": 2480
             }
           ]
         },
         {
           "label": "正式結果収録選手のID結合率",
-          "numerator": 165,
-          "denominator": 1086,
+          "numerator": 308,
+          "denominator": 1523,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 165,
               "denominator": 1086
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 308,
+              "denominator": 1523
             }
           ]
         }
       ],
-      "measuredOn": "2026-12-05",
+      "measuredOn": "2026-12-11",
       "acquiredToday": null
     },
     "verifiedRiderResults": {
@@ -208,16 +241,21 @@
         {
           "date": "2026-12-05",
           "total": 2417
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 2480
         }
       ],
-      "measuredOn": "2026-12-05",
-      "total": 2417,
+      "measuredOn": "2026-12-11",
+      "total": 2480,
       "unit": "件",
       "countBasis": "開催日・場コード・R・車番、重複0",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "daily": null,
       "acquiredToday": null,
-      "change": 765,
+      "change": 63,
       "period": null,
       "notes": "正式公開のみ。日次・V99とは合算しない。"
     }
