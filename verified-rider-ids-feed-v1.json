@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 397
+    "rows": 398
   },
   "riders": [
     {
@@ -9633,6 +9633,34 @@
           "evidenceRef": "OFFICIAL-ID-20261210-015926",
           "retrievedAt": "2026-12-10T20:05:38+09:00",
           "profileSha256": "28d5a6c3f75f0b76f3560a35a248d8ffadcd64c23a183de97a8b3e898eac14df"
+        }
+      }
+    },
+    {
+      "id": "012785",
+      "name": "小橋 明紀",
+      "prefecture": "青森",
+      "period": "73",
+      "verifiedDate": "2026-12-10",
+      "source": "https://keirin.jp/pc/racerprofile?snum=012785",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=012785",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=012785"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261210-012785",
+          "retrievedAt": "2026-12-10T20:49:33+09:00",
+          "profileSha256": "142157f1fbeb47d135cbab6169ef7e420b163cb089c0722d37c4f596a6f6eed4"
         }
       }
     }
