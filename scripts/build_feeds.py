@@ -207,24 +207,90 @@ def id_key(r):
     p={'神奈川':'神奈','北海道':'北海','和歌山':'和歌'}.get(p,p)
     return (norm(r['name']), p, re.sub(r'期$', '', norm(r['period'])))
 
-def construct_ids(values,date):
+def research_id_official_source(source, rid):
+    """Extract the single exact official URL from legacy two-source ledger cells."""
+    parts = [part.strip() for part in source.split(';')]
+    if len(parts) not in (1, 2) or len(set(parts)) != len(parts):
+        raise ValueError('Invalid research ID source list')
+    official = []
+    for part in parts:
+        match = re.fullmatch(r'https://([A-Za-z0-9.-]+)/[^\s]+', part)
+        if not match:
+            raise ValueError('Invalid research ID source URL')
+        host = match.group(1).lower()
+        if host in ('keirin.jp', 'www.keirin.jp'):
+            if not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid, part):
+                raise ValueError('Mismatched official research ID URL')
+            official.append(part)
+    if len(official) != 1:
+        raise ValueError('Exactly one matching official research ID URL required')
+    return official[0]
+
+
+def legacy_research_id_hold(record, source, formal):
+    """Hold only already-published legacy identities; never invent official URLs."""
+    parts = [part.strip() for part in source.split(';')]
+    if len(parts) != 2 or len(set(parts)) != 2:
+        return False
+    hosts = []
+    for part in parts:
+        match = re.fullmatch(r'https://([A-Za-z0-9.-]+)/[^\s]+', part)
+        if not match:
+            return False
+        host = match.group(1).lower().removeprefix('www.')
+        if host == 'keirin.jp' or host.endswith('.keirin.jp'):
+            return False
+        hosts.append(host)
+    if len(set(hosts)) != 2 or not formal:
+        return False
+    proof = formal.get('officialVerification', {})
+    return (formal.get('id') == record['id']
+            and id_key(formal) == id_key(record)
+            and formal.get('verifiedDate') == record['verifiedDate']
+            and proof.get('status') == 'verified'
+            and proof.get('method') == 'two_distinct_sites_agree'
+            and set(proof.get('fields', [])) == {'name','prefecture','period','id'}
+            and sorted(proof.get('matchingSources', [])) == sorted(parts)
+            and formal.get('source') == proof.get('source')
+            and formal.get('source') in parts)
+
+
+def construct_ids(values,date,formal_ids=None):
     if not values or [cleaned(x) for x in values[0]]!=ID_HEADERS:
         raise ValueError('ID ledger header mismatch')
     records=[]; ids=set(); keys=set()
+    held=[]
+    formal_by_id={}
+    for formal in (formal_ids or []):
+        if formal['id'] in formal_by_id:
+            raise ValueError('Duplicate formal ID baseline')
+        formal_by_id[formal['id']]=formal
     for raw in values[1:]:
         v=[cleaned(x) for x in raw]+['']*max(0,11-len(raw))
         if v[7]!='公式照合済': continue
         if len(v)!=11: raise ValueError('Unexpected ID ledger columns')
         name,pref,period,_,_,_,rid,status,source,verified,_=v
-        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid) or not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid,source):
+        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid):
             raise ValueError('Invalid official ID row: '+name)
         if not re.fullmatch(r'20\d\d-\d\d-\d\d',verified): raise ValueError('Invalid ID verification date: '+name)
         r=dict(name=name,prefecture=pref,period=period,id=rid,source=source,verifiedDate=verified)
         key=id_key(r)
         if rid in ids or key in keys: raise ValueError('Duplicate official ID or identity: '+name)
-        ids.add(rid);keys.add(key);records.append(r)
+        ids.add(rid);keys.add(key)
+        try:
+            r['source'] = research_id_official_source(source, rid)
+        except ValueError as exc:
+            if legacy_research_id_hold(r, source, formal_by_id.get(rid)):
+                held.append(rid)
+                continue
+            raise ValueError('Invalid official ID row: '+name+': '+str(exc)) from exc
+        records.append(r)
     if not records: raise ValueError('Empty official ID feed')
-    return dict(schema='ki-official-rider-ids-v1',snapshotDate=date,sourceTab='選手ID照合台帳',verificationNote='台帳記録で公式照合済の行のみ。プロフィールの独立再照合は今回未実施。',summary=dict(rows=len(records)),riders=records)
+    note='台帳記録で公式照合済の行のみ。プロフィールの独立再照合は今回未実施。'
+    if held:
+        note += ' 旧2媒体の正式IDは保持し、公式URL未記載の'+str(len(held))+'件は研究用配信から保留。'
+        print('RESEARCH_ID_LEGACY_HOLD '+','.join(held))
+    return dict(schema='ki-official-rider-ids-v1',snapshotDate=date,sourceTab='選手ID照合台帳',verificationNote=note,summary=dict(rows=len(records)),riders=records)
 
 def validate_id_baseline(old,new):
     current={r['id']:id_key(r) for r in new['riders']}
@@ -738,6 +804,54 @@ def preview_integrated_volume(secret, root):
 
 
 def integrated_source_self_test(root):
+    official = 'https://keirin.jp/sp/racerprofile?snum=013705'
+    secondary = 'https://www.chariloto.com/keirin_athletes/13705'
+    assert research_id_official_source(official, '013705') == official
+    assert research_id_official_source(official+' ; '+secondary, '013705') == official
+    assert research_id_official_source(secondary+' ; '+official, '013705') == official
+    for invalid in (secondary, secondary+' ; https://www.winticket.jp/keirin/cyclist/013705',
+                    official+' ; '+official, official+' ; https://keirin.jp/pc/racerprofile?snum=000001',
+                    official+' ; ', official+' ; http://example.com/profile',
+                    'https://keirin.jp.evil.example/sp/racerprofile?snum=013705',
+                    'https://keirin.jp/sp/racerprofile?snum=000001'):
+        try:
+            research_id_official_source(invalid, '013705')
+        except ValueError:
+            continue
+        raise AssertionError('Invalid research ID source accepted')
+    row = ['佐藤 有輝','神奈','85','1','2026-11-01','2026-11-01','013705','公式照合済',official+' ; '+secondary,'2026-11-24','fixture']
+    fixture = construct_ids([ID_HEADERS, row], '2026-12-10')
+    assert fixture['riders'][0]['source'] == official
+    validate_id_baseline(fixture, fixture)
+    try:
+        validate_id_baseline(fixture, {'riders': []})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Missing published research ID accepted')
+    legacy_sources=['https://www.chariloto.com/keirin_athletes/14261','https://www.winticket.jp/keirin/cyclist/014261']
+    legacy=['作田 悦章','徳島','92','1','2026-11-04','2026-11-04','014261','公式照合済',' ; '.join(legacy_sources),'2026-11-24','fixture']
+    proof=dict(status='verified',method='two_distinct_sites_agree',fields=['name','prefecture','period','id'],source=legacy_sources[0],matchingSources=legacy_sources)
+    formal=dict(id='014261',name='作田 悦章',prefecture='徳島',period='92',source=legacy_sources[0],verifiedDate='2026-11-24',officialVerification=proof)
+    assert construct_ids([ID_HEADERS,row,legacy], '2026-12-10', [formal])['riders'] == fixture['riders']
+    for wrong in ([], [dict(formal,period='93')], [dict(formal,officialVerification=dict(proof,matchingSources=[legacy_sources[0]]))], [dict(formal,officialVerification=dict(proof,method='keirin_jp_direct_verified'))]):
+        try:
+            construct_ids([ID_HEADERS,row,legacy], '2026-12-10', wrong)
+        except ValueError:
+            continue
+        raise AssertionError('Unproven legacy exclusion accepted')
+    try:
+        construct_ids([ID_HEADERS,row,legacy,legacy], '2026-12-10', [formal])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Duplicate held ID accepted')
+    try:
+        validate_id_baseline({'riders':[formal]}, construct_ids([ID_HEADERS,row,legacy], '2026-12-10', [formal]))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Previously published held research ID lost')
     statuses = ['JRA競走馬情報確認・父母母父照合済み', 'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み', '再照合保留：旧記載：確認済み', '', '確認済み']
     assert jra_master_status_counts([{'検証状態': x} for x in statuses]) == dict(officialRecorded=1, workRecorded=1, hold=1, unknown=2, total=5, independentlyVerified=None)
     assert jra_master_status_counts([])['total'] == 0
@@ -884,7 +998,8 @@ def main():
             print(f'WARNING: Line feed unchanged: {e}',file=sys.stderr)
     if not args.fixtures:
         try:
-            id_feed=construct_ids(fetch_id_sheet(secret),stamp)
+            formal_ids=json.loads((root/'verified-rider-ids-feed-v1.json').read_text(encoding='utf-8'))['riders']
+            id_feed=construct_ids(fetch_id_sheet(secret),stamp,formal_ids)
             baseline=root/'rider-ids-feed-v1.json'
             if baseline.exists(): validate_id_baseline(json.loads(baseline.read_text(encoding='utf-8')),id_feed)
             write_atomic(baseline,id_feed)
