@@ -61,6 +61,12 @@ on:
       - 'reconstruction-status.html'
       - '.github/workflows/check-publication-feeds.yml'
   workflow_dispatch:
+    inputs:
+      preview_volume:
+        description: 'Read-only integrated KI/JRA quantity preview'
+        required: false
+        type: boolean
+        default: false
   schedule:
     # Check deployed data after the usual publication/propagation window.
     - cron: '45 * * * *'
@@ -201,7 +207,10 @@ jobs:
           PY
 
   jra-volume-preview:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-jra-volume]')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-jra-volume]')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.preview_volume == true))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
