@@ -204,28 +204,133 @@ def reconcile_explicit_racecards(v99_rows, cards):
 
 
 
-def live_tables():
-    from upsert_daily_sheets import SHEET_ID, remote_client
-    session, token = remote_client()
-    base = "https://sheets.googleapis.com/v4/spreadsheets/" + SHEET_ID + "/values/"
-    def scan(name, upper):
+def read_grid_tables(session, token, sheet_id, chunk_size=2000):
+    """Read the entire current grid, including ranges after an empty block.
+
+    The metadata bounds are not row counts. This is a sequential read,
+    not an atomic snapshot; a resized grid fails closed.
+    """
+    from urllib.parse import quote
+    base = "https://sheets.googleapis.com/v4/spreadsheets/" + sheet_id
+    names = ("V99選手結果蓄積", "V100収集状態台帳", "V99中止レース台帳")
+    headers = {"Authorization": "Bearer " + token}
+
+    def bounds():
+        response = session.get(
+            base, headers=headers,
+            params={"fields": "sheets(properties(title,gridProperties(rowCount)) )".replace(" ", "")},
+            timeout=40)
+        response.raise_for_status()
+        grid = {}
+        for sheet in response.json().get("sheets", []):
+            properties = sheet.get("properties", {})
+            name = properties.get("title")
+            if name not in names:
+                continue
+            size = properties.get("gridProperties", {}).get("rowCount")
+            if name in grid or type(size) is not int or size < 1:
+                raise ValueError("Invalid source grid size: " + str(name))
+            grid[name] = size
+        if set(grid) != set(names):
+            raise ValueError("Missing source grid metadata")
+        return grid
+
+    if type(chunk_size) is not int or not 1 <= chunk_size <= 2000:
+        raise ValueError("Invalid scan chunk size")
+    grid = bounds()
+    tables = []
+    for name in names:
         result = []
-        for lo in range(1, upper + 1, 1000):
-            hi = min(lo + 999, upper)
+        for lo in range(1, grid[name] + 1, chunk_size):
+            hi = min(lo + chunk_size - 1, grid[name])
             target_range = f"'{name}'!A{lo}:R{hi}"
-            response = session.get(base + target_range,
-                                   headers={"Authorization": "Bearer " + token},
-                                   timeout=40)
+            response = session.get(base + "/values/" + quote(target_range, safe=""),
+                                   headers=headers, timeout=40)
             response.raise_for_status()
             values = response.json().get("values", [])
+            if (not isinstance(values, list) or len(values) > hi - lo + 1
+                    or any(not isinstance(row, list) for row in values)):
+                raise ValueError("Invalid source range response")
+            # Sheets omits trailing empty rows within a range. Do not stop
+            # scanning or shift subsequent rows across a sparse block.
             result.extend(values)
-            if len(values) < hi - lo + 1:
-                break
-        return result
-    return (scan("V99選手結果蓄積", 10000),
-            scan("V100収集状態台帳", 1000),
-            scan("V99中止レース台帳", 1000))
+            result.extend([[] for _ in range(hi - lo + 1 - len(values))])
+        tables.append(result)
+    if bounds() != grid:
+        raise ValueError("Source grid resized during audit; retry without PASS")
+    return tuple(tables)
 
+
+def live_tables():
+    import os
+    import requests
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import Request
+    from upsert_daily_sheets import SHEET_ID
+    secret = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
+    if not secret:
+        raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON not set")
+    credentials = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
+    credentials.refresh(Request())
+    with requests.Session() as session:
+        return read_grid_tables(session, credentials.token, SHEET_ID)
+
+
+def test_full_grid_read():
+    from urllib.parse import unquote
+
+    class Response:
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return self.data
+
+        def raise_for_status(self):
+            return None
+
+    class FakeSession:
+        def __init__(self, resize=False, omit=False):
+            self.calls = []
+            self.metadata_reads = 0
+            self.resize = resize
+            self.omit = omit
+
+        def get(self, url, **kwargs):
+            if "/values/" not in url:
+                self.metadata_reads += 1
+                sizes = [10003 + int(self.resize and self.metadata_reads > 1), 2, 1]
+                names = ["V99選手結果蓄積", "V100収集状態台帳", "V99中止レース台帳"]
+                if self.omit:
+                    names = names[:-1]
+                return Response({"sheets": [{"properties": {"title": n,
+                    "gridProperties": {"rowCount": s}}} for n, s in zip(names, sizes)]})
+            target = unquote(url.split("/values/", 1)[1])
+            self.calls.append(target)
+            data = {
+                "'V99選手結果蓄積'!A1:R2000": [HEADER],
+                "'V99選手結果蓄積'!A10001:R10003": [[], [],
+                    ["2026-12-09", "試験場", "24", "F2", "1", "A", "1", "1", "架空選手"]],
+                "'V100収集状態台帳'!A1:R2": [["開催キー", "開催日", "競輪場"]],
+                "'V99中止レース台帳'!A1:R1": [["レースキー", "開催日"]]
+            }
+            return Response({"values": data.get(target, [])})
+
+    fake = FakeSession()
+    v99, v100, cancelled = read_grid_tables(fake, "fake", "test")
+    assert len(v99) == 10003 and v99[10002][0] == "2026-12-09"
+    assert len(v100) == 2 and len(cancelled) == 1
+    assert audit(v99)["storedRiderRows"] == 1
+    assert "'V99選手結果蓄積'!A10001:R10003" in fake.calls
+    assert fake.metadata_reads == 2
+    for session in (FakeSession(resize=True), FakeSession(omit=True)):
+        try:
+            read_grid_tables(session, "fake", "test")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid or changed grid accepted")
 
 def self_test():
     def row(race, car):
@@ -285,7 +390,8 @@ def self_test():
         pass
     else:
         raise AssertionError("Duplicate entry numbering accepted")
-    print("SELF_TEST_OK: V99 read-only shape and cross-ledger coverage checks")
+    test_full_grid_read()
+    print("SELF_TEST_OK: V99 read-only shape, full grid and cross-ledger coverage checks")
 
 
 def main():
