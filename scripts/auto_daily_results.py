@@ -81,6 +81,24 @@ def canonical_prefecture(value):
 
 
 
+# Existing approved identity rescue, not a general truncation or kanji rule.
+# Official ID 016040; KI-V4-20261123-016040. Daily rows do not carry IDs.
+# Require the complete approved name pair and both prefecture/period values.
+def daily_rider_name_matches(left_name, left_pref, left_period,
+                             right_name, right_pref, right_period):
+    left = normalized_name(left_name)
+    right = normalized_name(right_name)
+    if canonical_rider_name(left) == canonical_rider_name(right):
+        return True
+    return (
+        {left, right} == {"アニー紗世", "アニー紗世子"}
+        and canonical_prefecture(left_pref) == "和歌山"
+        and canonical_prefecture(right_pref) == "和歌山"
+        and clean(left_period).removesuffix("期") == "130"
+        and clean(right_period).removesuffix("期") == "130"
+    )
+
+
 def clean(value):
     return unicodedata.normalize("NFKC", str(value if value is not None else "")).strip()
 
@@ -165,7 +183,8 @@ def partial_existing_results(entries, results, start, end):
             # Result rows must retain date/venue/race/class and rider identity.
             if original is None or len(row) < 9 or any((
                 clean(row[i]) != clean(original[i]) for i in (0, 1, 2, 3, 4)
-            )) or (canonical_rider_name(row[6]) != canonical_rider_name(original[6])
+            )) or (not daily_rider_name_matches(row[6], row[7], row[8],
+                                                   original[6], original[7], original[8])
                    or canonical_prefecture(row[7]) != canonical_prefecture(original[7])
                    or clean(row[8]).removesuffix("期")
                    != clean(original[8]).removesuffix("期")):
@@ -216,7 +235,8 @@ def safe_missing_result_payload(candidate_payload, stored_rows, entry_rows):
         for pos in range(12):
             old, new = clean(row[pos]), clean(values[pos])
             if pos == 6:
-                equal = canonical_rider_name(old) == canonical_rider_name(new)
+                equal = daily_rider_name_matches(old, row[7], row[8],
+                                                 new, values[7], values[8])
             elif pos == 7:
                 equal = canonical_prefecture(old) == canonical_prefecture(new)
             elif pos == 8:
@@ -271,7 +291,8 @@ def candidate(key, rows, collect_fn=collect):
         number = int(source["number"])
         old = snapshots[number]
         mismatches = []
-        if canonical_rider_name(old[6]) != canonical_rider_name(source["name"]):
+        if not daily_rider_name_matches(old[6], old[7], old[8], source["name"],
+                                        source["prefecture"], source["period"]):
             mismatches.append("name")
         # Result-only marker is insufficient without a stored matching entry.
         guest = invited_identity(left, source) or (
@@ -582,6 +603,83 @@ def self_test():
         assert canonical_rider_name(original) == canonical_rider_name(published)
     assert canonical_rider_name("末広快理") != canonical_rider_name("末廣別人")
     assert canonical_rider_name("辺見竜馬") != canonical_rider_name("辺見別人")
+    # Previously approved short display name, scoped to Wakayama / 130.
+    assert daily_rider_name_matches("アニー 紗世", "和歌", "130",
+                                    "アニー　紗世子", "和歌山", "130期")
+    assert daily_rider_name_matches("アニー紗世子", "和歌山", "130",
+                                    "アニー紗世", "和歌山", "130")
+    for bad_name, bad_pref, bad_period in (
+        ("アニー紗", "和歌山", "130"),
+        ("アニー紗世", "大阪", "130"),
+        ("アニー紗世", "和歌山", "129"),
+        ("アニー紗世", "", "130"),
+        ("アニー紗世", "和歌山", ""),
+    ):
+        assert not daily_rider_name_matches("アニー紗世子", "和歌山", "130",
+                                            bad_name, bad_pref, bad_period)
+    # Read-only regression fixtures transcribed from the stored entries and
+    # Chariloto result tables, fetched 2026-12-10; no network or sheet writes.
+    # Each tuple: entry name, prefecture, period, finish, winning method.
+    shizuoka_fixtures = (
+        ("2026-12-03", 5, 2, (
+            ("清水 彩那", "静岡", "116", "6", ""),
+            ("アニー 紗世子", "和歌山", "130", "4", ""),
+            ("佐藤 乃愛", "北海道", "126", "7", ""),
+            ("北岡 マリア", "石川", "128", "2", "マーク"),
+            ("川原 未紀", "千葉", "128", "5", ""),
+            ("緒方 詩央里", "福岡", "130", "1", "捲くり"),
+            ("野口 諭実可", "大分", "102", "3", ""),
+        )),
+        ("2026-12-04", 4, 5, (
+            ("川原 未紀", "千葉", "128", "5", ""),
+            ("佐藤 乃愛", "北海道", "126", "3", ""),
+            ("三宅 玲奈", "岡山", "108", "6", ""),
+            ("清水 彩那", "静岡", "116", "2", "差し"),
+            ("アニー 紗世子", "和歌山", "130", "4", ""),
+            ("是永 ゆうき", "大分", "126", "1", "差し"),
+            ("森 この芽", "愛知", "130", "7", ""),
+        )),
+    )
+    for fixture_day, fixture_race, alias_car, roster in shizuoka_fixtures:
+        fixture_key = f"{fixture_day}|38|{fixture_race}"
+        fixture_entries = [
+            [fixture_day, "38", "静岡", str(fixture_race), "L1",
+             str(n), name, pref, period]
+            for n, (name, pref, period, finish, method) in enumerate(roster, 1)
+        ]
+        fixture_results = [
+            dict(number=n, name="アニー紗世" if n == alias_car else name,
+                 prefecture="和歌" if n == alias_car else pref, period=period,
+                 finish=finish, method=method, exception="")
+            for n, (name, pref, period, finish, method) in enumerate(roster, 1)
+        ]
+        fixture_observation = dict(
+            sourceUrl=f"https://www.chariloto.com/keirin/results/38/{fixture_day}",
+            sourceId="chariloto-day-results",
+            race=dict(date=fixture_day, trackCode="38", track="静岡",
+                      race=fixture_race, className="L1", expectedCars=7),
+            results=fixture_results,
+        )
+        fixture_input = dict(observations=[fixture_observation],
+                             sourcePairMode="SINGLE_SOURCE_ENTRY_MATCH")
+        fixture_payload = candidate(fixture_key, fixture_entries,
+                                    collect_fn=lambda *args: fixture_input)
+        assert len(fixture_payload["results"]) == 7
+        assert fixture_payload["results"][alias_car - 1]["name"] == "アニー 紗世子"
+        assert [x["finish"] for x in fixture_payload["results"]] == [x[3] for x in roster]
+        assert fixture_payload["sourcePairMode"] == "SINGLE_SOURCE_ENTRY_MATCH"
+        # A different period must not be accepted even for this alias.
+        invalid_results = [dict(x) for x in fixture_results]
+        invalid_results[alias_car - 1]["period"] = "129"
+        invalid_input = dict(observations=[dict(fixture_observation, results=invalid_results)],
+                             sourcePairMode="SINGLE_SOURCE_ENTRY_MATCH")
+        try:
+            candidate(fixture_key, fixture_entries, collect_fn=lambda *args: invalid_input)
+        except RiderIdentityMismatch:
+            pass
+        else:
+            raise AssertionError("Approved alias accepted for different period")
+    print("SELF_TEST_OK: two Shizuoka result identity fixtures, 14 cars")
     race_data = dict(date=day, trackCode="26", track="西武園",
                      race=1, className="A3", expectedCars=7)
     riders = [dict(number=n, name=f"選手 {n}", prefecture="埼玉",
