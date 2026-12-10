@@ -608,7 +608,8 @@ def validate_integrated_sources(old, candidate, ledger, formal, jra):
     ki = candidate['ki']
     jr = candidate['jra']['results']
     expected = {'ki': {'cards': entries['races'], 'results': results['rows'],
-                       **{name: formal[name] for name in ('races','lines','identity')}},
+                       **{name: formal[name] for name in ('races','lines','identity')},
+                       'verifiedRiderResults': formal['riderRows']},
                 'jra': jra['totals']}
     for sport, fields in expected.items():
         for name, value in fields.items():
@@ -699,6 +700,7 @@ def preview_integrated_volume(secret, root):
         item['acquiredToday'] = None
         item['period'] = None
         item['history'] = append_observation(item['history'], day, {'total': value})
+        item['measuredOn'] = day
     def ratio(items, label, value):
         matches = [item for item in items if item['label'] == label]
         if len(matches) != 1:
@@ -711,6 +713,10 @@ def preview_integrated_volume(secret, root):
     ki = candidate['ki']
     for name in ('races', 'lines', 'identity'):
         total(ki[name], formal[name])
+    total(ki['verifiedRiderResults'], formal['riderRows'])
+    # Daily metrics were independently read above; do not date the retained V99 baseline.
+    for name in ('cards', 'results'):
+        ki[name]['measuredOn'] = day
     ratio(ki['races']['joinRate'], '正式結果とラインのレースキー結合率', formal['lineJoin'])
     ratio(ki['identity']['joinRate'], '正式選手IDと正式出走結果の行単位結合率', formal['idRowJoin'])
     ratio(ki['identity']['joinRate'], '正式結果収録選手のID結合率', formal['idPersonJoin'])
@@ -738,7 +744,7 @@ def preview_integrated_volume(secret, root):
     v99_diagnostic = v99_baseline_diagnostic(old['ki']['form']['total'], ledger['ledgers']['V99選手結果蓄積']['rows'])
     print('V99_BASELINE_DIAGNOSTIC', json.dumps(v99_diagnostic, ensure_ascii=False))
     # A repeated observation must not invent a new delta.
-    for sport, names in [('ki', ('cards','results','races','lines','identity')), ('jra', ('results','horses','pedigree','tracks'))]:
+    for sport, names in [('ki', ('cards','results','races','lines','identity','verifiedRiderResults')), ('jra', ('results','horses','pedigree','tracks'))]:
         for name in names:
             item = candidate[sport][name]
             previous = old[sport][name]
@@ -897,7 +903,8 @@ def integrated_source_self_test(root):
               'lineField': ratio(ki['cards']['coverage'][0]),
               'identityJoin': ratio(ki['results']['joinRate'][0])}
     formal = {name: ki[name]['total'] for name in ('races','lines','identity')}
-    formal.update(lineJoin=ratio(ki['races']['joinRate'][0]),
+    formal.update(riderRows=ki['verifiedRiderResults']['total'],
+                  lineJoin=ratio(ki['races']['joinRate'][0]),
                   idRowJoin=ratio(ki['identity']['joinRate'][0]),
                   idPersonJoin=ratio(ki['identity']['joinRate'][1]))
     jr = jra['results']
@@ -907,10 +914,12 @@ def integrated_source_self_test(root):
               'adjusted': ratio(old['quality']['jra'][1])}
     source['quality']['馬マスター結合'] = ratio(jr['joinRate'][0])
     validate_integrated_sources(old, old, ledger, formal, source)
-    for kind in ('ki','jra','ratio','v99'):
+    for kind in ('ki','riderRows','jra','ratio','v99'):
         bad = deepcopy(old)
         if kind == 'ki':
             bad['ki']['races']['total'] += 1
+        elif kind == 'riderRows':
+            bad['ki']['verifiedRiderResults']['total'] += 1
         elif kind == 'jra':
             bad['jra']['horses']['total'] += 1
         elif kind == 'ratio':
