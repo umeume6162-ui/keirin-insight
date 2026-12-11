@@ -251,7 +251,7 @@ def enrich(board,cache,loader=fetch,limit=16):
         raise ValueError("Unknown daily feed schema")
     if cache.get("schema")!=SCHEMA or not isinstance(cache.get("races"),dict):
         raise ValueError("Unknown stats cache schema")
-    if not 1<=limit<=30:raise ValueError("Invalid per-run limit")
+    if not 0<=limit<=30:raise ValueError("Invalid per-run limit")
     old=cache["races"]
     # Failed source rows are retried after a bounded cooldown; entry changes
     # invalidate holds immediately. This cache never represents a "no race".
@@ -383,7 +383,7 @@ def self_test():
     assert canonical_rider_name("斎藤別人")!=canonical_rider_name("齋藤別人")
     assert canonical_prefecture("和歌")!=canonical_prefecture("大阪")
     assert race["entries"][0]["riderStats"]["winRate"]=="25.9%"
-    assert enrich(board,cache,lambda _:(_ for _ in ()).throw(AssertionError("no fetch")),1)["cached"]==1
+    assert enrich(board,cache,lambda _:(_ for _ in ()).throw(AssertionError("no fetch")),0)["cached"]==1
     race["entries"][0]["name"]="別選手"
     hold=enrich(board,cache,lambda _:html,1)
     assert hold["held"]==1 and all("riderStats" not in x for x in race["entries"])
@@ -550,7 +550,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--feed",default="daily-board-feed-v1.json")
     p.add_argument("--cache",default="daily-rider-stats-v1.json")
-    p.add_argument("--limit",type=int,default=16)
+    p.add_argument("--limit",type=int,default=16,help="Maximum fresh requests; 0 uses cache only")
     p.add_argument("--save-lines",action="store_true",help="Fill only validated blank daily line cells with source notes")
     p.add_argument("--audit-cache-date", help="Read-only cache diagnostics for YYYY-MM-DD")
     p.add_argument("--audit-cache-details", action="store_true", help="Include each race and retained retry evidence")
@@ -574,7 +574,7 @@ def main():
     new_cache=json.dumps(cache,ensure_ascii=False,indent=2)+"\n"
     if board_path.read_text(encoding="utf-8")!=new_board:
         board_path.write_text(new_board,encoding="utf-8")
-    if not cache_path.exists() or cache_path.read_text(encoding="utf-8")!=new_cache:
+    if a.limit and (not cache_path.exists() or cache_path.read_text(encoding="utf-8")!=new_cache):
         cache_path.write_text(new_cache,encoding="utf-8")
     print("DAILY_RIDER_STATS",json.dumps(stats,ensure_ascii=False))
 

@@ -70,8 +70,8 @@ def enrich(board, cache, loader=fetch, limit=24):
         raise ValueError("Unrecognized daily feed schema")
     if cache.get("schema") != SCHEMA or not isinstance(cache.get("races"), dict):
         raise ValueError("Unrecognized start-time cache")
-    if not 1 <= limit <= 100:
-        raise ValueError("limit must be 1..100")
+    if not 0 <= limit <= 100:
+        raise ValueError("limit must be 0..100")
     old = cache["races"]
     updated = {}
     stats = {"cached": 0, "fetched": 0, "held": 0, "notApplicable": 0}
@@ -136,7 +136,7 @@ def self_test():
     stats = enrich(board, cache, loader, 2)
     assert stats["fetched"] == 1 and race["startTime"] == "11:05"
     assert cache["races"][race["key"]]["sourceUrl"] == url
-    again = enrich(board, cache, lambda _: (_ for _ in ()).throw(AssertionError("no fetch")), 2)
+    again = enrich(board, cache, lambda _: (_ for _ in ()).throw(AssertionError("no fetch")), 0)
     assert again["cached"] == 1 and count == [1]
     race["entries"][0]["name"] = "別の選手"
     hold = enrich(board, cache, loader, 2)
@@ -149,7 +149,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--feed", default="daily-board-feed-v1.json")
     p.add_argument("--cache", default="daily-race-start-times-v1.json")
-    p.add_argument("--limit", type=int, default=24)
+    p.add_argument("--limit", type=int, default=24, help="Maximum fresh requests; 0 uses cache only")
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
     if args.self_test:
@@ -164,7 +164,7 @@ def main():
     cache_content = json.dumps(cache, ensure_ascii=False, indent=2) + "\n"
     if feed_path.read_text(encoding="utf-8") != feed_content:
         feed_path.write_text(feed_content, encoding="utf-8")
-    if not cache_path.exists() or cache_path.read_text(encoding="utf-8") != cache_content:
+    if args.limit and (not cache_path.exists() or cache_path.read_text(encoding="utf-8") != cache_content):
         cache_path.write_text(cache_content, encoding="utf-8")
     print("DAILY_START_TIME_ENRICH", json.dumps(stats, ensure_ascii=False))
 

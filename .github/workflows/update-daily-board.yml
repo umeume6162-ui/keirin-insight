@@ -623,9 +623,15 @@ jobs:
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/enrich_daily_rider_stats.py --limit 16 --save-lines
+      - name: Restore cached daily metadata for the results-only run
+        id: restore_daily_metadata
+        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]') && !contains(github.event.head_commit.message, '[refresh-daily-feed]') }}
+        run: |
+          python scripts/enrich_daily_start_times.py --limit 0
+          python scripts/enrich_daily_rider_stats.py --limit 0
       - name: Archive daily observations by race date
         id: archive_daily_board
-        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))))) }}
+        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && steps.restore_daily_metadata.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))))) }}
         run: python scripts/build_daily_board.py --archive daily-history --archive-carryover /tmp/ki-daily-archive-carryover.json
       - name: Commit changed daily feeds and history
         if: ${{ !cancelled() && steps.archive_daily_board.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))))) }}
