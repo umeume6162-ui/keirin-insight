@@ -9,17 +9,15 @@ rebuilds; changed rider lists or source links force a new verification.
 import argparse
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from collect_tospo_entry import fetch, norm, parse
+from collect_tospo_entry import START_RE, fetch, norm, parse, start_time
 from discover_tospo_races import VENUE_CODES
 
 SCHEMA = "ki-daily-start-times-v1"
-START_RE = re.compile(r"^発走\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)$")
 
 
 def source_identity(race):
@@ -55,14 +53,7 @@ def parse_start(html, race, url):
     if len(rows) != len(old) or any(old.get(x["number"]) != norm(x["name"]) for x in rows):
         raise ValueError("Rider identity changed; do not publish time")
     soup = BeautifulSoup(html, "html.parser")
-    elements = soup.select(".race-detail__start")
-    if len(elements) != 1:
-        raise ValueError("Race header start time missing or ambiguous")
-    text = norm(elements[0].get_text(" ", strip=True))
-    match = START_RE.fullmatch(text)
-    if not match:
-        raise ValueError("Race start time invalid or ambiguous")
-    return match.group(1)
+    return start_time(soup)
 
 
 def enrich(board, cache, loader=fetch, limit=24):

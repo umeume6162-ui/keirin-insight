@@ -299,8 +299,11 @@ jobs:
           TRACK_NAME: ${{ inputs.track_name }}
           RACE_NUMBER: ${{ inputs.race_number }}
           SOURCE_URL: ${{ inputs.source_url }}
+          APPLY_INTAKE: ${{ inputs.apply_intake }}
         run: |
-          python scripts/collect_tospo_entry.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --race "$RACE_NUMBER" --url "$SOURCE_URL" --out /tmp/ki-manual-racecard.json
+          start_guard=()
+          if [[ "$APPLY_INTAKE" == true ]]; then start_guard+=(--before-start); fi
+          python scripts/collect_tospo_entry.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --race "$RACE_NUMBER" --url "$SOURCE_URL" --out /tmp/ki-manual-racecard.json "${start_guard[@]}"
           python scripts/upsert_daily_sheets.py --input /tmp/ki-manual-racecard.json --validate-only
           python scripts/upsert_daily_sheets.py --input /tmp/ki-manual-racecard.json
       - name: Discover and validate venue racecards (manual preview)
@@ -309,8 +312,11 @@ jobs:
           RACE_DATE: ${{ inputs.race_date }}
           TRACK_CODE: ${{ inputs.track_code }}
           TRACK_NAME: ${{ inputs.track_name }}
+          APPLY_INTAKE: ${{ inputs.apply_intake }}
         run: |
-          python scripts/discover_tospo_races.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --out /tmp/ki-manual-racecard.json
+          start_guard=()
+          if [[ "$APPLY_INTAKE" == true ]]; then start_guard+=(--before-start); fi
+          python scripts/discover_tospo_races.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --out /tmp/ki-manual-racecard.json "${start_guard[@]}"
           python scripts/upsert_daily_sheets.py --input /tmp/ki-manual-racecard.json --validate-only
           python scripts/upsert_daily_sheets.py --input /tmp/ki-manual-racecard.json
       - name: Reject mixed historical batch input modes

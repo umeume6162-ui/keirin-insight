@@ -16,39 +16,70 @@ from urllib.robotparser import RobotFileParser
 from zoneinfo import ZoneInfo
 
 JST=ZoneInfo("Asia/Tokyo")
+START_RE = re.compile(r"^発走\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)$")
+
+
+class RacecardNotPreStart(ValueError):
+    """The source did not prove capture before the scheduled start."""
+
+
 def norm(s):
     return unicodedata.normalize("NFKC",str(s or "")).strip()
-def parse(html,date,track_code,track,race,url,now=None):
+
+
+def race_number(soup, date, track):
+    heading = " ".join(norm(x.get_text(" ", strip=True)) for x in soup.select("title,h1"))
+    yyyy, mm, dd = map(int, date.split("-"))
+    if not re.search(rf"{yyyy}年\s*{mm}月\s*{dd}日", heading):
+        raise ValueError("Race date not proven by source title/heading")
+    match = re.search(rf"{re.escape(track)}(?:競輪)?[^\n]{{0,45}}?(?<!\d)(1[0-2]|[1-9])\s*R(?!\d)", heading)
+    if not match:
+        raise ValueError("Race track/number not proven by source title/heading")
+    return int(match.group(1))
+
+
+def start_time(soup):
+    starts = soup.select(".race-detail__start")
+    match = START_RE.fullmatch(norm(starts[0].get_text(" ", strip=True))) if len(starts) == 1 else None
+    if not match:
+        raise RacecardNotPreStart("Missing or ambiguous race start time")
+    return match.group(1)
+
+
+def parse(html,date,track_code,track,race,url,now=None,*,before_start=False):
     from bs4 import BeautifulSoup
     soup=BeautifulSoup(html,"html.parser")
-    heading=" ".join(norm(x.get_text(" ",strip=True)) for x in soup.select("title,h1"))
-    yyyy,mm,dd=date.split("-")
-    # Only document title and primary heading establish identity. Body navigation
-    # may mention a different venue, date, or race number.
-    if track not in heading or not re.search(rf"{int(yyyy)}年\s*{int(mm)}月\s*{int(dd)}日",heading):
-        raise ValueError("Race track/date not proven by source title/heading")
-    if not re.search(rf"{re.escape(track)}(?:競輪)?[^\n]{{0,45}}?{int(race)}\s*R(?!\d)",heading):
+    if race_number(soup, date, track) != race:
         raise ValueError("Requested race number absent from main document heading")
     now=now or datetime.now(JST).strftime("%Y-%m-%d %H:%M JST")
+    if before_start:
+        starts_at = start_time(soup)
+        if now >= f"{date} {starts_at} JST":
+            raise RacecardNotPreStart("Capture was at or after the scheduled start")
     for table in soup.select("table"):
-        h=" ".join(norm(x.get_text(" ",strip=True)) for x in table.select("th"))
-        if "車番" not in h or "選手名" not in h:
+        for header in table.select("tr"):
+            labels = [norm(cell.get_text(" ", strip=True)).split(" ", 1)[0]
+                      for cell in header.find_all("th", recursive=False)]
+            if all(labels.count(label) == 1 for label in ("車番", "選手名", "級")):
+                car_col, name_col, grade_col = (labels.index(label) for label in ("車番", "選手名", "級"))
+                break
+        else:
             continue
         rows=[]
         for tr in table.select("tr"):
             td=tr.find_all("td",recursive=False)
-            if len(td)<3:
+            if len(td) <= max(car_col, name_col, grade_col):
                 continue
-            car=norm(td[0].get_text(" ",strip=True))
+            car=norm(td[car_col].get_text(" ",strip=True))
             if not car.isdigit() or not 1<=int(car)<=9:
                 continue
-            combined=norm(td[1].get_text(" ",strip=True))
+            combined=norm(td[name_col].get_text(" ",strip=True))
             match=re.match(r"^(.*?)\s+(\d{1,2})歳\s*/\s*([^/]+?)\s*/\s*(\d{1,3})期(?:\s|$)",combined)
             if not match:
                 # Explicit foreign marker only; do not infer nationality from name/999.
                 match=re.match(r"^(.*?)\s+(\d{1,2})歳\s*/\s*(外国)\s*/\s*([-—]?)(?:\s|$)",combined)
-            grade_text=norm(td[2].get_text(" ",strip=True))
-            grade=re.match(r"^(A[123]|S[12]|L1)(?=\s|$)",grade_text)
+            grade_text=norm(td[grade_col].get_text(" ",strip=True))
+            grade=re.match(r"^(A[123]|S[12S]|L1)(?=\s|$)",grade_text)
             if not match or not grade:
                 raise ValueError("Missing named rider/prefecture/period/class in source row for car "+car)
             name=match.group(1).strip()
@@ -101,11 +132,23 @@ def self_test():
     else:
         raise ValueError("Duplicate car accepted")
     try:
-        parse(html.replace(" 1R", " 2R"), **kwargs)
+        parse(html.replace(" 1R", " 11R"), **kwargs)
     except ValueError:
         pass
     else:
         raise ValueError("Wrong race number accepted")
+    source_timed = html + '<span class="race-detail__start">発走：07:01</span>'
+    assert len(parse(source_timed, **kwargs, before_start=True)) == 7
+    for page in (html, source_timed.replace("07:01", "07:00")):
+        try:
+            parse(page, **kwargs, before_start=True)
+        except RacecardNotPreStart:
+            pass
+        else:
+            raise AssertionError("Missing or expired start allowed for saving")
+    assert parse(html.replace("Ａ３", "ＳS"), **kwargs)[0]["className"] == "SS"
+    with_marks = html.replace("<tr><th>車番", "<tr><th>印</th><th>車番").replace("<tr><td>", "<tr><td></td><td>")
+    assert parse(with_marks, **kwargs) == parsed
     guest=parse(html.replace("京都 / ９３期", "外国 / —", 1), **kwargs)
     assert guest[0]["prefecture"]=="外国" and guest[0]["period"]==""
     try:
@@ -123,6 +166,7 @@ def main():
     p.add_argument("--track")
     p.add_argument("--race",type=int)
     p.add_argument("--url")
+    p.add_argument("--before-start", action="store_true")
     p.add_argument("--out",default="/tmp/keirin-tospo-one-race-preview.json")
     args=p.parse_args()
     if args.self_test:
@@ -131,7 +175,7 @@ def main():
         p.error("--date --track-code --track --race --url required for live preview")
     datetime.strptime(args.date,"%Y-%m-%d")
     html=fetch(args.url)
-    entries=parse(html,args.date,args.track_code,args.track,args.race,args.url)
+    entries=parse(html,args.date,args.track_code,args.track,args.race,args.url,before_start=args.before_start)
     data={"entries":entries,"results":[],"sourceNote":"One-race preview only; not independent PASS"}
     Path(args.out).write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":"PREVIEW_ONLY","entries":len(entries),"source":"tospo","output":args.out},ensure_ascii=False))
