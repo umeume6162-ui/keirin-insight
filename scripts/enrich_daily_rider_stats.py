@@ -262,6 +262,18 @@ def enrichment_priority(race, now):
     return (2, now, *fallback)
 
 
+def identity_alias_revision(race):
+    """Track evidence-backed canonical aliases for this card only."""
+    return sorted([[compare_name(e["name"]), canonical_rider_name(e["name"])]
+                   for e in race.get("entries", [])
+                   if compare_name(e["name"]) != canonical_rider_name(e["name"])])
+
+
+def identity_rule_changed(race, hold):
+    return (hold.get("reasonCode") == "rider_identity_conflict"
+            and identity_alias_revision(race) != hold.get("identityAliasRevision", []))
+
+
 def enrich(board,cache,loader=fetch,limit=16):
     if board.get("schema")!="ki-daily-board-v1" or not isinstance(board.get("races"),list):
         raise ValueError("Unknown daily feed schema")
@@ -304,7 +316,7 @@ def enrich(board,cache,loader=fetch,limit=16):
             if (isinstance(blocked,dict) and blocked.get("sourceUrl")==url and
                 blocked.get("signature")==sig and isinstance(blocked.get("nextRetryAt"),str)):
                 try:
-                    if datetime.fromisoformat(blocked["nextRetryAt"])>now:
+                    if datetime.fromisoformat(blocked["nextRetryAt"])>now and not identity_rule_changed(race, blocked):
                         next_holds[race["key"]]=blocked
                         counts["cooldown"]+=1
                         continue
@@ -333,6 +345,8 @@ def enrich(board,cache,loader=fetch,limit=16):
                "nextRetryAt":(now+timedelta(hours=hours)).isoformat(timespec="seconds"),
                "reasonType":type(exc).__name__,
                "reasonCode":hold_reason(exc)}
+            if next_holds[race["key"]]["reasonCode"] == "rider_identity_conflict":
+                next_holds[race["key"]]["identityAliasRevision"] = identity_alias_revision(race)
             if isinstance(exc, SourceShapeError):
                 next_holds[race["key"]]["reasonDetails"] = list(exc.details)
     counts["deferred"]=max(0,len(pending)-limit)
@@ -361,6 +375,17 @@ def attach(race,record):
                               "period":record["period"],"status":"single_source_unverified"}
 
 def self_test():
+    alias_card={"entries":[{"name":"斎藤 登志信"}]}
+    assert identity_rule_changed(alias_card, {"reasonCode":"rider_identity_conflict"})
+    assert not identity_rule_changed(alias_card, {"reasonCode":"rider_identity_conflict","identityAliasRevision":identity_alias_revision(alias_card)})
+    assert not identity_rule_changed(alias_card, {"reasonCode":"source_access_policy"})
+    assert not identity_rule_changed({"entries":[{"name":"別選手"}]}, {"reasonCode":"rider_identity_conflict"})
+    assert canonical_rider_name("斎藤登志信")==canonical_rider_name("齋藤登志信")
+    assert canonical_rider_name("白浜蓮")==canonical_rider_name("白濱蓮")
+    assert canonical_rider_name("広田樹里")==canonical_rider_name("廣田樹里")
+    assert canonical_rider_name("斎藤昌太")==canonical_rider_name("齋藤昌太")
+    assert canonical_rider_name("国武耕二")==canonical_rider_name("國武耕二")
+    assert canonical_rider_name("斎藤別人")!=canonical_rider_name("齋藤別人")
     fixed_now=datetime(2026,12,12,10,0,tzinfo=JST)
     def priority_card(track, start, day="2026-12-12", source="https://example.test/card"):
         return {"track":track,"race":1,"date":day,"startTime":start,"startTimeSourceUrl":source}
