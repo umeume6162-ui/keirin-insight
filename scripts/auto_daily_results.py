@@ -382,6 +382,29 @@ def select_rotating_races(eligible, limit, now=None):
     return eligible[first:first + limit]
 
 
+def select_daily_races(eligible, limit, now):
+    """Give the latest two JST dates their own rotation and retain older retries."""
+    yesterday = (now.date() - timedelta(days=1)).isoformat()
+    recent = [(key, rows) for key, rows in eligible if key[:10] >= yesterday]
+    older = [(key, rows) for key, rows in eligible if key[:10] < yesterday]
+    if not recent or not older or limit == 1:
+        return select_rotating_races(recent or older, limit, now)
+
+    older_reserve = min(len(older), max(1, limit // 4))
+    recent_limit = min(len(recent), limit - older_reserve)
+    older_limit = min(len(older), limit - recent_limit)
+
+    def full_batch(pool, batch_limit):
+        batch = select_rotating_races(pool, batch_limit, now)
+        # A short final block can wrap without selecting the same race twice.
+        return batch + pool[:batch_limit - len(batch)]
+
+    recent_batch = full_batch(recent, recent_limit)
+    older_batch = full_batch(older, older_limit)
+    # Start both groups early in case the time budget prevents a full batch.
+    return recent_batch[:1] + older_batch[:1] + recent_batch[1:] + older_batch[1:]
+
+
 def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
@@ -391,6 +414,7 @@ def process(entries, results, start, end, limit=4, write=False,
     if not 60 <= max_seconds <= 1800:
         raise ValueError("max_seconds must be 60..1800")
     started = monotonic_fn()
+    now = now or datetime.now(JST)
     eligible = eligible_races(entries, results, start, end)
     incomplete_stored = partial_existing_results(entries, results, start, end)
     # Only structurally partial results are candidates for guarded completion.
@@ -416,7 +440,7 @@ def process(entries, results, start, end, limit=4, write=False,
             raise ValueError("Requested result race not eligible or not yet due")
         selected = [(target_race_key, dict(due)[target_race_key])]
     else:
-        selected = select_rotating_races(due, limit, now=now)
+        selected = select_daily_races(due, limit, now)
     reports = []
     for key, rows in selected:
         if monotonic_fn() - started >= max_seconds:
@@ -870,6 +894,22 @@ def self_test():
                 covered.update(key for key, _ in select_rotating_races(candidates, 12, moment))
         assert covered == {key for key, _ in candidates}, count
     assert select_rotating_races([], 4) == []
+    # A large older backlog cannot take all slots from the latest two dates.
+    recent_pool = [(f"2026-11-{day}|{track:02d}|1", [])
+                   for day in (22, 23) for track in range(1, 24)]
+    older_pool = [(f"2026-11-21|{track:02d}|1", []) for track in range(1, 80)]
+    seen = set()
+    for hour in (0, 7, 12, 17, 22):
+        batch = select_daily_races(older_pool + recent_pool, 48, day0.replace(hour=hour))
+        assert len(set(key for key, _ in batch)) == 48
+        assert sum(race in recent_pool for race in batch) == 36
+        assert batch[0] in recent_pool and batch[1] in older_pool
+        seen.update(key for key, rows in batch if (key, rows) in recent_pool)
+    assert seen == {key for key, _ in recent_pool}
+    assert len(select_daily_races(older_pool + recent_pool[:3], 48, day0)) == 48
+    assert len(select_daily_races(older_pool[:3] + recent_pool, 48, day0)) == 48
+    assert select_daily_races(older_pool + recent_pool, 1, day0)[0] in recent_pool
+    assert select_daily_races(older_pool, 48, day0) == select_rotating_races(older_pool, 48, day0)
     targeted = process(records, [], start, start, collect_fn=lambda *a: actual,
                        apply_fn=pretend_apply, target_race_key=day+"|26|1")
     assert targeted["eligibleExamined"] == 1 and targeted["results"][0]["raceKey"] == day+"|26|1"
