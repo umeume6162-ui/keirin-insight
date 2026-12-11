@@ -4,6 +4,7 @@ import argparse
 import json
 from collections import Counter, defaultdict
 from datetime import date
+import unicodedata
 
 
 HEADER = ["開催日", "競輪場", "場コード", "グレード", "R", "レース級",
@@ -206,7 +207,7 @@ def reconcile_explicit_racecards(v99_rows, cards):
 
 
 def daily_coverage(v99_rows, entry_rows, result_rows, day):
-    """Compare stored race/car coverage only, without assigning formal PASS."""
+    """Compare stored coverage and normalized text, without assigning formal PASS."""
     from auto_daily_results import eligible_races
     from upsert_daily_sheets import HEADERS
 
@@ -242,6 +243,40 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
                                if entries[key] == legacy[key]}
     shared = legacy.keys() & results.keys()
 
+    # Strict text comparison, not an identity verdict. Do not silently
+    # equate variant kanji, aliases, or different raw result expressions.
+    def text(value):
+        return "".join(unicodedata.normalize("NFKC", str(value or "")).split())
+
+    def field_groups(rows, track_col, race_col, car_col, field_col):
+        groups = defaultdict(Counter)
+        for row in rows[1:]:
+            if not row or row[0] != day:
+                continue
+            key = f"{day}|{int(row[track_col]):02d}|{int(row[race_col])}"
+            value = text(row[field_col]) if len(row) > field_col else ""
+            groups[key][(int(row[car_col]), value)] += 1
+        return groups
+
+    old_names = field_groups(v99_rows, 2, 4, 7, 8)
+    entry_names = field_groups(entry_rows, 1, 3, 5, 6)
+    new_names = field_groups(result_rows, 1, 3, 5, 6)
+    old_ranks = field_groups(v99_rows, 2, 4, 7, 6)
+    new_ranks = field_groups(result_rows, 1, 3, 5, 9)
+
+    def comparable(a, b, keys):
+        return {key for key in keys
+                if all(value for _, value in a[key]) and all(value for _, value in b[key])}
+
+    shared_same_cars = {key for key in shared if legacy[key] == results[key]
+                        and all(n == 1 for n in legacy[key].values())}
+    name_comparable = comparable(old_names, new_names, shared_same_cars)
+    rank_comparable = comparable(old_ranks, new_ranks, shared_same_cars)
+    entry_same_cars = {key for key in legacy_only & entries.keys()
+                       if legacy[key] == entries[key]
+                       and all(n == 1 for n in legacy[key].values())}
+    entry_name_comparable = comparable(old_names, entry_names, entry_same_cars)
+
     def counts(races, keys):
         return {"races": len(keys), "carRows": sum(sum(races[key].values()) for key in keys)}
 
@@ -255,6 +290,14 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
         "legacyOnlyEntryNeedsReview": counts(legacy, legacy_only - no_entry - ready_for_result_review),
         "legacyOnlyEntryReadyForResultReview": counts(legacy, ready_for_result_review),
         "sharedRaceCarRowMismatch": sum(legacy[key] != results[key] for key in shared),
+        "sharedSameUniqueCars": len(shared_same_cars),
+        "sharedNameComparable": len(name_comparable),
+        "sharedNameTextMismatch": sum(old_names[key] != new_names[key] for key in name_comparable),
+        "sharedRankComparable": len(rank_comparable),
+        "sharedRankTextMismatch": sum(old_ranks[key] != new_ranks[key] for key in rank_comparable),
+        "legacyOnlyEntrySameUniqueCars": len(entry_same_cars),
+        "legacyOnlyEntryNameComparable": len(entry_name_comparable),
+        "legacyOnlyEntryNameTextMismatch": sum(old_names[key] != entry_names[key] for key in entry_name_comparable),
         "duplicateCarRaces": {label: sum(any(n > 1 for n in cars.values()) for cars in races.values())
                               for label, races in (("legacy", legacy), ("entries", entries), ("results", results))},
     }
@@ -480,6 +523,24 @@ def test_daily_coverage():
     assert comparison["dailyOnly"] == {"races": 1, "carRows": 2}
     assert comparison["sharedRaceCarRowMismatch"] == 1
     assert comparison["duplicateCarRaces"] == {"legacy": 0, "entries": 0, "results": 1}
+    assert comparison["sharedSameUniqueCars"] == 1
+    assert comparison["sharedNameComparable"] == 1
+    assert comparison["sharedNameTextMismatch"] == 0
+    assert comparison["sharedRankComparable"] == 0  # empty result fields
+    assert comparison["legacyOnlyEntrySameUniqueCars"] == 1
+    assert comparison["legacyOnlyEntryNameTextMismatch"] == 0
+    for row in results[1:8]:
+        row[9] = str(row[5])
+    results[1][6] = "架空　選手"  # whitespace only
+    results[2][6] = "別名選手"
+    results[3][9] = "失格"
+    entries[1][6] = "別名選手"
+    changed = daily_coverage(old, entries, results, day)
+    assert changed["sharedNameComparable"] == 1 and changed["sharedNameTextMismatch"] == 1
+    assert changed["sharedRankComparable"] == 1 and changed["sharedRankTextMismatch"] == 1
+    assert changed["legacyOnlyEntryNameTextMismatch"] == 1
+    results[2][6] = ""
+    assert daily_coverage(old, entries, results, day)["sharedNameComparable"] == 0
     assert daily_coverage(old, entries, results, "2026-11-02")["legacy"]["races"] == 0
 
 
