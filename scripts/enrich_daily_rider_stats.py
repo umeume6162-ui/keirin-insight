@@ -246,6 +246,22 @@ def hold_reason(exc):
         return "source_transport"
     return "unclassified_source_error"
 
+def enrichment_priority(race, now):
+    """Ordering only: does not prove a pre-race observation or permit writes."""
+    today = now.astimezone(JST).date()
+    day = datetime.strptime(race["date"], "%Y-%m-%d").date()
+    start = race.get("startTime")
+    clock = None
+    if isinstance(start, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", start) and race.get("startTimeSourceUrl"):
+        clock = datetime.fromisoformat(f"{day.isoformat()}T{start}:00").replace(tzinfo=JST)
+    fallback = (abs((day-today).days), day>today, race["track"], race["race"])
+    if day == today and clock is not None and clock > now:
+        return (0, clock, *fallback)
+    if day == today and clock is None:
+        return (1, now, *fallback)
+    return (2, now, *fallback)
+
+
 def enrich(board,cache,loader=fetch,limit=16):
     if board.get("schema")!="ki-daily-board-v1" or not isinstance(board.get("races"),list):
         raise ValueError("Unknown daily feed schema")
@@ -295,11 +311,9 @@ def enrich(board,cache,loader=fetch,limit=16):
                 except (ValueError,TypeError):
                     pass
             pending.append((race,url,sig))
-    # Prefer the current meeting over future cards that may not yet contain
-    # rider statistics. Never let tomorrow repeatedly starve todays races.
-    today=datetime.now(JST).date()
-    pending.sort(key=lambda x:(abs((datetime.strptime(x[0]["date"],"%Y-%m-%d").date()-today).days),
-                               x[0]["date"]>today.isoformat(),x[0]["track"],x[0]["race"]))
+    # Prefer upcoming races with a source-grounded start time, then current-day
+    # unknown times. Keep the existing date/venue order for remaining cards.
+    pending.sort(key=lambda x: enrichment_priority(x[0], now))
     for race,url,sig in pending[:limit]:
         try:
             rows,groups=extract(loader(url),race,url,with_groups=True)
@@ -347,6 +361,15 @@ def attach(race,record):
                               "period":record["period"],"status":"single_source_unverified"}
 
 def self_test():
+    fixed_now=datetime(2026,12,12,10,0,tzinfo=JST)
+    def priority_card(track, start, day="2026-12-12", source="https://example.test/card"):
+        return {"track":track,"race":1,"date":day,"startTime":start,"startTimeSourceUrl":source}
+    upcoming=[priority_card("Z","10:05"),priority_card("A","11:00")]
+    unknown=priority_card("A","25:00")
+    no_proof=priority_card("B","10:01",source="")
+    elapsed=priority_card("A","10:00")
+    future=priority_card("A","10:02","2026-12-13")
+    assert sorted([future,elapsed,unknown,no_proof,*reversed(upcoming)],key=lambda r:enrichment_priority(r,fixed_now)) == [*upcoming,unknown,no_proof,elapsed,future]
     url="https://keirin.netkeiba.com/race/entry/?race_id=202611233403"
     race={"key":"2026-11-23|川崎|3","date":"2026-11-23","track":"川崎","race":3,
           "entries":[{"number":n,"name":f"テスト太郎{n}","prefecture":"宮城","period":"98"} for n in range(1,8)]}
