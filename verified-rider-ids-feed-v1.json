@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 415
+    "rows": 417
   },
   "riders": [
     {
@@ -10137,6 +10137,62 @@
           "evidenceRef": "OFFICIAL-ID-20261212-015632",
           "retrievedAt": "2026-12-12T05:39:37+09:00",
           "profileSha256": "eb40ccaa54cea698d6ad77060a8569b05ca33bf360d2941661664e23d9b9fa6f"
+        }
+      }
+    },
+    {
+      "id": "013737",
+      "name": "筒井 敦史",
+      "prefecture": "岡山",
+      "period": "85",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013737",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013737",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013737"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-013737",
+          "retrievedAt": "2026-12-12T05:44:16+09:00",
+          "profileSha256": "6ffa0426e4e7e8c30c535d5da33362633261b71973b80f49970a0fe9beba5b40"
+        }
+      }
+    },
+    {
+      "id": "015598",
+      "name": "大川 剛",
+      "prefecture": "青森",
+      "period": "121",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015598",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015598",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015598"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-015598",
+          "retrievedAt": "2026-12-12T05:44:16+09:00",
+          "profileSha256": "a9073ec8fca40f33656fb5a139879593937ded38d7138e2d3bf24d3c433c514d"
         }
       }
     }
