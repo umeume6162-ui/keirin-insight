@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter, defaultdict
+from datetime import date
 
 
 HEADER = ["開催日", "競輪場", "場コード", "グレード", "R", "レース級",
@@ -204,7 +205,62 @@ def reconcile_explicit_racecards(v99_rows, cards):
 
 
 
-def read_grid_tables(session, token, sheet_id, chunk_size=2000):
+def daily_coverage(v99_rows, entry_rows, result_rows, day):
+    """Compare stored race/car coverage only, without assigning formal PASS."""
+    from auto_daily_results import eligible_races
+    from upsert_daily_sheets import HEADERS
+
+    if (not v99_rows or v99_rows[0][:len(HEADER)] != HEADER
+            or not entry_rows or entry_rows[0] != HEADERS["entries"]
+            or not result_rows or result_rows[0] != HEADERS["results"]):
+        raise ValueError("Migration comparison source header mismatch")
+    target = date.fromisoformat(day)
+
+    def group_cars(rows, track_column, race_column, car_column, key_column=None):
+        races = defaultdict(Counter)
+        for row in rows[1:]:
+            if not row or row[0] != day:
+                continue
+            if len(row) <= max(track_column, race_column, car_column):
+                raise ValueError("Incomplete migration comparison row")
+            track, race, car = (int(row[i]) for i in (track_column, race_column, car_column))
+            if not (1 <= track <= 99 and 1 <= race <= 12 and 1 <= car <= 9):
+                raise ValueError("Invalid migration comparison key")
+            key = f"{day}|{track:02d}|{race}"
+            if key_column is not None and (len(row) <= key_column or row[key_column] != key):
+                raise ValueError("Stored migration comparison key mismatch")
+            races[key][car] += 1
+        return races
+
+    legacy = group_cars(v99_rows, 2, 4, 7)
+    entries = group_cars(entry_rows, 1, 3, 5, 13)
+    results = group_cars(result_rows, 1, 3, 5, 14)
+    eligible_entries = dict(eligible_races(entry_rows[1:], [], target, target))
+    legacy_only = legacy.keys() - results.keys()
+    no_entry = legacy_only - entries.keys()
+    ready_for_result_review = {key for key in legacy_only & eligible_entries.keys()
+                               if entries[key] == legacy[key]}
+    shared = legacy.keys() & results.keys()
+
+    def counts(races, keys):
+        return {"races": len(keys), "carRows": sum(sum(races[key].values()) for key in keys)}
+
+    return {
+        "date": day,
+        "legacy": counts(legacy, legacy.keys()),
+        "dailyResults": counts(results, results.keys()),
+        "dailyOnly": counts(results, results.keys() - legacy.keys()),
+        "legacyOnly": counts(legacy, legacy_only),
+        "legacyOnlyNoEntry": counts(legacy, no_entry),
+        "legacyOnlyEntryNeedsReview": counts(legacy, legacy_only - no_entry - ready_for_result_review),
+        "legacyOnlyEntryReadyForResultReview": counts(legacy, ready_for_result_review),
+        "sharedRaceCarRowMismatch": sum(legacy[key] != results[key] for key in shared),
+        "duplicateCarRaces": {label: sum(any(n > 1 for n in cars.values()) for cars in races.values())
+                              for label, races in (("legacy", legacy), ("entries", entries), ("results", results))},
+    }
+
+
+def read_grid_tables(session, token, sheet_id, chunk_size=2000, *, include_daily=False):
     """Read the entire current grid, including ranges after an empty block.
 
     The metadata bounds are not row counts. This is a sequential read,
@@ -213,6 +269,9 @@ def read_grid_tables(session, token, sheet_id, chunk_size=2000):
     from urllib.parse import quote
     base = "https://sheets.googleapis.com/v4/spreadsheets/" + sheet_id
     names = ("V99選手結果蓄積", "V100収集状態台帳", "V99中止レース台帳")
+    if include_daily:
+        from upsert_daily_sheets import CONFIG
+        names += tuple(CONFIG[kind][0] for kind in ("entries", "results"))
     headers = {"Authorization": "Bearer " + token}
 
     def bounds():
@@ -261,7 +320,7 @@ def read_grid_tables(session, token, sheet_id, chunk_size=2000):
     return tuple(tables)
 
 
-def live_tables():
+def live_tables(*, include_daily=False):
     import os
     import requests
     from google.oauth2 import service_account
@@ -274,7 +333,7 @@ def live_tables():
         json.loads(secret), scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
     credentials.refresh(Request())
     with requests.Session() as session:
-        return read_grid_tables(session, credentials.token, SHEET_ID)
+        return read_grid_tables(session, credentials.token, SHEET_ID, include_daily=include_daily)
 
 
 def test_full_grid_read():
@@ -391,7 +450,37 @@ def self_test():
     else:
         raise AssertionError("Duplicate entry numbering accepted")
     test_full_grid_read()
+    test_daily_coverage()
     print("SELF_TEST_OK: V99 read-only shape, full grid and cross-ledger coverage checks")
+
+
+def test_daily_coverage():
+    from upsert_daily_sheets import HEADERS
+
+    day = "2026-11-01"
+
+    def legacy(race, car):
+        return [day, "試験場", "24", "F2", race, "A", car, car, "架空選手"]
+
+    def daily(kind, race, car):
+        row = [day, "24", "試験場", race, "A2", car, "架空選手", "東京", "100"]
+        key = f"{day}|24|{race}"
+        return row + (["", "", "", "", key, ""] if kind == "entries"
+                      else ["", "", "", "", "", key])
+
+    old = [HEADER] + [legacy(race, car) for race in range(1, 6) for car in range(1, 8)]
+    entries = [HEADERS["entries"]] + [daily("entries", 2, car) for car in range(1, 8)]
+    entries.append(daily("entries", 3, 1))
+    results = [HEADERS["results"]] + [daily("results", 1, car) for car in range(1, 8)]
+    results += [daily("results", race, 1) for race in (5, 6, 6)]
+    comparison = daily_coverage(old, entries, results, day)
+    assert comparison["legacyOnly"] == {"races": 3, "carRows": 21}
+    for outcome in ("NoEntry", "EntryNeedsReview", "EntryReadyForResultReview"):
+        assert comparison[f"legacyOnly{outcome}"] == {"races": 1, "carRows": 7}
+    assert comparison["dailyOnly"] == {"races": 1, "carRows": 2}
+    assert comparison["sharedRaceCarRowMismatch"] == 1
+    assert comparison["duplicateCarRaces"] == {"legacy": 0, "entries": 0, "results": 1}
+    assert daily_coverage(old, entries, results, "2026-11-02")["legacy"]["races"] == 0
 
 
 def main():
