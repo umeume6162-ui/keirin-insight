@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bounded Tokyo Sports venue discovery; preview-only, not independent PASS.
 
-Find the venue's 1R link on the public race list, follow its same-venue R
+Find the venue's racecard link on the public race list, follow its same-venue R
 navigation (max 12), and validate every actual entry table before emitting JSON.
 No Google writes and no inference of race identity from URL numbering.
 """
@@ -14,10 +14,11 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
-from collect_tospo_entry import fetch, norm, parse
+from collect_tospo_entry import RacecardNotPreStart, fetch, norm, parse, race_number
 
 LIST_URL = "https://keirin.tokyo-sports.co.jp/list/race"
 RACE_PATH = re.compile(r"^/list/race/[^/?#]+$")
+RACE_LABEL = re.compile(r"(?<!\d)(?:1[0-2]|[1-9])\s*R(?!\d)")
 
 # Venue codes cross-checked against public 43-track stadium code list.
 VENUE_CODES = {
@@ -49,38 +50,30 @@ def race_link(base, href):
     return None
 
 
-def discover(list_html, track, loader, date=None):
+def discover(list_html, track, loader, date):
     """Use a venue-labelled index link, never numeric URL arithmetic."""
-    doc = BeautifulSoup(list_html, "html.parser")
-    starts = []
-    for anchor in doc.select("a[href]"):
-        url = race_link(LIST_URL, anchor.get("href"))
-        label = norm(anchor.get_text(" ", strip=True))
-        if url and track in label and re.search(r"(?<!\d)1\s*R(?!\d)", label):
-            starts.append(url)
-    if not starts:
-        raise ValueError("Venue 1R not found on current public race list")
-    if len(set(starts)) > 3:
+    links = list_venue_links(list_html).get(track, [])
+    if not links:
+        raise ValueError("Venue racecard link not found on current public race list")
+    if len(links) > 3:
         raise ValueError("Too many venue listings; manual review")
     # The index may mix yesterday/today/tomorrow; select by the event date
     # shown on the racecard, never lexicographically by URL.
-    yyyy, mm, dd = date.split("-") if date else ("", "", "")
     matches = []
-    for candidate in sorted(set(starts)):
+    for candidate in links:
         page = loader(candidate)
         soup = BeautifulSoup(page, "html.parser")
-        title = " ".join(norm(x.get_text(" ", strip=True)) for x in soup.select("title,h1"))
-        if not date or (track in title and re.search(
-            rf"{int(yyyy)}年\s*{int(mm)}月\s*{int(dd)}日", title
-        )):
-            matches.append((candidate, page))
+        try:
+            seed_race = race_number(soup, date, track)
+        except ValueError:
+            continue
+        matches.append((candidate, page, soup, seed_race))
     if not matches:
-        raise RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "No listed 1R page proves the requested venue and date")
+        raise RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "No listed racecard proves the requested venue and date")
     if len(matches) != 1:
         raise RacecardDiscoveryError("AMBIGUOUS_VENUE_DATE", "Multiple listed 1R pages match the requested venue and date")
-    first, page = matches[0]
-    nav = BeautifulSoup(page, "html.parser")
-    urls = {1: first}
+    first, page, nav, seed_race = matches[0]
+    urls = {seed_race: first}
     for a in nav.select("a[href]"):
         label = norm(a.get_text(" ", strip=True))
         m = re.match(r"^(\d{1,2})\s*R(?:\s|$)", label)
@@ -96,19 +89,23 @@ def discover(list_html, track, loader, date=None):
     return urls, {first: page}
 
 
-def collect(date, track, code, list_html, loader):
+def collect(date, track, code, list_html, loader, *, before_start=False):
     urls, cache = discover(list_html, track, loader, date)
     entries, failed = [], []
     for race, url in sorted(urls.items()):
         try:
             html = cache.get(url) or loader(url)
-            entries.extend(parse(html, date, code, track, race, url))
+            entries.extend(parse(html, date, code, track, race, url, before_start=before_start))
+        except RacecardNotPreStart:
+            failed.append({"race": race, "reasonCode": "PRE_START_CAPTURE_UNPROVEN"})
         except (ValueError, RuntimeError, requests.exceptions.RequestException) as exc:
             # A failed page must not discard other fully validated races.
             # Keep only finite diagnostics; never output source HTML or raw URLs.
             failed.append({"race": race, "reasonCode": (
                 "SOURCE_NETWORK_ERROR" if isinstance(exc, requests.exceptions.RequestException)
                 else "RACECARD_VALIDATION_ERROR")})
+    if not entries and failed and all(x["reasonCode"] == "PRE_START_CAPTURE_UNPROVEN" for x in failed):
+        raise RacecardDiscoveryError("PRE_START_CAPTURE_UNPROVEN", "No racecard with verified pre-start capture")
     if not entries:
         raise ValueError("No full racecard validated; do not treat as no races")
     return {"entries": entries, "results": [],
@@ -116,14 +113,14 @@ def collect(date, track, code, list_html, loader):
 
 
 
-def list_venue_starts(list_html):
-    """Find only explicit venue-labelled 1R index links, not unrelated site anchors."""
+def list_venue_links(list_html):
+    """Find only explicit venue-labelled race or finished-meeting links."""
     soup = BeautifulSoup(list_html, "html.parser")
     discovered = {}
     for anchor in soup.select("a[href]"):
         url = race_link(LIST_URL, anchor.get("href"))
         label = norm(anchor.get_text(" ", strip=True))
-        if not url or not re.search(r"(?<!\d)1\s*R(?!\d)", label):
+        if not url or not (RACE_LABEL.search(label) or label.endswith("終了")):
             continue
         matches = []
         for name in VENUE_CODES:
@@ -139,19 +136,19 @@ def list_venue_starts(list_html):
     return {name: sorted(urls) for name, urls in sorted(discovered.items())}
 
 
-def collect_venues(day, list_html, loader, max_venues=3):
+def collect_venues(day, list_html, loader, max_venues=3, *, before_start=False):
     """Bounded single-index preview; no network writes and no empty=zero-races claim."""
     if not 1 <= max_venues <= 12:
         raise ValueError("max_venues must be 1..12")
     datetime.strptime(day, "%Y-%m-%d")
-    listing = list_venue_starts(list_html)
+    listing = list_venue_links(list_html)
     if not listing:
-        raise ValueError("No venue-labelled 1R links; source unavailable, not no races")
+        raise ValueError("No venue-labelled race links; source unavailable, not no races")
     entries, failures, verified = [], [], []
     for name in list(listing)[:max_venues]:
         try:
             # Discover verifies the requested date on each venue's racecard.
-            payload, missing = collect(day, name, VENUE_CODES[name], list_html, loader)
+            payload, missing = collect(day, name, VENUE_CODES[name], list_html, loader, before_start=before_start)
             entries.extend(payload["entries"])
             failures.extend([{"track": name, **x} for x in missing])
             verified.append(name)
@@ -199,7 +196,7 @@ def self_test():
     assert len(payload["entries"]) == 7
     assert missing == [{"race": 2, "reasonCode": "SOURCE_NETWORK_ERROR"}]
     try:
-        discover(index, "前橋", lambda url: page)
+        discover(index, "前橋", lambda url: page, "2026-11-23")
     except ValueError:
         pass
     else:
@@ -207,7 +204,7 @@ def self_test():
     assert len(VENUE_CODES) == 43 and len(set(VENUE_CODES.values())) == 43
     listing = ('<a href="/list/race/20261123_30926">FⅠ 静岡 初日 1R 11:05</a>'
                '<a href="/list/race/20261122_31332">FⅡ 西武園 ２日目 1R 10:00</a>')
-    found = list_venue_starts(listing)
+    found = list_venue_links(listing)
     assert set(found) == {"静岡", "西武園"}
     assert found["静岡"] == ["https://keirin.tokyo-sports.co.jp/list/race/20261123_30926"]
     assert len({(x, n) for x in ("静岡", "松山") for n in range(1,13)}) == 24
@@ -218,6 +215,13 @@ def self_test():
         pass
     else:
         raise AssertionError("Wrong-day venue list accepted")
+    later_race = ('<title>2026年11月23日 西武園競輪 12R 出走表</title>'
+                  '<a href="/list/race/first">1R A級戦 終了</a>')
+    later_links = '<a href="/list/race/last">FⅡ 西武園 初日 終了</a>'
+    assert discover(later_links, "西武園", lambda _: later_race, "2026-11-23")[0] == {
+        1: "https://keirin.tokyo-sports.co.jp/list/race/first",
+        12: "https://keirin.tokyo-sports.co.jp/list/race/last",
+    }
     print("SELF_TEST_OK: venue index regex and bounded race navigation")
 
 
@@ -228,6 +232,7 @@ def main():
     p.add_argument("--track")
     p.add_argument("--track-code")
     p.add_argument("--all-venues", action="store_true")
+    p.add_argument("--before-start", action="store_true")
     p.add_argument("--max-venues", type=int, default=3)
     p.add_argument("--out", default="/tmp/ki-tospo-discovery.json")
     a = p.parse_args()
@@ -238,8 +243,9 @@ def main():
     datetime.strptime(a.date, "%Y-%m-%d")
     if not a.all_venues and not (a.track_code.isdigit() and 1 <= int(a.track_code) <= 99):
         raise ValueError("Invalid track code")
-    data, report = (collect_venues(a.date, fetch(LIST_URL), fetch, a.max_venues)
-                    if a.all_venues else collect(a.date, a.track, a.track_code, fetch(LIST_URL), fetch))
+    index = fetch(LIST_URL)
+    data, report = (collect_venues(a.date, index, fetch, a.max_venues, before_start=a.before_start)
+                    if a.all_venues else collect(a.date, a.track, a.track_code, index, fetch, before_start=a.before_start))
     failed = report if a.all_venues else report
     Path(a.out).write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(json.dumps({"status": "PREVIEW_ONLY", "races": len(set(

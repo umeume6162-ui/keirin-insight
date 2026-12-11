@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from collect_tospo_entry import fetch
-from discover_tospo_races import LIST_URL, VENUE_CODES, RacecardDiscoveryError, collect, list_venue_starts
+from discover_tospo_races import LIST_URL, VENUE_CODES, RacecardDiscoveryError, collect, list_venue_links
 from upsert_daily_sheets import apply, prepare
 
 APPROVED_EDITOR = "keirin-insight-sheets-reader@possible-helix-433523-q9.iam.gserviceaccount.com"
@@ -72,7 +72,7 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
     if not 1 <= max_venues <= MAX_VENUES:
         raise ValueError("max_venues out of range")
     datetime.strptime(day, "%Y-%m-%d")
-    listing = list_venue_starts(index_html)
+    listing = list_venue_links(index_html)
     if not listing:
         return {"day": day, "status": "INDEX_UNAVAILABLE_OR_EMPTY",
                 "listedVenues": 0, "coverageComplete": False, "venues": []}
@@ -85,7 +85,7 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
         record = {"track": track, "trackCode": VENUE_CODES[track], "saved": False}
         stage = "COLLECT_SOURCE"
         try:
-            payload, missing = collect(day, track, VENUE_CODES[track], index_html, loader)
+            payload, missing = collect(day, track, VENUE_CODES[track], index_html, loader, before_start=True)
             stage = "VALIDATE_RACECARDS"
             race_count = check_venue_payload(day, track, payload)
             stage = "COMPARE_SHEET"
@@ -146,7 +146,8 @@ def self_test():
                  '<a href="/list/race/b">FⅡ 松山 1R</a>'
                  '<a href="/list/race/c">FⅡ 前橋 1R</a>'
                  '<a href="/list/race/d">FⅡ 奈良 1R</a>')
-    def fake_collect(day, track, code, html, loader):
+    def fake_collect(day, track, code, html, loader, *, before_start=False):
+        assert before_start
         rows = [{"date": day, "track": track, "trackCode": code,
                  "race": race, "number": car, "name": "選手"}
                 for race in range(1, 13) for car in range(1, 8)]
