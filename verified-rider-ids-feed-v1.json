@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 401
+    "rows": 402
   },
   "riders": [
     {
@@ -9745,6 +9745,34 @@
           "evidenceRef": "OFFICIAL-ID-20261210-013176",
           "retrievedAt": "2026-12-10T20:59:21+09:00",
           "profileSha256": "9ffb850bd098ece40ca6716473c44a8e274196cda9456ea0bebb88511d498c75"
+        }
+      }
+    },
+    {
+      "id": "015204",
+      "name": "吉田 智哉",
+      "prefecture": "愛媛",
+      "period": "111",
+      "verifiedDate": "2026-12-11",
+      "source": "https://keirin.jp/pc/racerprofile?snum=015204",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=015204",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=015204"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261211-015204",
+          "retrievedAt": "2026-12-11T20:48:29+09:00",
+          "profileSha256": "1f8f3dcde24f41ff04b0679e9e9f12d24afd07dd216fdda0a361f9e8dcb4d545"
         }
       }
     }
