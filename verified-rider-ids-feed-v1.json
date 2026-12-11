@@ -1,10 +1,10 @@
 {
   "schema": "ki-official-rider-ids-v1",
-  "snapshotDate": "2026-12-11",
+  "snapshotDate": "2026-12-12",
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 414
+    "rows": 415
   },
   "riders": [
     {
@@ -10109,6 +10109,34 @@
           "evidenceRef": "OFFICIAL-ID-20261211-015775",
           "retrievedAt": "2026-12-11T22:02:48+09:00",
           "profileSha256": "747fc1171080889b37532bc1162a79676c1b15d28f4f693f10503b4e6f04a2fe"
+        }
+      }
+    },
+    {
+      "id": "015632",
+      "name": "常次 勇人",
+      "prefecture": "大阪",
+      "period": "121",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015632",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015632",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015632"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-015632",
+          "retrievedAt": "2026-12-12T05:39:37+09:00",
+          "profileSha256": "eb40ccaa54cea698d6ad77060a8569b05ca33bf360d2941661664e23d9b9fa6f"
         }
       }
     }
