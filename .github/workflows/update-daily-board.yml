@@ -234,6 +234,35 @@ jobs:
           python scripts/classify_historical_candidates.py --self-test
           python scripts/audit_v99_race_shape.py --self-test
           python scripts/build_daily_board.py --self-test
+      - name: V99 migration live aggregate audit (explicit trusted push, read only)
+        if: >-
+          github.event_name == 'push' &&
+          github.actor == github.repository_owner &&
+          github.ref == 'refs/heads/main' &&
+          contains(github.event.head_commit.message, '[audit-v99-readonly]')
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from audit_v99_race_shape import live_tables, audit, meeting_coverage
+          try:
+              v99, v100, cancelled = live_tables()
+              result = audit(v99, sample_limit=0)
+              cross = meeting_coverage(v99, v100, cancelled)
+              summary = {k: result[k] for k in (
+                  "readOnly", "formalPass", "storedRiderRows", "storedRaces",
+                  "storedRowCounts", "invalidKeyRows", "duplicateCarRaceCount",
+                  "numberingGapRaceCount")}
+              summary["crossLedgerCoverage"] = {k: cross[k] for k in (
+                  "v100MeetingsNotInV99", "v100MeetingsComparedToV99",
+                  "cancelledRacesExplainingGaps", "unexplainedRaceNumberGapCount")}
+              summary["gridRows"] = [len(v99), len(v100), len(cancelled)]
+          except Exception:
+              # Never include private row data or authenticated response bodies.
+              raise SystemExit("V99_READONLY_AUDIT_FAILED; no writes") from None
+          print("V99_READONLY_AUDIT_OK " + json.dumps(summary, ensure_ascii=False))
+          PY
       - name: Validate manually supplied racecard fields
         if: github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url != ''
         env:
