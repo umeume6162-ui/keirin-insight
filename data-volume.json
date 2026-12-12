@@ -94,12 +94,12 @@
       "notes": "日次結果と重複範囲未確認。"
     },
     "races": {
-      "total": 345,
+      "total": 355,
       "unit": "R",
       "countBasis": "正式公開レース結果",
       "daily": null,
-      "change": 109,
-      "period": null,
+      "change": 1,
+      "period": "2026-10-01～2026-12-10（26開催日）",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
         {
@@ -109,32 +109,60 @@
         {
           "date": "2026-12-05",
           "total": 345
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 354
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 355
         }
       ],
-      "notes": "",
+      "notes": "正式選手結果2487行。日次・V99とは合算禁止。",
       "joinRate": [
         {
           "label": "正式結果とラインのレースキー結合率",
-          "numerator": 235,
-          "denominator": 236,
+          "numerator": 279,
+          "denominator": 355,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 235,
               "denominator": 236
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 274,
+              "denominator": 354
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 274,
+              "denominator": 355
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 279,
+              "denominator": 355
             }
           ]
         }
       ],
-      "measuredOn": "2026-12-05",
+      "measuredOn": "2026-12-12",
       "acquiredToday": null
     },
     "lines": {
-      "total": 272,
+      "total": 307,
       "unit": "R",
       "countBasis": "正式公開ライン",
       "daily": null,
-      "change": 27,
+      "change": 5,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -145,18 +173,33 @@
         {
           "date": "2026-12-05",
           "total": 272
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 302
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 302
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 307
         }
       ],
-      "notes": "",
-      "measuredOn": "2026-12-05",
+      "notes": "結果のみ76R、ラインのみ28R。",
+      "measuredOn": "2026-12-12",
       "acquiredToday": null
     },
     "identity": {
-      "total": 377,
+      "total": 432,
       "unit": "人",
       "countBasis": "正式公開選手ID",
       "daily": null,
-      "change": 90,
+      "change": 6,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -167,36 +210,121 @@
         {
           "date": "2026-12-05",
           "total": 377
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 401
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 423
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 424
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 426
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 4,
+          "total": 432
         }
       ],
       "notes": "",
       "joinRate": [
         {
           "label": "正式選手IDと正式出走結果の行単位結合率",
-          "numerator": 249,
-          "denominator": 1652,
+          "numerator": 695,
+          "denominator": 2487,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 249,
               "denominator": 1652
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 621,
+              "denominator": 2480
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 667,
+              "denominator": 2487
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 671,
+              "denominator": 2487
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 677,
+              "denominator": 2487
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 4,
+              "numerator": 695,
+              "denominator": 2487
             }
           ]
         },
         {
           "label": "正式結果収録選手のID結合率",
-          "numerator": 165,
-          "denominator": 1086,
+          "numerator": 334,
+          "denominator": 1525,
           "history": [
             {
               "date": "2026-11-29",
               "numerator": 165,
               "denominator": 1086
+            },
+            {
+              "date": "2026-12-11",
+              "sequence": 1,
+              "numerator": 308,
+              "denominator": 1523
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 325,
+              "denominator": 1525
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 326,
+              "denominator": 1525
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 328,
+              "denominator": 1525
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 4,
+              "numerator": 334,
+              "denominator": 1525
             }
           ]
         }
       ],
-      "measuredOn": "2026-12-05",
+      "measuredOn": "2026-12-12",
       "acquiredToday": null
     },
     "verifiedRiderResults": {
@@ -208,28 +336,38 @@
         {
           "date": "2026-12-05",
           "total": 2417
+        },
+        {
+          "date": "2026-12-11",
+          "sequence": 1,
+          "total": 2480
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 2487
         }
       ],
-      "measuredOn": "2026-12-05",
-      "total": 2417,
+      "measuredOn": "2026-12-12",
+      "total": 2487,
       "unit": "件",
       "countBasis": "開催日・場コード・R・車番、重複0",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "daily": null,
       "acquiredToday": null,
-      "change": 765,
+      "change": 7,
       "period": null,
       "notes": "正式公開のみ。日次・V99とは合算しない。"
     }
   },
   "jra": {
     "results": {
-      "total": 3032,
+      "total": 3809,
       "unit": "行",
       "countBasis": "全出走馬成績",
       "daily": null,
-      "change": 378,
-      "period": null,
+      "change": 16,
+      "period": "2026-11-07～2026-12-06（12開催日）",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
         {
@@ -239,57 +377,278 @@
         {
           "date": "2026-12-05",
           "total": 3032
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 3779
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 3793
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 3809
         }
       ],
       "acquiredToday": null,
       "coverage": [
         {
           "label": "騎手名記載率",
-          "numerator": 2654,
-          "denominator": 2654
+          "numerator": 3809,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 3779,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 3793,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3809,
+              "denominator": 3809
+            }
+          ]
         },
         {
           "label": "調教師名記載率",
-          "numerator": 2654,
-          "denominator": 2654
+          "numerator": 3809,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 3779,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 3793,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3809,
+              "denominator": 3809
+            }
+          ]
         },
         {
           "label": "走破時計記載率",
-          "numerator": 2638,
-          "denominator": 2654
+          "numerator": 3787,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 3757,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 3771,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3787,
+              "denominator": 3809
+            }
+          ]
         },
         {
           "label": "上がり3F記載率",
-          "numerator": 2583,
-          "denominator": 2654
+          "numerator": 3723,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 3693,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 3707,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3723,
+              "denominator": 3809
+            }
+          ]
         },
         {
           "label": "馬ID記載率",
-          "numerator": 99,
-          "denominator": 2654
+          "numerator": 1394,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 1283,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 1297,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 1313,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 4,
+              "numerator": 1316,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 5,
+              "numerator": 1332,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 6,
+              "numerator": 1347,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 7,
+              "numerator": 1394,
+              "denominator": 3809
+            }
+          ]
         },
         {
           "label": "血統充足率",
-          "numerator": 42,
-          "denominator": 2654
+          "numerator": 78,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 78,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 78,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 78,
+              "denominator": 3809
+            }
+          ]
         }
       ],
       "joinRate": [
         {
           "label": "馬マスター結合率",
-          "numerator": 42,
-          "denominator": 2654
+          "numerator": 669,
+          "denominator": 3809,
+          "history": [
+            {
+              "date": "2026-12-12",
+              "sequence": 1,
+              "numerator": 507,
+              "denominator": 3779
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 507,
+              "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 507,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 4,
+              "numerator": 510,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 5,
+              "numerator": 526,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 6,
+              "numerator": 541,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 7,
+              "numerator": 595,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 8,
+              "numerator": 606,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 9,
+              "numerator": 664,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 10,
+              "numerator": 669,
+              "denominator": 3809
+            }
+          ]
         }
       ],
-      "notes": "",
-      "measuredOn": "2026-12-05"
+      "notes": "血統充足率は成績行への直接記載。頭数整合は正式照合率とは別。当日取得件数は未確認。",
+      "measuredOn": "2026-12-12"
     },
     "horses": {
-      "total": 491,
+      "total": 685,
       "unit": "頭",
       "countBasis": "馬マスター保存数",
       "daily": null,
-      "change": 47,
+      "change": 5,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -305,18 +664,58 @@
           "date": "2026-12-07",
           "sequence": 1,
           "total": 491
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 534
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 537
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 553
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 4,
+          "total": 568
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 5,
+          "total": 611
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 6,
+          "total": 622
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 7,
+          "total": 680
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 8,
+          "total": 685
         }
       ],
-      "measuredOn": "2026-12-07",
+      "measuredOn": "2026-12-12",
       "acquiredToday": null,
       "notes": "馬マスターの登録数。血統の確認済み頭数とは別。"
     },
     "pedigree": {
-      "total": 490,
+      "total": 684,
       "unit": "頭",
       "countBasis": "父・母・母父記載済み馬マスター",
       "daily": null,
-      "change": 447,
+      "change": 5,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
@@ -328,10 +727,51 @@
           "date": "2026-12-07",
           "sequence": 1,
           "total": 490
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 1,
+          "total": 533
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 536
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 552
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 4,
+          "total": 567
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 5,
+          "total": 610
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 6,
+          "total": 621
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 7,
+          "total": 679
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 8,
+          "total": 684
         }
       ],
-      "measuredOn": "2026-12-07",
-      "notes": "馬マスターで父・母・母父の3項目すべてに記載がある馬を、公式馬IDごとに集計。公式照合の合格数とは別。"
+      "measuredOn": "2026-12-12",
+      "notes": "馬マスターで父・母・母父の3項目すべてに記載がある馬を、公式馬IDごとに集計。公式照合の合格数とは別。",
+      "acquiredToday": null
     },
     "tracks": {
       "total": 60,
