@@ -28,3 +28,33 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Test saved prediction viewer
         run: node tests/saved-predictions-browser.mjs
+  published:
+    name: Compare deployed prediction files against main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check public Pages bytes (read-only)
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const base='https://umeume6162-ui.github.io/keirin-insight/';
+          const files=['saved-predictions.html','saved-predictions.js','saved-predictions-v1.json','index.html','jra-coverage.html'];
+          const digest=b=>createHash('sha256').update(b).digest('hex');
+          for(const name of files){
+            const expected=await readFile(name);
+            const res=await fetch(base+name,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+            if(!res.ok)throw Error(name+' HTTP '+res.status);
+            const actual=Buffer.from(await res.arrayBuffer());
+            if(!actual.equals(expected))throw Error(name+' mismatch expected '+digest(expected)+' actual '+digest(actual));
+            console.log('PAGES_MATCH '+name+' '+digest(actual));
+          }
+          console.log('SAVED_PREDICTIONS_PAGES_PASS '+files.length);
+          JS
