@@ -184,11 +184,11 @@
       "acquiredToday": null
     },
     "identity": {
-      "total": 423,
+      "total": 424,
       "unit": "人",
       "countBasis": "正式公開選手ID",
       "daily": null,
-      "change": 22,
+      "change": 1,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -209,13 +209,18 @@
           "date": "2026-12-12",
           "sequence": 1,
           "total": 423
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 424
         }
       ],
       "notes": "",
       "joinRate": [
         {
           "label": "正式選手IDと正式出走結果の行単位結合率",
-          "numerator": 667,
+          "numerator": 671,
           "denominator": 2487,
           "history": [
             {
@@ -234,12 +239,18 @@
               "sequence": 1,
               "numerator": 667,
               "denominator": 2487
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 671,
+              "denominator": 2487
             }
           ]
         },
         {
           "label": "正式結果収録選手のID結合率",
-          "numerator": 325,
+          "numerator": 326,
           "denominator": 1525,
           "history": [
             {
@@ -257,6 +268,12 @@
               "date": "2026-12-12",
               "sequence": 1,
               "numerator": 325,
+              "denominator": 1525
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 326,
               "denominator": 1525
             }
           ]
