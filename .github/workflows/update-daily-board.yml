@@ -131,7 +131,10 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: keirin-daily-board
+  # PR checks never enter the connected intake steps; keep them outside
+  # the production queue. All pushes (including explicit tags), schedules
+  # and manual dispatches retain the existing shared production lock.
+  group: ${{ github.event_name == 'pull_request' && format('keirin-daily-board-ci-pr-{0}', github.event.pull_request.number) || 'keirin-daily-board' }}
   cancel-in-progress: false
   # Keep pending intake runs instead of replacing them with newer runs.
   queue: max
