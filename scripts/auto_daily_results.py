@@ -485,8 +485,10 @@ def process(entries, results, start, end, limit=4, write=False,
             elif write:
                 phase = "SHEETS_APPLY"
                 verify_approved_editor()
-                saved = apply_fn(sheet_payload, dry_run=False)
-                if (saved["summary"]["results"]["new"] != expected_delta or
+                expected_new = {"entries": 0, "results": expected_delta}
+                saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new)
+                if (saved.get("verifiedNew") != expected_new or
+                        saved["summary"]["results"]["new"] != expected_delta or
                         saved["summary"]["results"]["changed"] != 0):
                     raise RuntimeError("Saved result row count differs from dry-run")
                 item.update(status="SAVED_UNVERIFIED_RESULTS", saved=True,
@@ -501,7 +503,8 @@ def process(entries, results, start, end, limit=4, write=False,
             # raw exception strings. Preserve original failure cause for routing.
             underlying = exc.__cause__ if getattr(exc, "source_stage", None) and exc.__cause__ else exc
             reason = classify_result_hold(underlying, phase)
-            item.update(status="SOURCE_OR_IDENTITY_REVIEW_NO_WRITE",
+            item.update(status=("SHEETS_APPLY_UNCONFIRMED" if phase == "SHEETS_APPLY"
+                                else "SOURCE_OR_IDENTITY_REVIEW_NO_WRITE"),
                         errorType=type(underlying).__name__,
                         failurePhase=phase,
                         reasonCode=reason,
@@ -533,6 +536,8 @@ def process(entries, results, start, end, limit=4, write=False,
 
 
 def self_test():
+    from upsert_daily_sheets import test_automatic_append
+    test_automatic_append()
     # Validate every configured workflow batch against the actual runtime guard.
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/update-daily-board.yml"
     commands = [line for line in workflow.read_text(encoding="utf-8").splitlines()
@@ -743,11 +748,14 @@ def self_test():
     else:
         raise AssertionError("Stale/forged comparison was accepted")
     calls = []
-    def pretend_apply(data, dry_run=True):
+    def pretend_apply(data, dry_run=True, *, expected_new=None):
         assert set(data) == {"entries", "results", "sourceNote"}
         calls.append(dry_run)
+        if not dry_run:
+            assert expected_new == {"entries": 0, "results": 7}
         return {"summary": {"entries": {"new": 0, "changed": 0},
-                            "results": {"new": 7, "changed": 0}}}
+                            "results": {"new": 7, "changed": 0}},
+                "verifiedNew": expected_new}
     start = datetime.strptime(day, "%Y-%m-%d").date()
     summary = process(records, [], start, start, collect_fn=lambda *a: actual,
                       apply_fn=pretend_apply)
@@ -892,10 +900,11 @@ def self_test():
     only_missing = safe_missing_result_payload(complete_candidate, preexisting, records)
     assert [x["number"] for x in only_missing["results"]] == [4, 5, 6, 7]
     partial_calls = []
-    def partial_apply(data, dry_run=True):
+    def partial_apply(data, dry_run=True, *, expected_new=None):
         partial_calls.append((dry_run, len(data["results"])))
         return {"summary": {"entries": {"new": 0, "changed": 0},
-                            "results": {"new": len(data["results"]), "changed": 0}}}
+                            "results": {"new": len(data["results"]), "changed": 0}},
+                "verifiedNew": expected_new}
     repaired = process(records, preexisting, start, start, collect_fn=lambda *a: actual,
                        apply_fn=partial_apply)
     assert repaired["eligibleTotal"] == 1 and repaired["eligibleExamined"] == 1
