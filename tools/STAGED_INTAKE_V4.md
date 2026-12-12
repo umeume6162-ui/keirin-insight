@@ -43,7 +43,7 @@
 
 ## 4. 選手ID照合（別の合格条件）
 - **新規の直接取得はKEIRIN.JP公式プロフィール1原典を正本とする。別媒体の4項目一致は必須にしない。** 公式本文で登録番号（先頭0を含む6桁）を読み、プロフィールURLの番号と一致し、公式本文の氏名・府県・期別で既存出走表／正式成績の候補本人と一意に結合できること。登録番号が既存台帳で空欄なら、推測せず公式本文から取得する。公式URLが取得できない、番号や本人が矛盾する、同一人物の別番号・別人の同番号・同一キーの衝突は保留。別媒体は任意の補助で、公式の代替にしない。
-- 取得は読取専用の `python tools/read_official_rider_profile.py --url <実URL> --name <氏名> --prefecture <府県> --period <期別>` を再利用できる。原HTML取得日時（JST）・SHA-256・証拠ID・元台帳の行・衝突検査を既存証拠台帳へ保存し、本人キー・公式番号・証拠を保存後再読してから公開する。単独原典を2媒体一致と表示しない。新方式の `officialVerification.method=keirin_jp_direct_verified` と `sourceProof.kind=direct_official_profile_html` を使用。既存の `two_distinct_sites_agree` は履歴のまま有効とし、再登録や書換えをしない。
+- 取得は読取専用の `python tools/read_official_rider_profile.py --url <実URL> --name <氏名> --prefecture <府県> --period <期別>` を再利用できる。既存 `check-publication-feeds.yml` のmain手動実行では所有者が `official_profile` に実URL・氏名・府県・期別を `|` 区切りで1件指定できる。数量プレビューとの混在、main以外、所有者以外は拒否し、既存明示pushトレーラーは維持する。pushは既存パス条件に合う変更時のみ起動し、空コミットでは起動しない。手動経路は原典読取のみで保存・公開しない。原HTML取得日時（JST）・SHA-256・証拠ID・元台帳の行・衝突検査を既存証拠台帳へ保存し、本人キー・公式番号・証拠を保存後再読してから公開する。単独原典を2媒体一致と表示しない。新方式の `officialVerification.method=keirin_jp_direct_verified` と `sourceProof.kind=direct_official_profile_html` を使用。既存の `two_distinct_sites_agree` は履歴のまま有効とし、再登録や書換えをしない。
 - Google`選手ID照合台帳`と`KI｜公式照合証拠`、正式`verified-rider-ids-feed-v1.json`を差分比較。既存証拠PASSで未公開の選手を優先し、なければ新規の未公開候補5～20人目安。証拠URL/日時/元台帳参照を保存・再読→本人/重複キー再検査→IDフィードのみ非強制差分更新。
 - URLの`www`有無や媒体による登録番号の表示形式の違いは元ページ同一性を限定確認し、6桁本人番号の一致ルールは維持。偽のURLや氏名部分一致だけで本人を確定しない。
 
