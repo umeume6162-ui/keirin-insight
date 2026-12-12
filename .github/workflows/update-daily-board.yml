@@ -486,6 +486,7 @@ jobs:
       # Every listed venue is processed in its own <=12R/108-car transaction.
       # Incomplete or conflicting venues are reported; no all-day 36R cap.
       - name: Auto-collect bounded today and tomorrow entries before daily feed
+        id: daily_entry_intake
         if: github.event_name == 'schedule'
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -496,22 +497,22 @@ jobs:
       # result eligibility; never infer completion from race number or venue.
       # Repeat the normal post-intake build below to include newly saved results.
       - name: Prepare current entry snapshot for result start-time gate
-        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && github.event_name == 'schedule' }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_daily_board.py --entries-only --out /tmp/ki-entry-gate.json
       - name: Refresh sourced start-time gate before result intake
-        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && github.event_name == 'schedule' }}
         run: python scripts/enrich_daily_start_times.py --feed /tmp/ki-entry-gate.json --limit 36
-      # Stored racecards are independently eligible for result retries. Even if
-      # today's venue-index fetch fails, keep this step running and retain the
-      # earlier step's failure status; never mark the workflow as successful.
+      # Per-venue source holds remain independent. A fatal entry step failure
+      # can conceal an uncertain append, so stop subsequent connected operations.
+      # Confirmed stored racecards can be retried on the next fresh ledger read.
       # Explicit main-only retry tag: [collect-daily-results] is never a PR credential path.
       # One explicitly tagged main push may retry bounded, guarded results without
       # re-running entry collection. Never enable this for PRs or ordinary pushes.
       - name: Collect source-and-entry validated daily results for completed stored races
         id: daily_result_intake
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_daily_results && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_daily_results && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           RETRY_RESULT_DATE: ${{ inputs.retry_result_date }}
@@ -655,18 +656,18 @@ jobs:
           PY
       - name: Build daily board
         id: build_daily_board
-        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_daily_board.py --out daily-board-feed-v1.json --archive-carryover /tmp/ki-daily-archive-carryover.json
       # Source identity and full rider field must agree before exposing startTime.
       - name: Enrich daily start times using the original racecard sources
-        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         run: python scripts/enrich_daily_start_times.py --limit 36
       # Single-source last-four-month stats remain unverified, never formal PASS.
       # Missing full rider identity or numeric S/B must remain on a bounded retry hold.
       - name: Enrich rider statistics only for complete identity-matched racecards
-        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/enrich_daily_rider_stats.py --limit 16 --save-lines
