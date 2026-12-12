@@ -1,0 +1,30 @@
+name: Check saved prediction viewer browser
+on:
+  pull_request:
+    paths:
+      - 'saved-predictions.html'
+      - 'saved-predictions.js'
+      - 'saved-predictions-v1.json'
+      - 'site-ui.css'
+      - 'tests/saved-predictions-browser.mjs'
+      - '.github/workflows/check-saved-predictions-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test-only browser dependency
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Test saved prediction viewer
+        run: node tests/saved-predictions-browser.mjs
