@@ -62,10 +62,13 @@ RIDER_NAME_ALIASES = {
 class RiderIdentityMismatch(ValueError):
     """Finite identity discrepancy markers; never emit raw names or page text."""
 
-    def __init__(self, car, fields):
+    def __init__(self, mismatches, source_attempts=()):
         super().__init__("Rider identity does not match pre-race sheet")
-        self.car = int(car)
-        self.fields = tuple(fields)
+        self.mismatches = tuple(sorted(
+            (int(car), tuple(fields)) for car, fields in mismatches))
+        # Keep the existing first-car diagnostic for consumers of schema v1.
+        self.car, self.fields = self.mismatches[0]
+        self.source_attempts = source_attempts
 
 
 def canonical_rider_name(value):
@@ -261,6 +264,7 @@ def candidate(key, rows, collect_fn=collect):
     snapshots = {int(r[5]): r for r in rows}
     left = observations[0]
     payload = []
+    identity_holds = []
     capture = datetime.now(JST).strftime("%Y-%m-%d %H:%M JST")
     for source in left["results"]:
         number = int(source["number"])
@@ -280,13 +284,18 @@ def candidate(key, rows, collect_fn=collect):
         if not guest and clean(old[8]).removesuffix("期") != clean(source["period"]).removesuffix("期"):
             mismatches.append("period")
         if mismatches:
-            raise RiderIdentityMismatch(number, mismatches)
+            identity_holds.append((number, mismatches))
+            continue
         payload.append(dict(date=day, trackCode=code, track=track, race=int(race),
                             className=old[4], number=number, name=old[6],
                             prefecture=old[7], period=old[8],
                             finish=source["finish"], method=canonical_method(source["method"]),
                             exception=source["exception"], sourceUrl=left["sourceUrl"],
                             capturedAt=capture))
+    # Evaluate the entire validated field, but reject the whole race before
+    # any dry-run or write when even one rider does not match.
+    if identity_holds:
+        raise RiderIdentityMismatch(identity_holds, observation.get("sourceAttempts", []))
     if len(payload) != len(rows):
         raise ValueError("Incomplete result")
     if len(observations) == 1:
@@ -500,6 +509,9 @@ def process(entries, results, start, end, limit=4, write=False,
             if isinstance(underlying, RiderIdentityMismatch):
                 item["identityMismatch"] = {"car": underlying.car,
                                             "fields": list(underlying.fields)}
+                item["identityMismatches"] = [
+                    {"car": car, "fields": list(fields)}
+                    for car, fields in underlying.mismatches]
             if getattr(exc, "source_attempts", None):
                 item["sourceAttempts"] = exc.source_attempts
             if getattr(exc, "source_stage", None) in (
@@ -617,6 +629,38 @@ def self_test():
                     collect_fn=lambda *a: actual, apply_fn=lambda *a, **k: None)
     assert probe["results"][0]["identityMismatch"] == {
         "car": 3, "fields": ["name", "period"]}
+    assert probe["results"][0]["identityMismatches"] == [
+        {"car": 3, "fields": ["name", "period"]}]
+    # Multiple differences in a complete field must all be reported, with
+    # neither a dry-run nor an actual write, even when write=True.
+    broken[5][7] = "大阪"
+    def forbidden_apply(*args, **kwargs):
+        raise AssertionError("Identity hold reached Sheets")
+    complete_hold = process(broken, [], start, start, write=True,
+                            collect_fn=lambda *a: actual, apply_fn=forbidden_apply)
+    held = complete_hold["results"][0]
+    assert held["reasonCode"] == "ENTRY_RIDER_IDENTITY_MISMATCH"
+    assert held["identityMismatches"] == [
+        {"car": 3, "fields": ["name", "period"]},
+        {"car": 6, "fields": ["prefecture"]}]
+    assert complete_hold["savedCount"] == 0
+    assert "別人" not in json.dumps(held, ensure_ascii=False)
+    # Same behavior for nine-car fields and the single-source path.
+    nine_obs = {**left, "race": {**race_data, "expectedCars": 9, "className": "S1"},
+                "results": riders + [dict(number=n, name=f"選手 {n}",
+                    prefecture="埼玉", period="93", finish=str(n), method="",
+                    exception="") for n in (8, 9)]}
+    broken_nine = [list(row) for row in nine]
+    broken_nine[0][6] = "別人"
+    broken_nine[8][8] = "999"
+    try:
+        candidate(day+"|26|1", broken_nine, collect_fn=lambda *a: {
+            "observations": [nine_obs], "sourcePairMode": "SINGLE_SOURCE_ENTRY_MATCH"})
+    except RiderIdentityMismatch as exc:
+        assert exc.mismatches == ((1, ("name",)), (9, ("period",)))
+    else:
+        raise AssertionError("Nine-car identity hold was accepted")
+
     mixed_result = candidate(day+"|26|1", mixed, collect_fn=lambda *a: actual)
     assert [r["className"] for r in mixed_result["results"]] == [r[4] for r in mixed]
     single = {"observations": [left], "sourcePairMode": "SINGLE_SOURCE_ENTRY_MATCH"}
