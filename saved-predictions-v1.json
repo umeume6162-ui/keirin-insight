@@ -1,0 +1,133 @@
+{
+  "schema": "ri-saved-predictions-v1",
+  "mode": "manual-source-snapshot",
+  "records": [
+    {
+      "sport": "jra",
+      "raceId": "2026-12-12-CHUKYO-11",
+      "day": "2026-12-12",
+      "venue": "中京",
+      "race": 11,
+      "title": "中日新聞杯",
+      "scheduledStart": "2026-12-12T15:45:00+09:00",
+      "predictionId": "JRA-PRED-20261212-CHUKYO11-120647",
+      "predictedAt": "2026-12-12T12:06:47+09:00",
+      "state": "provisional",
+      "sourceRows": "26–33",
+      "sourceUrl": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0107202604031120261212%2FA2",
+      "marks": [
+        {
+          "number": 17,
+          "name": "サヴォアフェール",
+          "mark": "◎"
+        },
+        {
+          "number": 6,
+          "name": "ジーティーアダマン",
+          "mark": "○"
+        },
+        {
+          "number": 12,
+          "name": "ライヒスアドラー",
+          "mark": "▲"
+        },
+        {
+          "number": 7,
+          "name": "サクラファレル",
+          "mark": "☆"
+        },
+        {
+          "number": 11,
+          "name": "セキトバイースト",
+          "mark": "△"
+        },
+        {
+          "number": 5,
+          "name": "アスクセクシーモア",
+          "mark": "△"
+        },
+        {
+          "number": 2,
+          "name": "ミッキーゴールド",
+          "mark": "△"
+        },
+        {
+          "number": 8,
+          "name": "アラタマフェーヴル",
+          "mark": "穴"
+        }
+      ],
+      "ticketText": "",
+      "pointsText": "",
+      "note": "原本保存時点の予想。発走直前情報未確認・結果未照合。"
+    },
+    {
+      "sport": "jra",
+      "raceId": "2026-12-12-CHUKYO-11",
+      "day": "2026-12-12",
+      "venue": "中京",
+      "race": 11,
+      "title": "中日新聞杯",
+      "scheduledStart": "2026-12-12T15:45:00+09:00",
+      "predictionId": "JRA-PRED-20261212-CHUKYO11-121234",
+      "predictedAt": "2026-12-12T12:12:34+09:00",
+      "state": "provisional",
+      "sourceRows": "34–42",
+      "sourceUrl": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0107202604031120261212%2FA2",
+      "marks": [
+        {
+          "number": 6,
+          "name": "ジーティーアダマン",
+          "mark": "◎"
+        },
+        {
+          "number": 17,
+          "name": "サヴォアフェール",
+          "mark": "○"
+        },
+        {
+          "number": 7,
+          "name": "サクラファレル",
+          "mark": "▲"
+        },
+        {
+          "number": 12,
+          "name": "ライヒスアドラー",
+          "mark": "☆"
+        },
+        {
+          "number": 11,
+          "name": "セキトバイースト",
+          "mark": "△"
+        },
+        {
+          "number": 5,
+          "name": "アスクセクシーモア",
+          "mark": "△"
+        },
+        {
+          "number": 2,
+          "name": "ミッキーゴールド",
+          "mark": "△"
+        },
+        {
+          "number": 8,
+          "name": "アラタマフェーヴル",
+          "mark": "穴"
+        },
+        {
+          "number": 3,
+          "name": "グランディア",
+          "mark": "注"
+        }
+      ],
+      "ticketText": "研究上の候補：3連単2頭軸マルチ6・17 相手7・12・11／3連複BOX 6・17・7・12・11",
+      "pointsText": "18点＋10点＝28点",
+      "note": "原本保存時点の予想。発走直前情報未確認・結果未照合。"
+    }
+  ],
+  "coverage": {
+    "ki": "発走前保存時点を確認できる公開対象が未登録",
+    "jra": "確認済み中日新聞杯2版のみ。全レースの自動連携は未実装。"
+  }
+}
