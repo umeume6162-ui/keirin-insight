@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 420
+    "rows": 422
   },
   "riders": [
     {
@@ -10277,6 +10277,62 @@
           "evidenceRef": "OFFICIAL-ID-20261212-014986",
           "retrievedAt": "2026-12-12T11:57:26+09:00",
           "profileSha256": "e2e5a99a907205355a4c8345127079f6e2eac996a9b82fecc3d514b9f6d05cec"
+        }
+      }
+    },
+    {
+      "id": "013660",
+      "name": "徳吉 広紀",
+      "prefecture": "福岡",
+      "period": "84",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013660",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013660",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013660"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-013660",
+          "retrievedAt": "2026-12-12T12:19:38+09:00",
+          "profileSha256": "4e594e10ffa6dd00dfe243252b5c03ab4824b1aae19f87877c9cafeb3d421236"
+        }
+      }
+    },
+    {
+      "id": "013423",
+      "name": "増田 利明",
+      "prefecture": "静岡",
+      "period": "81",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=013423",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=013423",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=013423"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-013423",
+          "retrievedAt": "2026-12-12T12:19:42+09:00",
+          "profileSha256": "6f8c9f5f933944408c707da2a3f48fc358c70fce323ad3dd43149ebbee07adce"
         }
       }
     }
