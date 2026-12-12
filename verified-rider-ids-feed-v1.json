@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 417
+    "rows": 420
   },
   "riders": [
     {
@@ -10193,6 +10193,90 @@
           "evidenceRef": "OFFICIAL-ID-20261212-015598",
           "retrievedAt": "2026-12-12T05:44:16+09:00",
           "profileSha256": "a9073ec8fca40f33656fb5a139879593937ded38d7138e2d3bf24d3c433c514d"
+        }
+      }
+    },
+    {
+      "id": "015693",
+      "name": "松田 昂己",
+      "prefecture": "茨城",
+      "period": "123",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015693",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015693",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015693"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-015693",
+          "retrievedAt": "2026-12-12T11:57:18+09:00",
+          "profileSha256": "d912995f766d9e3580bb3425636798a2fe8aa22f2a2b7c80b1e7816a901368da"
+        }
+      }
+    },
+    {
+      "id": "015614",
+      "name": "治田 知也",
+      "prefecture": "新潟",
+      "period": "121",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=015614",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=015614",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=015614"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-015614",
+          "retrievedAt": "2026-12-12T11:57:22+09:00",
+          "profileSha256": "46c5ef221e8aada09cbb311fd199ca8242d4b5ef734c87e6beba1a605e7827d3"
+        }
+      }
+    },
+    {
+      "id": "014986",
+      "name": "三浦 綾",
+      "prefecture": "宮城",
+      "period": "105",
+      "verifiedDate": "2026-12-12",
+      "source": "https://www.keirin.jp/pc/racerprofile?snum=014986",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://www.keirin.jp/pc/racerprofile?snum=014986",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://www.keirin.jp/pc/racerprofile?snum=014986"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-014986",
+          "retrievedAt": "2026-12-12T11:57:26+09:00",
+          "profileSha256": "e2e5a99a907205355a4c8345127079f6e2eac996a9b82fecc3d514b9f6d05cec"
         }
       }
     }
