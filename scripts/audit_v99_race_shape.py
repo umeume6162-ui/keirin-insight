@@ -322,6 +322,51 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
     }
 
 
+def daily_coverage_window(v99_rows, entry_rows, result_rows, end_day):
+    """Compare seven completed JST dates using the same already-read ledgers.
+
+    Stored row coverage is migration evidence only, not proof of official
+    completeness, provenance, or permission to stop the legacy writer.
+    """
+    from datetime import timedelta
+
+    end = date.fromisoformat(end_day)
+    count_fields = (
+        "legacy", "dailyResults", "dailyOnly", "legacyOnly",
+        "legacyOnlyNoEntry", "legacyOnlyEntryNeedsReview",
+        "legacyOnlyEntryReadyForResultReview",
+    )
+    scalar_fields = (
+        "sharedRaceCarRowMismatch", "sharedSameUniqueCars",
+        "sharedNameComparable", "sharedNameTextMismatch",
+        "sharedRankComparable", "sharedRankTextMismatch",
+        "legacyOnlyEntrySameUniqueCars", "legacyOnlyEntryNameComparable",
+        "legacyOnlyEntryNameTextMismatch",
+    )
+    days = []
+    for offset in range(6, -1, -1):
+        day = (end - timedelta(days=offset)).isoformat()
+        current = daily_coverage(v99_rows, entry_rows, result_rows, day)
+        days.append({key: current[key] for key in (
+            "date", *count_fields, *scalar_fields, "duplicateCarRaces")})
+    totals = {key: {unit: sum(day[key][unit] for day in days)
+                    for unit in ("races", "carRows")} for key in count_fields}
+    totals.update({key: sum(day[key] for day in days) for key in scalar_fields})
+    totals["duplicateCarRaces"] = {
+        label: sum(day["duplicateCarRaces"][label] for day in days)
+        for label in ("legacy", "entries", "results")}
+    return {
+        "readOnly": True,
+        "formalPass": False,
+        "startDate": days[0]["date"],
+        "endDate": days[-1]["date"],
+        "daysWithLegacyRows": sum(day["legacy"]["races"] > 0 for day in days),
+        "daysWithDailyResults": sum(day["dailyResults"]["races"] > 0 for day in days),
+        "days": days,
+        "totals": totals,
+    }
+
+
 def read_grid_tables(session, token, sheet_id, chunk_size=2000, *, include_daily=False):
     """Read the entire current grid, including ranges after an empty block.
 
@@ -575,6 +620,27 @@ def test_daily_coverage():
     results[2][6] = ""
     assert daily_coverage(old, entries, results, day)["sharedNameComparable"] == 0
     assert daily_coverage(old, entries, results, "2026-11-02")["legacy"]["races"] == 0
+
+    # Seven distinct dates including empty dates, without pooling race keys.
+    def move_day(row, new_day):
+        return [value.replace(day, new_day) if isinstance(value, str) else value
+                for value in row]
+    next_day = "2026-11-02"
+    later = [move_day(row, next_day) for row in old[1:]]
+    later_results = [move_day(row, next_day) for row in results[1:]]
+    weekly = daily_coverage_window(
+        old + later, entries, results + later_results, "2026-11-07")
+    assert weekly["readOnly"] and weekly["formalPass"] is False
+    assert weekly["startDate"] == day and weekly["endDate"] == "2026-11-07"
+    assert len(weekly["days"]) == 7
+    assert weekly["daysWithLegacyRows"] == weekly["daysWithDailyResults"] == 2
+    assert weekly["totals"]["legacy"] == {"races": 10, "carRows": 70}
+    assert weekly["totals"]["legacyOnly"] == {"races": 6, "carRows": 42}
+    assert weekly["totals"]["duplicateCarRaces"]["results"] == 2
+    assert weekly["days"][-1]["legacy"]["races"] == 0
+    assert all("reviewRaceKeySamples" not in item for item in weekly["days"])
+    assert weekly["totals"]["sharedRankTextMismatch"] == 2
+
 
 
 def main():

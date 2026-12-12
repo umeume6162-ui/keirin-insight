@@ -252,7 +252,7 @@ jobs:
           import json
           from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
-          from audit_v99_race_shape import live_tables, audit, meeting_coverage, daily_coverage
+          from audit_v99_race_shape import live_tables, audit, meeting_coverage, daily_coverage, daily_coverage_window
           try:
               v99, v100, cancelled, entries, results = live_tables(include_daily=True)
               result = audit(v99, sample_limit=0)
@@ -267,6 +267,7 @@ jobs:
               summary["gridRows"] = [len(v99), len(v100), len(cancelled)]
               previous_day = (datetime.now(ZoneInfo("Asia/Tokyo")).date() - timedelta(days=1)).isoformat()
               summary["previousDayCoverage"] = daily_coverage(v99, entries, results, previous_day)
+              summary["completedSevenDayCoverage"] = daily_coverage_window(v99, entries, results, previous_day)
           except Exception:
               # Never include private row data or authenticated response bodies.
               raise SystemExit("V99_READONLY_AUDIT_FAILED; no writes") from None
