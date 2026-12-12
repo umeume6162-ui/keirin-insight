@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'tools/**'
+      - 'v2/**'
       - 'jra-research.html'
       - 'prediction-log.*'
       - 'prediction-workbench.js'
@@ -11,6 +12,7 @@ on:
   pull_request:
     paths:
       - 'tools/**'
+      - 'v2/**'
       - 'jra-research.html'
       - 'prediction-log.*'
       - 'prediction-workbench.js'
@@ -28,6 +30,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test V2 offline common contract (no connected access)
+        run: python v2/intake_contract.py --self-test
       - name: Test missing-line candidate queue
         run: python tools/plan_missing_lines.py --self-test
       - name: Check full-roster prediction input guards
