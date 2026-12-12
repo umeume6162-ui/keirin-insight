@@ -228,7 +228,10 @@ def self_test():
     assert stopped["deferredVenues"] == 3 and not stopped["coverageComplete"]
     assert stopped["writeUnconfirmedCount"] == 1 and stopped["stoppedAfterUnconfirmedWrite"]
     assert stopped["counts"]["new"] == 0 and not stopped["venues"][0]["saved"]
-    assert observed == [("静岡", True), ("静岡", False)]
+    # Discovery returns canonical venue names in sorted order, not HTML order.
+    assert list(list_venue_links(race_list)) == ["前橋", "奈良", "松山", "静岡"]
+    assert stopped["venues"][0]["track"] == "前橋"
+    assert observed == [("前橋", True), ("前橋", False)]
     print("SELF_TEST_OK: uncertain entry append stops subsequent venues and dates")
     print("SELF_TEST_OK: 48R across four venues, isolated writes, conflict skip and incomplete coverage")
 
@@ -273,5 +276,9 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        print("DAILY_AUTO_ABORT: " + type(exc).__name__, file=sys.stderr)
+        if "--self-test" in sys.argv:
+            import traceback
+            traceback.print_exc()
+        else:
+            print("DAILY_AUTO_ABORT: " + type(exc).__name__, file=sys.stderr)
         sys.exit(1)
