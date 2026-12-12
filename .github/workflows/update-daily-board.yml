@@ -133,6 +133,8 @@ permissions:
 concurrency:
   group: keirin-daily-board
   cancel-in-progress: false
+  # Keep pending intake runs instead of replacing them with newer runs.
+  queue: max
 jobs:
   update:
     runs-on: ubuntu-latest
