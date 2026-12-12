@@ -540,7 +540,7 @@
       "joinRate": [
         {
           "label": "馬マスター結合率",
-          "numerator": 606,
+          "numerator": 664,
           "denominator": 3809,
           "history": [
             {
@@ -590,6 +590,12 @@
               "sequence": 8,
               "numerator": 606,
               "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 9,
+              "numerator": 664,
+              "denominator": 3809
             }
           ]
         }
@@ -598,11 +604,11 @@
       "measuredOn": "2026-12-12"
     },
     "horses": {
-      "total": 622,
+      "total": 680,
       "unit": "頭",
       "countBasis": "馬マスター保存数",
       "daily": null,
-      "change": 11,
+      "change": 58,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -648,6 +654,11 @@
           "date": "2026-12-12",
           "sequence": 6,
           "total": 622
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 7,
+          "total": 680
         }
       ],
       "measuredOn": "2026-12-12",
@@ -655,11 +666,11 @@
       "notes": "馬マスターの登録数。血統の確認済み頭数とは別。"
     },
     "pedigree": {
-      "total": 621,
+      "total": 679,
       "unit": "頭",
       "countBasis": "父・母・母父記載済み馬マスター",
       "daily": null,
-      "change": 11,
+      "change": 58,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
@@ -701,6 +712,11 @@
           "date": "2026-12-12",
           "sequence": 6,
           "total": 621
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 7,
+          "total": 679
         }
       ],
       "measuredOn": "2026-12-12",
