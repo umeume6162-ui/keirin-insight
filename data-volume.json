@@ -156,7 +156,7 @@
       "unit": "R",
       "countBasis": "正式公開ライン",
       "daily": null,
-      "change": 30,
+      "change": 0,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
