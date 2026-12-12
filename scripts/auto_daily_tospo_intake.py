@@ -86,6 +86,8 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
         stage = "COLLECT_SOURCE"
         try:
             payload, missing = collect(day, track, VENUE_CODES[track], index_html, loader, before_start=True)
+            if missing:
+                record["raceFailures"] = missing
             stage = "VALIDATE_RACECARDS"
             race_count = check_venue_payload(day, track, payload)
             stage = "COMPARE_SHEET"
@@ -115,6 +117,9 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
                            "failurePhase": stage, "errorType": type(exc).__name__})
             if isinstance(exc, RacecardDiscoveryError):
                 record["reasonCode"] = exc.reason_code
+                if exc.race_failures:
+                    record["raceFailures"] = exc.race_failures
+                    record["incompleteRaces"] = len(exc.race_failures)
         details.append(record)
     counts = {"races": sum(x.get("races", 0) for x in details),
               "entries": sum(x.get("entries", 0) for x in details),
@@ -182,6 +187,16 @@ def self_test():
         assert hold["failurePhase"] == "COLLECT_SOURCE"
         assert hold["reasonCode"] == "NO_MATCHING_VENUE_DATE"
         assert "private details" not in json.dumps(hold)
+    failures = [{"race": 1, "reasonCode": "RACECARD_VALIDATION_ERROR"}]
+    failure = RacecardDiscoveryError("RACECARD_VALIDATION_ERROR", "private details", race_failures=failures)
+    with (patch.object(mod, "collect", side_effect=failure),
+          patch.object(mod, "apply") as write_attempt):
+        result = run("2026-11-24", race_list, max_venues=1)
+        assert result["counts"]["incompleteRaces"] == 1
+        assert result["venues"][0]["raceFailures"] == failures
+        assert not result["venues"][0]["saved"]
+        assert "private details" not in json.dumps(result)
+        write_attempt.assert_not_called()
     print("SELF_TEST_OK: 48R across four venues, isolated writes, conflict skip and incomplete coverage")
 
 
