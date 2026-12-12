@@ -2,13 +2,24 @@
 function validateTickets(r){
  if(!r.ticketText&&!r.pointsText)return 0;
  if(r.sport!=="jra")throw Error("未対応の券種形式");
- const m=/^研究上の候補：3連単2頭軸マルチ(\d{1,2})・(\d{1,2}) 相手(\d{1,2}(?:・\d{1,2})*)／3連複BOX (\d{1,2}(?:・\d{1,2})*)$/.exec(r.ticketText);
- if(!m)throw Error("未対応の買い目形式");
- const a=[Number(m[1]),Number(m[2])],b=m[3].split("・").map(Number),c=m[4].split("・").map(Number),allowed=new Set(r.marks.map(x=>x.number));
- if(new Set([...a,...b]).size!==a.length+b.length||new Set(c).size!==c.length||c.length<3||[...a,...b,...c].some(n=>!allowed.has(n)))throw Error("買い目番号の重複・不一致");
+ const common=/^研究上の候補：3連単2頭軸マルチ(\d{1,2})・(\d{1,2}) 相手(\d{1,2}(?:・\d{1,2})*)／(.+)$/.exec(r.ticketText);
+ if(!common)throw Error("未対応の買い目形式");
+ const a=[Number(common[1]),Number(common[2])],b=common[3].split("・").map(Number),allowed=new Set(r.marks.map(x=>x.number));
+ if(new Set([...a,...b]).size!==a.length+b.length||[...a,...b].some(n=>!allowed.has(n)))throw Error("買い目番号の重複・不一致");
  const ordered=new Set(),unordered=new Set();
  for(const n of b){const [x,y,z]=[...a,n];for(const p of [[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]])ordered.add(p.join("-"));}
- for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++)for(let k=j+1;k<c.length;k++)unordered.add([c[i],c[j],c[k]].sort((x,y)=>x-y).join("-"));
+ const legacy=/^3連複BOX (\d{1,2}(?:・\d{1,2})*)$/.exec(common[4]);
+ const flow=/^3連複2頭軸流し(\d{1,2})・(\d{1,2}) 相手(\d{1,2}(?:・\d{1,2})*)$/.exec(common[4]);
+ if(legacy){
+  const c=legacy[1].split("・").map(Number);
+  if(new Set(c).size!==c.length||c.length<3||c.some(n=>!allowed.has(n)))throw Error("BOX番号の重複・不一致");
+  for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++)for(let k=j+1;k<c.length;k++)unordered.add([c[i],c[j],c[k]].sort((x,y)=>x-y).join("-"));
+ }else if(flow){
+  const axes=[Number(flow[1]),Number(flow[2])],c=flow[3].split("・").map(Number);
+  const expected=[...allowed].filter(n=>!axes.includes(n));
+  if(b.length!==3||new Set(axes).size!==2||axes.some(n=>!a.includes(n))||new Set([...axes,...c]).size!==axes.length+c.length||c.length!==expected.length||c.some(n=>!expected.includes(n)))throw Error("新方式の軸・全印・重複検査に失敗しました");
+  for(const n of c)unordered.add([...axes,n].sort((x,y)=>x-y).join("-"));
+ }else throw Error("未対応の買い目形式");
  const p=/^(\d+)点＋(\d+)点＝(\d+)点$/.exec(r.pointsText);
  const total=ordered.size+unordered.size;
  if(!p||Number(p[1])!==ordered.size||Number(p[2])!==unordered.size||Number(p[3])!==total)throw Error("買い目点数不一致");
