@@ -11,7 +11,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 SHEET_ID = "1gCe5q5STYH0T8XKqxJbVawB0Cl8TPsCISFJiRUdA02M"
-SOURCES = ("AI事前出走スナップ", "V99選手結果蓄積")
 JST = ZoneInfo("Asia/Tokyo")
 
 def clean(value):
@@ -30,9 +29,9 @@ def fetch_sheets(*, entries_only=False):
     )
     creds.refresh(google.auth.transport.requests.Request())
     url = "https://sheets.googleapis.com/v4/spreadsheets/" + SHEET_ID + "/values:batchGet"
-    ranges = ["'AI事前出走スナップ'!A1:O250", "'KI｜日次出走表'!A1:O"]
+    ranges = ["'KI｜日次出走表'!A1:O"]
     if not entries_only:
-        ranges.extend(["'V99選手結果蓄積'!A1:W10000", "'KI｜日次結果'!A1:O"])
+        ranges.append("'KI｜日次結果'!A1:O")
     params = [("ranges", name) for name in ranges]
     response = requests.get(url, params=params, headers={"Authorization": "Bearer " + creds.token}, timeout=50)
     response.raise_for_status()
@@ -108,8 +107,13 @@ def build(entry_values, result_values, today):
         # Recorded = input data present, NOT two-source PASS or confirmed finish.
         race["expectedCount"] = size
     races.sort(key=lambda x: (x["date"], x["track"], x["race"]))
+    return daily_board(today, races, latest_entries, latest_results)
+
+
+def daily_board(today, races, latest_entries="", latest_results=""):
     return {"schema": "ki-daily-board-v1", "targetDate": today.isoformat(),
-            "windowStart": start.isoformat(), "windowEnd": end.isoformat(),
+            "windowStart": (today - timedelta(days=2)).isoformat(),
+            "windowEnd": (today + timedelta(days=2)).isoformat(),
             "sourceLatest": {"entries": latest_entries or None, "results": latest_results or None},
             "verification": "source_sheet_unverified_do_not_treat_as_formal_PASS",
             "races": races,
@@ -117,7 +121,7 @@ def build(entry_values, result_values, today):
                         "resultRows": sum(len(x["results"]) for x in races)}}
 
 def merge_new(board, entry_values, result_values, today, *, window=None):
-    """Prefer fresh intake tabs for the same race, while retaining legacy archive only as fallback.
+    """Merge daily intake tabs into the viewing feed.
 
     Fresh results do not invent missing pre-race entries and do not get marked PASS.
     """
@@ -328,7 +332,9 @@ def main():
         test_day=datetime.strptime("2026-11-23","%Y-%m-%d").date()
         out=merge_new(build([["header"]*15],[["header"]*23],test_day),
                       [entry_header,entry],[result_header,result],test_day)
-        gate = merge_new(build([["header"] * 15], None, test_day),
+        assert merge_new(daily_board(test_day, []),
+                         [entry_header, entry], [result_header, result], test_day) == out
+        gate = merge_new(daily_board(test_day, []),
                          [entry_header, entry], None, test_day)
         assert gate["races"][0]["entries"] == out["races"][0]["entries"]
         assert not gate["races"][0]["results"] and gate["sourceLatest"]["results"] is None
@@ -378,12 +384,15 @@ def main():
         results = json.loads(Path(args.results_fixture).read_text(encoding="utf8"))
         fresh_entries = [list(["開催日","場コード","競輪場","R","級班","車番","選手名","府県","期別","発走前ライン","元URL","取得日時JST","収集状態","レースキー","ソースID"])]
         fresh_results = [list(["開催日","場コード","競輪場","R","級班","車番","選手名","府県","期別","着順原文","決まり手","個人状況・例外","元URL","取得日時JST","レースキー"])]
+        board = build(entries, results, today)
     elif args.entries_only:
-        entries, fresh_entries = fetch_sheets(entries_only=True)
-        results = fresh_results = None
+        fresh_entries, = fetch_sheets(entries_only=True)
+        fresh_results = None
+        board = daily_board(today, [])
     else:
-        entries, fresh_entries, results, fresh_results = fetch_sheets()
-    out = merge_new(build(entries, results, today), fresh_entries, fresh_results, today)
+        fresh_entries, fresh_results = fetch_sheets()
+        board = daily_board(today, [])
+    out = merge_new(board, fresh_entries, fresh_results, today)
     if args.archive_carryover:
         carryover = carryover_board(fresh_entries, fresh_results, today)
         args.archive_carryover.write_text(json.dumps(carryover, ensure_ascii=False), encoding="utf8")
