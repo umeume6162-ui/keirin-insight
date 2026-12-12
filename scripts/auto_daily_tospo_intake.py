@@ -105,9 +105,11 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
                 record["status"] = "UNCHANGED_NO_WRITE"
             else:
                 stage = "SAVE_AND_REREAD"
-                saved = apply(payload, dry_run=False)
+                expected_new = {"entries": summary["new"], "results": 0}
+                saved = apply(payload, dry_run=False, expected_new=expected_new)
                 saved_entries = saved["summary"]["entries"]
-                if (saved_entries["new"] != summary["new"] or
+                if (saved.get("verifiedNew") != expected_new or
+                        saved_entries["new"] != summary["new"] or
                         saved_entries["changed"] != 0):
                     raise RuntimeError("Actual write differs from dry-run")
                 record.update({"status": "SAVED_UNVERIFIED_ENTRIES", "saved": True})
@@ -161,13 +163,16 @@ def self_test():
         return {"entries": {str(i): row for i, row in enumerate(data["entries"])},
                 "results": {}}
     observed = []
-    def fake_apply(data, dry_run=True):
+    def fake_apply(data, dry_run=True, *, expected_new=None):
+        if not dry_run:
+            assert expected_new == {"entries": 84, "results": 0}
         track = data["entries"][0]["track"]
         observed.append((track, dry_run))
         changed = 1 if track == "松山" else 0
         return {"summary": {"entries":{"new":84 if dry_run else 84,
                                        "changed":changed,"unchanged":0},
-                            "results":{"new":0,"changed":0}}}
+                            "results":{"new":0,"changed":0}},
+                "verifiedNew": expected_new}
     with (patch.object(mod, "collect", side_effect=fake_collect),
           patch.object(mod, "prepare", side_effect=fake_prepare),
           patch.object(mod, "apply", side_effect=fake_apply),
