@@ -464,7 +464,7 @@
         },
         {
           "label": "馬ID記載率",
-          "numerator": 1316,
+          "numerator": 1332,
           "denominator": 3809,
           "history": [
             {
@@ -489,6 +489,12 @@
               "date": "2026-12-12",
               "sequence": 4,
               "numerator": 1316,
+              "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 5,
+              "numerator": 1332,
               "denominator": 3809
             }
           ]
@@ -522,7 +528,7 @@
       "joinRate": [
         {
           "label": "馬マスター結合率",
-          "numerator": 510,
+          "numerator": 526,
           "denominator": 3809,
           "history": [
             {
@@ -548,6 +554,12 @@
               "sequence": 4,
               "numerator": 510,
               "denominator": 3809
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 5,
+              "numerator": 526,
+              "denominator": 3809
             }
           ]
         }
@@ -556,11 +568,11 @@
       "measuredOn": "2026-12-12"
     },
     "horses": {
-      "total": 537,
+      "total": 553,
       "unit": "頭",
       "countBasis": "馬マスター保存数",
       "daily": null,
-      "change": 3,
+      "change": 16,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -586,6 +598,11 @@
           "date": "2026-12-12",
           "sequence": 2,
           "total": 537
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 553
         }
       ],
       "measuredOn": "2026-12-12",
@@ -593,11 +610,11 @@
       "notes": "馬マスターの登録数。血統の確認済み頭数とは別。"
     },
     "pedigree": {
-      "total": 536,
+      "total": 552,
       "unit": "頭",
       "countBasis": "父・母・母父記載済み馬マスター",
       "daily": null,
-      "change": 3,
+      "change": 16,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
@@ -619,6 +636,11 @@
           "date": "2026-12-12",
           "sequence": 2,
           "total": 536
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 552
         }
       ],
       "measuredOn": "2026-12-12",
