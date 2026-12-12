@@ -29,6 +29,7 @@ on:
       - 'rider-records-live.html'
       - 'prediction-log.js'
       - 'reconstruction-status.html'
+      - '.github/workflows/update-public-feeds.yml'
       - '.github/workflows/check-publication-feeds.yml'
   pull_request:
     paths:
@@ -59,6 +60,7 @@ on:
       - 'rider-records-live.html'
       - 'prediction-log.js'
       - 'reconstruction-status.html'
+      - '.github/workflows/update-public-feeds.yml'
       - '.github/workflows/check-publication-feeds.yml'
   workflow_dispatch:
     inputs:
