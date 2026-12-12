@@ -125,7 +125,7 @@
       "joinRate": [
         {
           "label": "正式結果とラインのレースキー結合率",
-          "numerator": 274,
+          "numerator": 279,
           "denominator": 355,
           "history": [
             {
@@ -144,6 +144,12 @@
               "sequence": 1,
               "numerator": 274,
               "denominator": 355
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 2,
+              "numerator": 279,
+              "denominator": 355
             }
           ]
         }
@@ -152,11 +158,11 @@
       "acquiredToday": null
     },
     "lines": {
-      "total": 302,
+      "total": 307,
       "unit": "R",
       "countBasis": "正式公開ライン",
       "daily": null,
-      "change": 0,
+      "change": 5,
       "period": null,
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -177,9 +183,14 @@
           "date": "2026-12-12",
           "sequence": 1,
           "total": 302
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 2,
+          "total": 307
         }
       ],
-      "notes": "結果のみ81R、ラインのみ28R。",
+      "notes": "結果のみ76R、ラインのみ28R。",
       "measuredOn": "2026-12-12",
       "acquiredToday": null
     },
