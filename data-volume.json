@@ -317,11 +317,11 @@
   },
   "jra": {
     "results": {
-      "total": 3793,
+      "total": 3809,
       "unit": "行",
       "countBasis": "全出走馬成績",
       "daily": null,
-      "change": 14,
+      "change": 16,
       "period": "2026-11-07～2026-12-06（12開催日）",
       "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
@@ -342,14 +342,19 @@
           "date": "2026-12-12",
           "sequence": 2,
           "total": 3793
+        },
+        {
+          "date": "2026-12-12",
+          "sequence": 3,
+          "total": 3809
         }
       ],
       "acquiredToday": null,
       "coverage": [
         {
           "label": "騎手名記載率",
-          "numerator": 3793,
-          "denominator": 3793,
+          "numerator": 3809,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -362,13 +367,19 @@
               "sequence": 2,
               "numerator": 3793,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3809,
+              "denominator": 3809
             }
           ]
         },
         {
           "label": "調教師名記載率",
-          "numerator": 3793,
-          "denominator": 3793,
+          "numerator": 3809,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -381,13 +392,19 @@
               "sequence": 2,
               "numerator": 3793,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3809,
+              "denominator": 3809
             }
           ]
         },
         {
           "label": "走破時計記載率",
-          "numerator": 3771,
-          "denominator": 3793,
+          "numerator": 3787,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -400,13 +417,19 @@
               "sequence": 2,
               "numerator": 3771,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3787,
+              "denominator": 3809
             }
           ]
         },
         {
           "label": "上がり3F記載率",
-          "numerator": 3707,
-          "denominator": 3793,
+          "numerator": 3723,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -419,13 +442,19 @@
               "sequence": 2,
               "numerator": 3707,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 3723,
+              "denominator": 3809
             }
           ]
         },
         {
           "label": "馬ID記載率",
-          "numerator": 1297,
-          "denominator": 3793,
+          "numerator": 1313,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -438,13 +467,19 @@
               "sequence": 2,
               "numerator": 1297,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 1313,
+              "denominator": 3809
             }
           ]
         },
         {
           "label": "血統充足率",
           "numerator": 78,
-          "denominator": 3793,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -457,6 +492,12 @@
               "sequence": 2,
               "numerator": 78,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 78,
+              "denominator": 3809
             }
           ]
         }
@@ -465,7 +506,7 @@
         {
           "label": "馬マスター結合率",
           "numerator": 507,
-          "denominator": 3793,
+          "denominator": 3809,
           "history": [
             {
               "date": "2026-12-12",
@@ -478,6 +519,12 @@
               "sequence": 2,
               "numerator": 507,
               "denominator": 3793
+            },
+            {
+              "date": "2026-12-12",
+              "sequence": 3,
+              "numerator": 507,
+              "denominator": 3809
             }
           ]
         }
