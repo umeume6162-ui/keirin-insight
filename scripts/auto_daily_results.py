@@ -40,6 +40,11 @@ def collect(*args):
 # Evidence-scoped source display differences; do not generalize all kanji.
 PREFECTURE_ALIASES = {"神奈": "神奈川", "北海": "北海道", "鹿児": "鹿児島", "和歌": "和歌山"}
 RIDER_NAME_ALIASES = {
+    # Result rows matched car, prefecture and graduation period, 2026-11-27/28.
+    "斎木翔多": "齋木翔多",  # Fukui 12R, car 3, Shizuoka 115
+    "桜木雄太": "櫻木雄太",  # Komatsushima 5R, car 3, Fukuoka 123
+    "国広哲治": "國廣哲治",  # Hiratsuka 1R, car 5, Saitama 84
+    "渡辺健": "渡邊健",      # Hiratsuka 3R, car 2, Aichi 76
     "国井裕樹": "國井裕樹", "斎藤輝彦": "齋藤輝彦",
     # Confirmed exact-name differences on 2026-11-23 Tamano 3R, 4R and 6R.
     # Never generalize to arbitrary kanji substitutions or other riders.
