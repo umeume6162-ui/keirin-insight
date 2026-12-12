@@ -17310,59 +17310,131 @@
     }
   },
   "holds": {
+    "2026-12-12|佐世保|1": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612128501",
+      "signature": "73fa950bb6f8cba3c4e3622b6e7e2a705a56aa6e05785289d8ba76fccf12fe86",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|佐世保|7": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612128507",
+      "signature": "ae5e965cf1437bded31297ddefb218dbb443d9b90d35a3736229c843d7ff6eef",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|佐世保|8": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612128508",
+      "signature": "810cbc5383a855ada6b983d5c2d945787f83bad1d90501f5ffd29326dd724a92",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|前橋|1": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612122201",
+      "signature": "0962e4490679117352d370b9bcba5b9058ffb3021477addf56ec14cd923a934e",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
     "2026-12-12|前橋|10": {
       "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612122210",
       "signature": "95ef59508ba8315acfe25c874c73956f1b7f83a5d5a32a7f3d5e433763570c5e",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|松戸|8": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612123108",
-      "signature": "0c98cb87b6318317ca57a6bea8a467ddcd2eaca4d8b1a84de20fb6984565ad2f",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|前橋|3": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612122203",
+      "signature": "0fc93eebd756d57f487f8fb9d150066efdffb822106fb1752c2fe3882f4c6a2f",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|玉野|2": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126102",
-      "signature": "1f6586525c2e46889232521184a59240d6a2126ea88460b5cafcaefe6dbcb4f1",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|前橋|7": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612122207",
+      "signature": "308c422e5a31f0a903c3e40452ff1f06b913067b5cf16b1e487b8d578d352ce2",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|玉野|3": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126103",
-      "signature": "977e10837d72b314563d500aca0bbc0ef8971987b0cd51e14dcfca487c4d6082",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|名古屋|1": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612124201",
+      "signature": "e8aa3c5f3181a90ff9cbcc19a6e37b4efbabb4ee24afa4296867d5bc57f3745c",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|玉野|4": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126104",
-      "signature": "8a0cb89dff268e49731aefa8e3124d8b0b5248745e870b598f4d8c3690b320bd",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|名古屋|3": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612124203",
+      "signature": "5939c18f3309f3f34d13abba1f9bf505526ad409b4a3fcfb840dfd390dd693c1",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|静岡|1": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612123801",
-      "signature": "9730f8bd74a71bf75b79f2eb2bb9f25185c78c943ae3551899845f4ced431f37",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|名古屋|4": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612124204",
+      "signature": "708ac23f8e413712735cc14724ad54b6415c276bfc2085b61052a5108171b765",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     },
-    "2026-12-12|静岡|5": {
-      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612123805",
-      "signature": "9851143a03f68e13cc92382ac6bf8eb1415a453e36117f84a2737c04523d3393",
-      "lastAttemptAt": "2026-12-12T18:33:24+09:00",
-      "nextRetryAt": "2026-12-12T22:33:24+09:00",
+    "2026-12-12|名古屋|5": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612124205",
+      "signature": "ebe6c2f35c2da07e8f1459252674461dfc0e430eb02fd1d2d8fb700f9cd9a71a",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|広島|12": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126212",
+      "signature": "c61f93f79e64e47045dbd8bd24661f591c902c980bf71bcca0c564660cade2be",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|広島|3": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126203",
+      "signature": "730ebf3b94588c79dcb79fe9b69f6e885d71e8bb6fa6396159e1debe4f5d0592",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|広島|5": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126205",
+      "signature": "7fee6be97551c6b891946771c36285d05db4f08b5a43530817bc56038703a69f",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|広島|7": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612126207",
+      "signature": "8605d8f8319aed4b3de1f6db765e7e03aecdf7115c18ec972e6c83fb009c5b15",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
+      "reasonType": "ValueError",
+      "reasonCode": "rider_identity_conflict"
+    },
+    "2026-12-12|松戸|4": {
+      "sourceUrl": "https://keirin.netkeiba.com/race/entry/?race_id=202612123104",
+      "signature": "6a88927ce0f3825b48389f3711b4ce5894397da86cfa180a8cad0e7248b87a6b",
+      "lastAttemptAt": "2026-12-12T23:35:45+09:00",
+      "nextRetryAt": "2026-12-13T03:35:45+09:00",
       "reasonType": "ValueError",
       "reasonCode": "rider_identity_conflict"
     }
