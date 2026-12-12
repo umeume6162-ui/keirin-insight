@@ -523,12 +523,19 @@ def process(entries, results, start, end, limit=4, write=False,
                     "SOURCE_POOL_UNAVAILABLE"):
                 item["sourceStage"] = exc.source_stage
         reports.append(item)
+        # A write may already have occurred. Never append more races in this
+        # invocation or allow a subsequent publication to hide uncertainty.
+        if item["status"] == "SHEETS_APPLY_UNCONFIRMED":
+            break
+    unconfirmed = sum(r["status"] == "SHEETS_APPLY_UNCONFIRMED" for r in reports)
     return {"schema": "ki-daily-result-intake-v1", "formalPass": False,
             "eligibleTotal": len(all_due_candidates), "eligibleDueTotal": len(due),
             "eligibleExamined": len(reports),
             "eligibleDeferred": len(due) - len(reports),
             "notYetDueCount": len(not_due), "notYetDueSample": not_due[:10],
-            "timeBudgetExceeded": len(reports) < len(selected),
+            "timeBudgetExceeded": not unconfirmed and len(reports) < len(selected),
+            "writeUnconfirmedCount": unconfirmed,
+            "stoppedAfterUnconfirmedWrite": bool(unconfirmed),
             "savedCount": sum(bool(r["saved"]) for r in reports),
             "partialExistingCount": len(incomplete_stored),
             "partialExisting": incomplete_stored,
@@ -924,6 +931,31 @@ def self_test():
     wrong_track = [list(row) for row in full_rows]
     wrong_track[0][2] = "別競輪場"
     assert partial_existing_results(records, wrong_track, start, start)[0]["identityMismatchCars"] == ["1"]
+    # Unknown write outcome stops subsequent appends; source-only failures
+    # remain independent. Exercise two eligible races with synthetic payloads.
+    from unittest.mock import patch
+    from upsert_daily_sheets import DailyWriteUnconfirmed
+    second_records = [list(row) for row in records]
+    for row in second_records:
+        row[3] = "2"
+    attempts = []
+    def uncertain_apply(data, dry_run=True, *, expected_new=None):
+        attempts.append(dry_run)
+        if not dry_run:
+            raise DailyWriteUnconfirmed("Automatic append re-read unconfirmed; re-read before retry")
+        return {"summary": {"entries": {"new": 0, "changed": 0},
+                            "results": {"new": 7, "changed": 0}}}
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        uncertain = process(records + second_records, [], start, start,
+                            write=True, apply_fn=uncertain_apply, limit=2)
+    assert uncertain["eligibleDueTotal"] == 2
+    assert uncertain["eligibleExamined"] == 1 and uncertain["eligibleDeferred"] == 1
+    assert uncertain["savedCount"] == 0 and uncertain["writeUnconfirmedCount"] == 1
+    assert uncertain["stoppedAfterUnconfirmedWrite"] and not uncertain["timeBudgetExceeded"]
+    assert uncertain["results"][0]["status"] == "SHEETS_APPLY_UNCONFIRMED"
+    assert attempts == [True, False]
+    print("SELF_TEST_OK: uncertain result append stops later writes")
     # Repeated source failures at the start of the backlog must not starve later races.
     rotation = [(f"race-{i}", []) for i in range(13)]
     day0 = datetime(2026, 11, 23, 7, 10, tzinfo=JST)
