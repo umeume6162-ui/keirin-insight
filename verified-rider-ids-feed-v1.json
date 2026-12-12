@@ -4,7 +4,7 @@
   "sourceTab": "KI｜手動照合受付＋KI｜公式照合証拠",
   "verificationNote": "照合方式は各選手の証拠に記載。従来の登録は2媒体、新規の直接取得はKEIRIN.JP公式プロフィール1原典で、氏名・府県・期別・6桁の登録番号を確認。照合証拠は保存・再読済み。",
   "summary": {
-    "rows": 422
+    "rows": 423
   },
   "riders": [
     {
@@ -10333,6 +10333,34 @@
           "evidenceRef": "OFFICIAL-ID-20261212-013423",
           "retrievedAt": "2026-12-12T12:19:42+09:00",
           "profileSha256": "6f8c9f5f933944408c707da2a3f48fc358c70fce323ad3dd43149ebbee07adce"
+        }
+      }
+    },
+    {
+      "id": "015262",
+      "name": "内山 雅貴",
+      "prefecture": "静岡",
+      "period": "113",
+      "verifiedDate": "2026-12-12",
+      "source": "https://keirin.jp/pc/racerprofile?snum=015262",
+      "officialVerification": {
+        "status": "verified",
+        "source": "https://keirin.jp/pc/racerprofile?snum=015262",
+        "fields": [
+          "name",
+          "prefecture",
+          "period",
+          "id"
+        ],
+        "method": "keirin_jp_direct_verified",
+        "matchingSources": [
+          "https://keirin.jp/pc/racerprofile?snum=015262"
+        ],
+        "sourceProof": {
+          "kind": "direct_official_profile_html",
+          "evidenceRef": "OFFICIAL-ID-20261212-015262",
+          "retrievedAt": "2026-12-12T13:38:01+09:00",
+          "profileSha256": "69a3cea1d10612f64b335605d77e9db34968f22104574b3793abcc053e0a4d6d"
         }
       }
     }
