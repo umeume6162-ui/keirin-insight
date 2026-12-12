@@ -10415,7 +10415,7 @@
         "sourceProof": {
           "kind": "direct_official_profile_html",
           "evidenceRef": "OFFICIAL-ID-20261212-014003",
-          "retrievedAt": "2026-12-12T17:35:28.222+09:00",
+          "retrievedAt": "2026-12-12T17:35:28+09:00",
           "profileSha256": "028e9015b2e586edd7903b45b0997f1d7c07dcb0ac555eab05dd257d32d675f3"
         }
       }
@@ -10443,7 +10443,7 @@
         "sourceProof": {
           "kind": "direct_official_profile_html",
           "evidenceRef": "OFFICIAL-ID-20261212-015560",
-          "retrievedAt": "2026-12-12T17:35:32.406+09:00",
+          "retrievedAt": "2026-12-12T17:35:32+09:00",
           "profileSha256": "fb3b8c661c586b6d69ffdcdf6f041616d2c2ae2e01ded8a7444e01e93368f68e"
         }
       }
