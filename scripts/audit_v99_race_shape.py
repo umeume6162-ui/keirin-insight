@@ -281,6 +281,19 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
                        and all(n == 1 for n in legacy[key].values())}
     entry_name_comparable = comparable(old_names, entry_names, entry_same_cars)
 
+    # Mutually exclusive review buckets. Equality is normalized text only,
+    # not proof of identity, official provenance, or pre-race timing.
+    entry_ready_comparable = ready_for_result_review & entry_name_comparable
+    entry_ready_name_mismatch = {key for key in entry_ready_comparable
+                                 if old_names[key] != entry_names[key]}
+    entry_ready_name_match = entry_ready_comparable - entry_ready_name_mismatch
+    entry_ready_name_missing = ready_for_result_review - entry_ready_comparable
+    shared_full_comparable = name_comparable & rank_comparable
+    shared_text_mismatch = shared_name_mismatch | shared_rank_mismatch
+    shared_text_match = shared_full_comparable - shared_text_mismatch
+    shared_text_missing = shared_same_cars - shared_text_mismatch - shared_text_match
+    shared_shape_unconfirmed = shared - shared_same_cars
+
     def counts(races, keys):
         return {"races": len(keys), "carRows": sum(sum(races[key].values()) for key in keys)}
 
@@ -309,6 +322,29 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
         "legacyOnlyEntrySameUniqueCars": len(entry_same_cars),
         "legacyOnlyEntryNameComparable": len(entry_name_comparable),
         "legacyOnlyEntryNameTextMismatch": sum(old_names[key] != entry_names[key] for key in entry_name_comparable),
+        "reviewBuckets": {
+            "legacyOnly": {
+                "noEntry": len(no_entry),
+                "entryShapeReview": len(entry_needs_review),
+                "entryNameTextMismatch": len(entry_ready_name_mismatch),
+                "entryNameNotComparable": len(entry_ready_name_missing),
+                "entryNameTextMatch": len(entry_ready_name_match),
+            },
+            "shared": {
+                "carShapeUnconfirmed": len(shared_shape_unconfirmed),
+                "nameOrRankTextMismatch": len(shared_text_mismatch),
+                "nameOrRankNotComparable": len(shared_text_missing),
+                "nameAndRankTextMatch": len(shared_text_match),
+            },
+        },
+        "reviewBucketKeySamples": {
+            "legacyOnlyEntryNameTextMismatch": sample_keys(entry_ready_name_mismatch),
+            "legacyOnlyEntryNameNotComparable": sample_keys(entry_ready_name_missing),
+            "legacyOnlyEntryNameTextMatch": sample_keys(entry_ready_name_match),
+            "sharedCarShapeUnconfirmed": sample_keys(shared_shape_unconfirmed),
+            "sharedNameOrRankTextMismatch": sample_keys(shared_text_mismatch),
+            "sharedNameOrRankNotComparable": sample_keys(shared_text_missing),
+        },
         "duplicateCarRaces": {label: sum(any(n > 1 for n in cars.values()) for cars in races.values())
                               for label, races in (("legacy", legacy), ("entries", entries), ("results", results))},
         "reviewRaceKeySamples": {
@@ -348,13 +384,17 @@ def daily_coverage_window(v99_rows, entry_rows, result_rows, end_day):
         day = (end - timedelta(days=offset)).isoformat()
         current = daily_coverage(v99_rows, entry_rows, result_rows, day)
         days.append({key: current[key] for key in (
-            "date", *count_fields, *scalar_fields, "duplicateCarRaces")})
+            "date", *count_fields, *scalar_fields, "duplicateCarRaces", "reviewBuckets")})
     totals = {key: {unit: sum(day[key][unit] for day in days)
                     for unit in ("races", "carRows")} for key in count_fields}
     totals.update({key: sum(day[key] for day in days) for key in scalar_fields})
     totals["duplicateCarRaces"] = {
         label: sum(day["duplicateCarRaces"][label] for day in days)
         for label in ("legacy", "entries", "results")}
+    totals["reviewBuckets"] = {
+        group: {label: sum(day["reviewBuckets"][group][label] for day in days)
+                for label in days[0]["reviewBuckets"][group]}
+        for group in ("legacyOnly", "shared")}
     return {
         "readOnly": True,
         "formalPass": False,
@@ -593,6 +633,14 @@ def test_daily_coverage():
     assert comparison["sharedRankComparable"] == 0  # empty result fields
     assert comparison["legacyOnlyEntrySameUniqueCars"] == 1
     assert comparison["legacyOnlyEntryNameTextMismatch"] == 0
+    assert comparison["reviewBuckets"] == {
+        "legacyOnly": {"noEntry": 1, "entryShapeReview": 1,
+                       "entryNameTextMismatch": 0, "entryNameNotComparable": 0,
+                       "entryNameTextMatch": 1},
+        "shared": {"carShapeUnconfirmed": 1, "nameOrRankTextMismatch": 0,
+                   "nameOrRankNotComparable": 1, "nameAndRankTextMatch": 0},
+    }
+    assert comparison["reviewBucketKeySamples"]["legacyOnlyEntryNameTextMatch"] == [f"{day}|24|2"]
     assert comparison["reviewRaceKeySamples"] == {
         "legacyOnlyNoEntry": [f"{day}|24|4"],
         "legacyOnlyEntryNeedsReview": [f"{day}|24|3"],
@@ -617,6 +665,15 @@ def test_daily_coverage():
     assert changed["legacyOnlyEntryNameTextMismatch"] == 1
     assert changed["reviewRaceKeySamples"]["sharedNameTextMismatch"] == [f"{day}|24|1"]
     assert changed["reviewRaceKeySamples"]["sharedRankTextMismatch"] == [f"{day}|24|1"]
+    assert changed["reviewBuckets"]["legacyOnly"]["entryNameTextMismatch"] == 1
+    assert changed["reviewBuckets"]["legacyOnly"]["entryNameTextMatch"] == 0
+    assert changed["reviewBuckets"]["shared"]["nameOrRankTextMismatch"] == 1
+    assert changed["reviewBucketKeySamples"]["sharedNameOrRankTextMismatch"] == [f"{day}|24|1"]
+    # Mismatch takes precedence when the other field cannot be compared.
+    entries[1][6] = ""
+    missing = daily_coverage(old, entries, results, day)
+    assert missing["reviewBuckets"]["legacyOnly"]["entryNameNotComparable"] == 1
+    entries[1][6] = "別名選手"
     results[2][6] = ""
     assert daily_coverage(old, entries, results, day)["sharedNameComparable"] == 0
     assert daily_coverage(old, entries, results, "2026-11-02")["legacy"]["races"] == 0
@@ -640,6 +697,12 @@ def test_daily_coverage():
     assert weekly["days"][-1]["legacy"]["races"] == 0
     assert all("reviewRaceKeySamples" not in item for item in weekly["days"])
     assert weekly["totals"]["sharedRankTextMismatch"] == 2
+    assert weekly["totals"]["reviewBuckets"]["shared"]["nameOrRankTextMismatch"] == 2
+    for current in [*weekly["days"], weekly["totals"]]:
+        buckets = current["reviewBuckets"]
+        assert sum(buckets["legacyOnly"].values()) == current["legacyOnly"]["races"]
+        assert sum(buckets["shared"].values()) == current["legacy"]["races"] - current["legacyOnly"]["races"]
+    print("SELF_TEST_OK: disjoint migration review buckets and seven-day totals")
 
 
 
