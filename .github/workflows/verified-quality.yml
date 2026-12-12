@@ -32,6 +32,12 @@ jobs:
           python-version: '3.12'
       - name: Test V2 offline common contract (no connected access)
         run: python v2/intake_contract.py --self-test
+      - name: Test V2 sport adapter on supplied synthetic data
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python -m pip install requests beautifulsoup4
+          python v2/sport_adapter.py
       - name: Test missing-line candidate queue
         run: python tools/plan_missing_lines.py --self-test
       - name: Check full-roster prediction input guards
