@@ -5,7 +5,10 @@ import { resolve, extname } from 'node:path';
 import assert from 'node:assert/strict';
 
 const root=await realpath(process.cwd());
-const original=JSON.parse(await readFile(resolve(root,'saved-predictions-v1.json'),'utf8'));
+const deployedCandidate=JSON.parse(await readFile(resolve(root,'saved-predictions-v1.json'),'utf8'));
+const original=structuredClone(deployedCandidate);
+original.records=original.records.filter(r=>r.predictionId==='JRA-PRED-20261212-CHUKYO11-120647'||r.predictionId==='JRA-PRED-20261212-CHUKYO11-121234');
+assert.equal(original.records.length,2,'historic fixtures missing');
 const fixtures=structuredClone(original);
 const legacy=fixtures.records.find(r=>r.ticketText.includes('3連複BOX'));
 assert.ok(legacy,'legacy record missing');
@@ -47,6 +50,7 @@ try{
  await check('switch to empty keirin and back',async()=>{response=fixtures;await page.locator('#pv-sport').selectOption('ki');await waitText(page,'#pv-output',original.coverage.ki);await page.locator('#pv-sport').selectOption('jra');await waitText(page,'#pv-output','25点');});
  for(const width of [320,375,1280])await check('no horizontal overflow '+width,async()=>{await page.setViewportSize({width,height:812});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
  await check('unknown race remains unknown after refresh',async()=>{await page.goto(url+'?sport=jra&raceId=2026-12-12-CHUKYO-10');await waitText(page,'#pv-output','指定レースの予想は未登録');await refresh(page,'取得成功');assert.equal(await page.locator('#pv-race').inputValue(),'2026-12-12-CHUKYO-10');await waitText(page,'#pv-output','指定レースの予想は未登録');});
+ await check('actual candidate feed latest version',async()=>{response=deployedCandidate;await page.goto(url+'?sport=jra');await waitText(page,'#pv-status','取得成功');const latest=deployedCandidate.records.filter(r=>r.sport==='jra').sort((a,b)=>Date.parse(b.predictedAt)-Date.parse(a.predictedAt))[0];assert.equal(await page.locator('#pv-version').inputValue(),latest.predictionId);await waitText(page,'#pv-output',latest.pointsText);assert.equal(await page.locator('#pv-version option').count(),deployedCandidate.records.filter(r=>r.raceId===latest.raceId).length);});
  await check('no uncaught browser exceptions',async()=>assert.deepEqual(errors,[]));
  console.log('SAVED_PREDICTIONS_BROWSER_PASS '+count);
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
