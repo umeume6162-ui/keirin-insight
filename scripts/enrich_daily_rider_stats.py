@@ -449,6 +449,7 @@ def self_test():
         assert first==second=="<html>racecard</html>"
         assert sum(url.endswith("robots.txt") for url in calls)==1 and len(calls)==3
     robots_policy.cache_clear()
+    test_line_write_verification()
     print("SELF_TEST_OK: full 7-car stats, identity-binding, bounded cooldown, robots batch cache")
 
 def plan_line_cells(board,cache,values):
@@ -495,6 +496,56 @@ def plan_line_cells(board,cache,values):
             planned.extend(candidate)
     return planned
 
+class LineWriteUnconfirmed(RuntimeError):
+    """A line update was attempted but its persistence could not be confirmed."""
+
+
+def apply_and_verify_line_values(before, planned, write, read):
+    # Keep the original rows and compare the entire value snapshot. An unrelated
+    # change is also unconfirmed, not evidence that the append failed.
+    expected = [list(row) for row in before]
+    for i, line, _ in planned:
+        if i <= 0 or i >= len(expected) or len(expected[i]) <= 9 or expected[i][9]:
+            raise ValueError("Invalid blank line update plan")
+        expected[i][9] = line
+    try:
+        write()
+        after = read()
+        if after != expected:
+            raise ValueError("Daily line value snapshot mismatch")
+    except Exception:
+        raise LineWriteUnconfirmed("Inspect daily entry values and notes before retrying") from None
+    return len(planned)
+
+
+def test_line_write_verification():
+    from unittest.mock import Mock
+    before = [["header"], [""] * 15, [""] * 15]
+    planned = [(1, "1-2", "note")]
+    expected = [list(row) for row in before]
+    expected[1][9] = "1-2"
+    write = Mock()
+    assert apply_and_verify_line_values(before, planned, write, lambda: expected) == 1
+    write.assert_called_once()
+    assert before[1][9] == ""
+    changed = [list(row) for row in expected]
+    changed[2][6] = "unrelated change"
+    for outcome, after in ((None, before), (None, changed), (None, expected[:2]),
+                           (None, TimeoutError()), (TimeoutError(), expected)):
+        write = Mock(side_effect=outcome)
+        read = Mock(side_effect=after if isinstance(after, Exception) else None,
+                    return_value=after)
+        try:
+            apply_and_verify_line_values(before, planned, write, read)
+        except LineWriteUnconfirmed:
+            pass
+        else:
+            raise AssertionError("Unconfirmed line write accepted")
+        write.assert_called_once()
+        assert read.call_count == (0 if outcome else 1)
+    print("SELF_TEST_OK: line write uncertainty and whole-value snapshot verification")
+
+
 def save_line_cells(board,cache):
     from auto_daily_tospo_intake import verify_approved_editor
     from upsert_daily_sheets import remote_client,SHEET_ID,ensure_write_allowed
@@ -519,12 +570,10 @@ def save_line_cells(board,cache):
     payload=[{"updateCells":{"range":{"sheetId":matches[0],"startRowIndex":i,"endRowIndex":i+1,
         "startColumnIndex":9,"endColumnIndex":10},"rows":[{"values":[{"userEnteredValue":{"stringValue":line},"note":note}]}],
         "fields":"userEnteredValue,note"}} for i,line,note in planned]
-    response=session.post(base+":batchUpdate",headers=headers,json={"requests":payload},timeout=45)
-    ensure_write_allowed(response)
-    after=read()
-    if any(after[i][9]!=line or after[i][:9]!=before[i][:9] or after[i][10:]!=before[i][10:] for i,line,_ in planned):
-        raise ValueError("Daily line reread mismatch")
-    return len(planned)
+    def write():
+        response=session.post(base+":batchUpdate",headers=headers,json={"requests":payload},timeout=45)
+        ensure_write_allowed(response)
+    return apply_and_verify_line_values(before, planned, write, read)
 
 
 def audit_stats_cache(board, cache, race_date, *, details=False):
