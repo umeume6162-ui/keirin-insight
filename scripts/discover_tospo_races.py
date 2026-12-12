@@ -37,9 +37,10 @@ VENUE_ALIASES = {"伊東":"伊東温泉"}
 
 
 class RacecardDiscoveryError(ValueError):
-    def __init__(self, reason_code, message):
+    def __init__(self, reason_code, message, *, race_failures=None):
         super().__init__(message)
         self.reason_code = reason_code
+        self.race_failures = race_failures or []
 
 
 def race_link(base, href):
@@ -104,10 +105,11 @@ def collect(date, track, code, list_html, loader, *, before_start=False):
             failed.append({"race": race, "reasonCode": (
                 "SOURCE_NETWORK_ERROR" if isinstance(exc, requests.exceptions.RequestException)
                 else "RACECARD_VALIDATION_ERROR")})
-    if not entries and failed and all(x["reasonCode"] == "PRE_START_CAPTURE_UNPROVEN" for x in failed):
-        raise RacecardDiscoveryError("PRE_START_CAPTURE_UNPROVEN", "No racecard with verified pre-start capture")
     if not entries:
-        raise ValueError("No full racecard validated; do not treat as no races")
+        reason_codes = {failure["reasonCode"] for failure in failed}
+        reason = reason_codes.pop() if len(reason_codes) == 1 else "NO_VALIDATED_RACECARD"
+        raise RacecardDiscoveryError(reason, "No full racecard validated; do not treat as no races",
+                                     race_failures=failed)
     return {"entries": entries, "results": [],
             "sourceNote": "Tokyo Sports preview; not independent PASS"}, failed
 
@@ -195,6 +197,17 @@ def self_test():
         payload, missing = collect("2026-11-23", "西武園", "26", index, read_one)
     assert len(payload["entries"]) == 7
     assert missing == [{"race": 2, "reasonCode": "SOURCE_NETWORK_ERROR"}]
+    with patch(__name__ + ".discover", return_value=({1: url_1, 2: url_2}, {})):
+        try:
+            collect("2026-11-23", "西武園", "26", index, read_one, before_start=True)
+        except RacecardDiscoveryError as exc:
+            assert exc.reason_code == "NO_VALIDATED_RACECARD"
+            assert exc.race_failures == [
+                {"race": 1, "reasonCode": "PRE_START_CAPTURE_UNPROVEN"},
+                {"race": 2, "reasonCode": "SOURCE_NETWORK_ERROR"},
+            ]
+        else:
+            raise AssertionError("An unverified start produced a savable racecard")
     try:
         discover(index, "前橋", lambda url: page, "2026-11-23")
     except ValueError:
