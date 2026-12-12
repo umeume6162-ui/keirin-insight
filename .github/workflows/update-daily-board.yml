@@ -239,6 +239,8 @@ jobs:
           python scripts/classify_historical_candidates.py --self-test
           python scripts/audit_v99_race_shape.py --self-test
           python scripts/build_daily_board.py --self-test
+      # Migration acceptance: compare yesterday and seven completed JST days.
+      # One read-only snapshot; counts never authorize formal PASS or GAS shutdown.
       - name: V99 migration live aggregate audit (explicit trusted push, read only)
         if: >-
           github.event_name == 'push' &&
