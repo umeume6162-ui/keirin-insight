@@ -510,6 +510,7 @@ jobs:
       # One explicitly tagged main push may retry bounded, guarded results without
       # re-running entry collection. Never enable this for PRs or ordinary pushes.
       - name: Collect source-and-entry validated daily results for completed stored races
+        id: daily_result_intake
         if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_daily_results && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -565,6 +566,8 @@ jobs:
               f"- Deferred: {report['eligibleDeferred']}",
               f"- Not yet due (no verified start time or before start+20m): {report.get('notYetDueCount', 0)}",
               f"- Saved: {report['savedCount']}",
+              f"- Unconfirmed write outcomes: {report['writeUnconfirmedCount']}",
+              f"- Stopped after unconfirmed write: {report['stoppedAfterUnconfirmedWrite']}",
               f"- Single-source matches: {sum(r.get('sourcePairMode') == 'SINGLE_SOURCE_ENTRY_MATCH' for r in report['results'])}",
               f"- LotoPlace fallback comparisons: {sum(bool(r.get('alternateSourceUsed')) for r in report['results'])}",
               f"- Chariloto + LotoPlace complete-pair fallback: {sum(r.get('sourcePairMode') == 'CHARILOTO_LOTOPLACE_FALLBACK' for r in report['results'])}",
@@ -647,21 +650,23 @@ jobs:
                               f"{cell('duplicateCarNumbers')} | {cell('identityMismatchCars')} |")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write("\n".join(rows) + "\n")
+          if report["writeUnconfirmedCount"] or report["stoppedAfterUnconfirmedWrite"]:
+              raise SystemExit("Daily result write outcome unconfirmed; stop subsequent publication")
           PY
       - name: Build daily board
         id: build_daily_board
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
+        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_daily_board.py --out daily-board-feed-v1.json --archive-carryover /tmp/ki-daily-archive-carryover.json
       # Source identity and full rider field must agree before exposing startTime.
       - name: Enrich daily start times using the original racecard sources
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         run: python scripts/enrich_daily_start_times.py --limit 36
       # Single-source last-four-month stats remain unverified, never formal PASS.
       # Missing full rider identity or numeric S/B must remain on a bounded retry hold.
       - name: Enrich rider statistics only for complete identity-matched racecards
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.daily_result_intake.outcome != 'failure' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/enrich_daily_rider_stats.py --limit 16 --save-lines
