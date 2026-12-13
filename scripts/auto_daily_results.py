@@ -597,7 +597,7 @@ def self_test():
     # Validate every configured workflow batch against the actual runtime guard.
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/update-daily-board.yml"
     commands = [line for line in workflow.read_text(encoding="utf-8").splitlines()
-                if "python scripts/auto_daily_results.py --apply" in line]
+                if line.lstrip().startswith("python scripts/auto_daily_results.py --apply ")]
     assert commands, "Missing daily result workflow commands"
     for command in commands:
         match = re.search(r"--max-races\s+(\d+)(?:\s|$)", command)
