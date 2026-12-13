@@ -29,6 +29,26 @@ def as_rows(rows, *, replay=False):
 
 
 def compare_candidate(key, entries, results, observation, cache, now):
+    return _compare_source(key, entries, results, lambda *args: observation, cache, now)
+
+
+def compare_saved_source(key, entries, results, fetch_observation, cache, now):
+    """One exact saved race, using the caller's approved source adapter.
+
+    Caller supplies complete read-only ledgers. Never writes or grants PASS.
+    """
+    if not results or results[0] != HEADERS["results"]:
+        raise ValueError("unexpected header")
+    stored = [row for row in results[1:] if len(row) == 15 and row[14] == key]
+    if len(stored) not in (7, 9) or {str(row[5]) for row in stored} != {
+            str(n) for n in range(1, len(stored) + 1)}:
+        return {"legacy": "held_saved_roster", "v2": "NOT_RUN", "writes": 0,
+                "formalPass": False}
+    report = _compare_source(key, entries, results, fetch_observation, cache, now)
+    return {**report, "formalPass": False}
+
+
+def _compare_source(key, entries, results, fetch_observation, cache, now):
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("timezone required")
     now = now.astimezone(JST)
@@ -42,7 +62,7 @@ def compare_candidate(key, entries, results, observation, cache, now):
     if len(due) != 1:
         return {"legacy": "held_roster_or_time", "v2": "NOT_RUN", "writes": 0}
     try:
-        payload = candidate(key, due[0][1], collect_fn=lambda *args: observation)
+        payload = candidate(key, due[0][1], collect_fn=fetch_observation)
     except (ValueError, KeyError, TypeError):
         return {"legacy": "held_source_or_identity", "v2": "NOT_RUN", "writes": 0}
     proposed = [normalize_record("results", r) for r in payload["results"]]
@@ -98,7 +118,18 @@ def self_test():
         assert compare_candidate(key, broken, results, obs, cache, now)["legacy"] == "held_source_or_identity"
         assert compare_candidate(key, entries[:-1], results, obs, cache, now)["legacy"] == "held_roster_or_time"
         assert compare_candidate(key, entries, results, obs, cache, now.replace(day=23))["legacy"] == "held_roster_or_time"
-    print("V2_KEIRIN_ADAPTER_OK: synthetic comparisons, strict and replay metadata checks separate")
+        from unittest.mock import Mock
+        fetch = Mock(return_value=obs)
+        report = compare_saved_source(key, entries, saved, fetch, cache, now)
+        assert report["replayComparison"] == "VERIFIED_NO_CHANGE"
+        assert report["writes"] == 0 and report["formalPass"] is False
+        fetch.assert_called_once()
+        fetch.reset_mock()
+        assert compare_saved_source(key, entries, saved[:2], fetch, cache, now)["v2"] == "NOT_RUN"
+        fetch.assert_not_called()
+        fetch.side_effect = ValueError("source unavailable")
+        assert compare_saved_source(key, entries, saved, fetch, cache, now)["v2"] == "NOT_RUN"
+    print("V2_KEIRIN_ADAPTER_OK: strict/replay separation and single source callback")
 
 
 if __name__ == "__main__":
