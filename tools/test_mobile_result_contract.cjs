@@ -139,3 +139,38 @@ assert.ok(recentLegacy.includes('両者の母数は合算しません'));
  el('query').value='合成選手';el('query').input();assert.ok(el('results').innerHTML.includes('合成選手'));
  console.log('P0_LEGACY_RECENT_FORM_OK: no initial fetch, explicit retrieval, failure retry, existing cohort render');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+ // P0: retain timeline and grade-transition cohorts without initial legacy fetch.
+(async()=>{
+ for(const page of ['rider-history-timeline.html','grade-transition-observer.html']){
+  const html=fs.readFileSync(page,'utf8');
+  assert.ok(html.includes('href="./rider-records-live.html"'));
+  assert.ok(html.includes('旧結果は未読取（0件ではありません）'));
+  assert.ok(html.includes('id="legacyControls" hidden'));
+  assert.ok(html.includes('正式収録と母数を合算しません'));
+  const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).at(-1);
+  const els=new Map(),calls=[];
+  const el=id=>{if(!els.has(id))els.set(id,{value:id==='min'?'2':'',hidden:id==='legacyControls',disabled:false,innerHTML:'',textContent:'',addEventListener(type,fn){this[type]=fn}});return els.get(id)};
+  let fail=true;
+  const fixtures={
+   'rider-results-feed-v1.json':{schema:'ki-rider-results-v1',columns:['name','prefecture','period','date','track','trackCode','race','finishRaw','number','riderClass'],rows:[['合成選手','福岡','100','2026-12-12','小倉','81','1','1','1','A3'],['合成選手','福岡','100','2026-12-11','小倉','81','1','2','1','A1']],summary:{riders:1},snapshotDate:'2026-12-13'},
+   'results-feed-v1.json':{schema:'ki-public-results-index-v1',races:[],source_snapshot_date:'2026-12-13'}
+  };
+  vm.runInNewContext(script,{document:{getElementById:el},fetch:async url=>{const name=url.split('?')[0].replace('./','');calls.push(name);if(fail)return {ok:false,status:503};return {ok:true,json:async()=>fixtures[name]}}});
+  assert.equal(calls.length,0,page);
+  await el('legacyLoad').click();
+  assert.equal(calls.length,2);assert.equal(el('legacyLoad').disabled,false);assert.equal(el('legacyControls').hidden,true);
+  fail=false;
+  await el('legacyLoad').click();
+  assert.equal(calls.length,4);assert.equal(el('legacyControls').hidden,false);assert.equal(el('legacyLoad').hidden,true);
+  if(page==='rider-history-timeline.html'){
+   el('rider').value='合成選手｜福岡｜100期';el('rider').change();
+   assert.ok(el('summary').innerHTML.includes('合成選手'));
+   assert.ok(el('rows').innerHTML.includes('2026-12-12'));
+  }else{
+   assert.ok(el('results').innerHTML.includes('合成選手'));
+   assert.ok(el('results').innerHTML.includes('A1/A2 → A3'));
+  }
+  console.log('P0_LEGACY_HISTORY_OK',page,'no initial fetch, explicit retry, existing cohort render');
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});
