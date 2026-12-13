@@ -42,16 +42,25 @@ def compact(value):
     return re.sub(r"\s+", "", norm(value))
 
 
-def result_metric_columns(names):
-    """Explicit source-labelled result fields only; ambiguous columns are unavailable."""
-    return {field: names.index(label) if names.count(label) == 1 else None
-            for field, label in (("lastLapRaw", "上り"), ("startBackRaw", "S/B"))}
+def metric_cells_unspanned(cells):
+    return all(str(cell.get("colspan", "1")) == "1"
+               and str(cell.get("rowspan", "1")) == "1" for cell in cells)
 
 
-def raw_result_metrics(cells, columns):
+def result_metric_columns(names, header_cells, table):
+    """Require unique labels and simple header geometry; never guess alignment."""
+    aligned = (len(names) == len(header_cells) and metric_cells_unspanned(header_cells)
+               and metric_cells_unspanned(table.find_all(["td", "th"])))
+    return (len(names), {field: names.index(label) if aligned and names.count(label) == 1 else None
+                        for field, label in (("lastLapRaw", "上り"), ("startBackRaw", "S/B"))})
+
+
+def raw_result_metrics(cells, layout):
     """None means unobserved, empty string means an observed empty cell."""
+    width, columns = layout
+    aligned = len(cells) == width and metric_cells_unspanned(cells)
     return {field: (cells[index].get_text(" ", strip=True)
-                    if index is not None and index < len(cells) else None)
+                    if aligned and index is not None else None)
             for field, index in columns.items()}
 
 
@@ -148,7 +157,7 @@ def parse_result(html, day, code, track, race, class_name, cars, url, *, include
                     mapping[field] = matched[0]
             if all(f in mapping for f in ("finish", "number", "name", "prefecture", "period", "method")):
                 headers, header_at = mapping, index
-                metric_columns = result_metric_columns(names) if include_result_metrics else None
+                metric_columns = result_metric_columns(names, tr.find_all(["td", "th"], recursive=False), table) if include_result_metrics else None
                 break
         if header_at is None:
             continue
@@ -245,7 +254,14 @@ def self_test():
     ambiguous = html.replace("<th>着差</th>", "<th>上り</th>").replace("<th>S/B</th>", "<th>不明</th>")
     observed = parse_result(ambiguous, day, code, track, race, grade, cars, url, include_result_metrics=True)
     assert all(x["resultMetricsRaw"] == {"lastLapRaw": None, "startBackRaw": None} for x in observed["results"])
+    for altered in (
+            html.replace("<th>着差</th>", '<th colspan="2">着差</th>', 1),
+            html.replace("<td>12.0</td>", '<td rowspan="2">12.0</td>', 1),
+            html.replace("<td>差</td><td></td><td></td>", "<td>差</td><td></td><td></td><td></td>", 1)):
+        guarded = parse_result(altered, day, code, track, race, grade, cars, url, include_result_metrics=True)
+        assert guarded["results"][0]["resultMetricsRaw"] == {"lastLapRaw": None, "startBackRaw": None}
     print("P0_OPTIONAL_DAY_RESULT_METRICS_OK")
+    print("P0_RESULT_METRIC_ALIGNMENT_OK: ambiguous header or row geometry withheld")
     from compare_race_results import normalized_results, invited_identity
     guest = parse_result(html.replace("<td>京都</td><td>93</td>", "<td>外国</td><td>—</td>", 1), day, code, track, race, grade, cars, url)
     assert len(normalized_results(guest, cars)) == cars

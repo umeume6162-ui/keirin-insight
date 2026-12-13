@@ -68,7 +68,7 @@ def extract(html, event_date, code, track, race, class_name, expected_cars, url,
                     headers[wanted] = indexes[0]
             if len(headers) < 3 or not all(k in headers for k in ("finish", "number", "rider")):
                 continue
-            metric_columns = result_metric_columns(names) if include_result_metrics else None
+            metric_columns = result_metric_columns(names, tr.find_all(["th", "td"], recursive=False), table) if include_result_metrics else None
             found = []
             for row in tr.find_next_siblings("tr"):
                 cells = row.find_all(["th", "td"], recursive=False)
@@ -164,6 +164,13 @@ def self_test():
     assert missing["results"][0]["resultMetricsRaw"]["lastLapRaw"] == ""
     ambiguous = extract(html.replace("<th>着差</th>", "<th>上り</th>"), *args, include_result_metrics=True)
     assert all(x["resultMetricsRaw"]["lastLapRaw"] is None for x in ambiguous["results"])
+    for altered in (
+            html.replace("<th>着差</th>", '<th colspan="2">着差</th>', 1),
+            html.replace("<td>12.0</td>", '<td rowspan="2">12.0</td>', 1),
+            html.replace("<td>差</td></tr>", "<td>差</td><td></td></tr>", 1)):
+        guarded = extract(altered, *args, include_result_metrics=True)
+        assert guarded["results"][0]["resultMetricsRaw"] == {"lastLapRaw": None, "startBackRaw": None}
+    print("P0_RESULT_METRIC_ALIGNMENT_OK: ambiguous header or row geometry withheld")
     print("P0_OPTIONAL_NETKEIRIN_RESULT_METRICS_OK")
     from compare_race_results import normalized_results, invited_identity
     guest = extract(html.replace("福島 48歳 83期", "外国 48歳 —", 1), *args)
