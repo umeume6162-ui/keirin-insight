@@ -110,3 +110,32 @@ assert.ok(oldData.includes('上流の収集は旧GASに依存'));
 assert.ok(!oldData.includes('自動更新ではありません'));
 for(const page of ['daily-board.html','race-index-live.html','data-volume.html','publication-audit.html'])assert.ok(oldData.includes('href="./'+page+'"'));
 console.log('P0_LEGACY_AUDIT_ISOLATION_OK: default audit independent; legacy snapshots explicit and mode-compatible');
+
+ // P0: legacy recent form stays available but cannot fetch on page entry.
+const recentLegacy=fs.readFileSync('rider-recent-form.html','utf8');
+const recentScript=[...recentLegacy.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).at(-1);
+assert.ok(recentLegacy.includes('href="./rider-records-live.html"'));
+assert.ok(recentLegacy.includes('旧結果は未読取（0件ではありません）'));
+assert.ok(recentLegacy.includes('id="legacyControls" hidden'));
+assert.ok(recentLegacy.includes('両者の母数は合算しません'));
+(async()=>{
+ const els=new Map(),calls=[];
+ const el=id=>{if(!els.has(id))els.set(id,{value:id==='window'?'5':id==='min'?'1':'',hidden:id==='legacyControls',disabled:false,innerHTML:'',textContent:'',addEventListener(type,fn){this[type]=fn}});return els.get(id)};
+ let fail=true;
+ const fixtures={
+  'rider-results-feed-v1.json':{schema:'ki-rider-results-v1',columns:['name','prefecture','period','date','track','trackCode','race','finishRaw','number','riderClass'],rows:[['合成選手','福岡','100','2026-12-12','小倉','81','1','1','1','A3']],summary:{riders:1},snapshotDate:'2026-12-13'},
+  'results-feed-v1.json':{schema:'ki-public-results-index-v1',races:[]}
+ };
+ const sandbox={document:{getElementById:el},fetch:async url=>{const name=url.split('?')[0].replace('./','');calls.push(name);if(fail)return {ok:false,status:503};return {ok:true,json:async()=>fixtures[name]}}};
+ vm.runInNewContext(recentScript,sandbox);
+ assert.equal(calls.length,0);
+ assert.equal(el('legacyControls').hidden,true);
+ await el('legacyLoad').click();
+ assert.equal(calls.length,2);assert.equal(el('legacyLoad').disabled,false);assert.equal(el('legacyControls').hidden,true);
+ fail=false;
+ await el('legacyLoad').click();
+ assert.equal(calls.length,4);assert.equal(el('legacyControls').hidden,false);assert.equal(el('legacyLoad').hidden,true);
+ assert.ok(el('metrics').innerHTML.includes('収録出走'));
+ el('query').value='合成選手';el('query').input();assert.ok(el('results').innerHTML.includes('合成選手'));
+ console.log('P0_LEGACY_RECENT_FORM_OK: no initial fetch, explicit retrieval, failure retry, existing cohort render');
+})().catch(e=>{console.error(e);process.exitCode=1});
