@@ -3,6 +3,10 @@ on:
   push:
     paths:
       - 'verified-rider-ids-feed-v1.json'
+      - 'results-feed-v1.json'
+      - 'rider-results-feed-v1.json'
+      - 'line-snapshots-feed-v1.json'
+      - 'rider-ids-feed-v1.json'
       - 'verified-results-feed-v1.json'
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
@@ -39,6 +43,10 @@ on:
   pull_request:
     paths:
       - 'verified-rider-ids-feed-v1.json'
+      - 'results-feed-v1.json'
+      - 'rider-results-feed-v1.json'
+      - 'line-snapshots-feed-v1.json'
+      - 'rider-ids-feed-v1.json'
       - 'verified-results-feed-v1.json'
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
@@ -377,7 +385,9 @@ jobs:
           feeds = ('verified-results-feed-v1.json', 'verified-rider-results-feed-v1.json',
                    'verified-rider-ids-feed-v1.json', 'verified-line-snapshots-feed-v1.json',
                    'daily-board-feed-v1.json', 'collection-status-snapshot-v1.json',
-                   'ledger-status-snapshot-v1.json', 'data-volume.json')
+                   'ledger-status-snapshot-v1.json', 'data-volume.json',
+                   'results-feed-v1.json', 'rider-results-feed-v1.json',
+                   'line-snapshots-feed-v1.json', 'rider-ids-feed-v1.json')
           archive = sorted(Path('daily-history').glob('[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json'))
           if not archive:
               raise SystemExit('Daily history files missing from main')
