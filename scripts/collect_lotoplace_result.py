@@ -47,9 +47,10 @@ def metric_cells_unspanned(cells):
                and str(cell.get("rowspan", "1")) == "1" for cell in cells)
 
 
-def result_metric_columns(names, header_cells):
+def result_metric_columns(names, header_cells, table):
     """Require unique labels and simple header geometry; never guess alignment."""
-    aligned = len(names) == len(header_cells) and metric_cells_unspanned(header_cells)
+    aligned = (len(names) == len(header_cells) and metric_cells_unspanned(header_cells)
+               and metric_cells_unspanned(table.find_all(["td", "th"])))
     return (len(names), {field: names.index(label) if aligned and names.count(label) == 1 else None
                         for field, label in (("lastLapRaw", "上り"), ("startBackRaw", "S/B"))})
 
@@ -156,7 +157,7 @@ def parse_result(html, day, code, track, race, class_name, cars, url, *, include
                     mapping[field] = matched[0]
             if all(f in mapping for f in ("finish", "number", "name", "prefecture", "period", "method")):
                 headers, header_at = mapping, index
-                metric_columns = result_metric_columns(names, tr.find_all(["td", "th"], recursive=False)) if include_result_metrics else None
+                metric_columns = result_metric_columns(names, tr.find_all(["td", "th"], recursive=False), table) if include_result_metrics else None
                 break
         if header_at is None:
             continue
