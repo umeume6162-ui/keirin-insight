@@ -41,6 +41,22 @@
     new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Tokyo"});
   $("venue").value = (q.get("venue") || "").slice(0, 40);
   $("race").value = q.get("race") || "";
+  // Only a complete explicitly selected race scopes the existing personal records.
+  const requestedDay = q.get("day") || "";
+  const requestedVenue = (q.get("venue") || "").trim();
+  const requestedRace = q.get("race") || "";
+  const scoped = ["ki","jra"].includes(q.get("sport")) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) &&
+    Number.isFinite(Date.parse(requestedDay)) &&
+    new Date(requestedDay).toISOString().slice(0,10) === requestedDay &&
+    requestedVenue.length > 0 && requestedVenue.length <= 40 &&
+    /^(?:[1-9]|1[0-2])$/.test(requestedRace);
+  if (scoped) {
+    $("filter").value = q.get("sport");
+    $("filter-day").value = requestedDay;
+    $("filter-venue").value = requestedVenue;
+    $("filter-race").value = requestedRace;
+  }
 
   function resetScoring() {
     proposed = null;
@@ -83,6 +99,18 @@
     $("picks").value = "";
     $("score-input").value = "";
     $("field-size").value = "";
+    // A sport change must not carry the previous sport's venue or race.
+    $("venue").value = "";
+    $("race").value = "";
+    $("filter").value = $("sport").value;
+    $("filter-day").value = "";
+    $("filter-venue").value = "";
+    $("filter-race").value = "";
+    const url = new URL(location.href);
+    url.searchParams.set("sport", $("sport").value);
+    for (const field of ["day","venue","race"]) url.searchParams.delete(field);
+    history.replaceState(history.state, "", url);
+    render();
   });
   resetScoring();
 
