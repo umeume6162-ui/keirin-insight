@@ -6,7 +6,7 @@ pre-start provenance audit, or a raw post-write verification.
 """
 from datetime import date, datetime, timedelta
 
-from intake_contract import Row, plan_unit
+from intake_contract import Decision, Row, plan_unit, verify_snapshot
 from auto_daily_results import JST, candidate, eligible_races, due_result_races
 from upsert_daily_sheets import HEADERS, normalize_record
 
@@ -26,6 +26,30 @@ def as_rows(rows, *, replay=False):
         # use this projection for raw post-write verification or new writes.
         result.append(Row(key, values[:13] + values[14:] if replay else values))
     return tuple(result)
+
+
+def prepare_append_check(results, proposed):
+    """Additional guard on the existing append-only result writer snapshot.
+
+    Legacy collection/identity/authorization must already have passed.
+    Does not grant formal PASS or permit partial repair.
+    """
+    if not results or results[0] != HEADERS["results"]:
+        raise ValueError("unexpected header")
+    if len(proposed) not in (7, 9) or {str(row[5]) for row in proposed} != {
+            str(n) for n in range(1, len(proposed) + 1)}:
+        raise ValueError("V2 requires a complete new result")
+    plan = plan_unit({"results": as_rows(results[1:])},
+                     {"results": as_rows(proposed)})
+    if plan.decision != Decision.APPEND_CANDIDATE:
+        raise ValueError("V2 new append plan rejected; no write")
+
+    def verify(after):
+        if not after or after[0] != HEADERS["results"]:
+            raise ValueError("V2 append header changed")
+        if verify_snapshot(plan, {"results": as_rows(after[1:])}) != Decision.VERIFIED_SAVED:
+            raise ValueError("V2 append re-read unconfirmed")
+    return verify
 
 
 def compare_candidate(key, entries, results, observation, cache, now):
@@ -148,7 +172,39 @@ def self_test():
             read.assert_not_called()
         else:
             raise AssertionError("Invalid live replay accepted")
-    print("V2_KEIRIN_ADAPTER_OK: strict/replay separation and read-only live entry point")
+    from upsert_daily_sheets import apply, DailyWriteUnconfirmed
+    expected = {"entries": 0, "results": 7}
+    def response(*tables):
+        reply = Mock()
+        reply.json.return_value = {"valueRanges": [{"values": table} for table in tables]}
+        return reply
+    first = response(entries, results)
+    def mock_apply(after, guard=prepare_append_check):
+        session = Mock()
+        session.get.side_effect = [first, response(after)]
+        session.post.return_value.status_code = 200
+        with patch("upsert_daily_sheets.remote_client", return_value=(session, "test-token")):
+            try:
+                receipt = apply(payload, dry_run=False, expected_new=expected, append_guard=guard)
+            except (ValueError, DailyWriteUnconfirmed) as exc:
+                return session, exc
+        return session, receipt
+    session, receipt = mock_apply(saved)
+    assert receipt["verifiedNew"] == expected and session.get.call_count == 2
+    session.post.assert_called_once()
+    session, error = mock_apply(saved, Mock(side_effect=ValueError("rejected")))
+    assert isinstance(error, ValueError)
+    session.post.assert_not_called()
+    session, error = mock_apply([saved[0], *reversed(saved[1:])])
+    assert isinstance(error, DailyWriteUnconfirmed)
+    session.post.assert_called_once()
+    try:
+        prepare_append_check(saved[:2], saved[1:])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("V2 accepted partial existing race")
+    print("V2_KEIRIN_ADAPTER_OK: guarded mock append, prewrite rejection, unconfirmed reread, partial refusal")
 
 
 def live_replay(key):
