@@ -280,6 +280,9 @@ jobs:
           assert 'Missing or invalid validated exact retry key; no result writes' in intake
           assert intake.index('Missing or invalid validated exact retry key') < intake.index('python scripts/auto_daily_results.py --apply')
           print('EXACT_RETRY_FAIL_CLOSED_GUARDS_OK')
+          scheduled = [line for line in intake.splitlines() if 'python scripts/auto_daily_results.py --apply --v2-batch' in line]
+          assert len(scheduled) == 1 and '--migration-acceptance --max-races 1 --max-seconds 720 --lookback-days 1' in scheduled[0], scheduled
+          print('P0_SCHEDULED_RESULT_SCOPE_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
       # One read-only snapshot; counts never authorize formal PASS or GAS shutdown.
@@ -575,7 +578,8 @@ jobs:
               python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE" --max-races 12 --max-seconds 720 | tee /tmp/ki-daily-result-intake.json
             fi
           elif [ "${{ github.event_name }}" = "schedule" ]; then
-            python scripts/auto_daily_results.py --apply --v2-batch --max-races 48 --max-seconds 720 --lookback-days 7 | tee /tmp/ki-daily-result-intake.json
+            echo "P0 migration acceptance: one full-new race today/yesterday; prove scheduled V2 append, reread and publish; no partial repair" | tee -a "$GITHUB_STEP_SUMMARY"
+            python scripts/auto_daily_results.py --apply --v2-batch --migration-acceptance --max-races 1 --max-seconds 720 --lookback-days 1 | tee /tmp/ki-daily-result-intake.json
           else
             python scripts/auto_daily_results.py --apply --max-races 48 --max-seconds 720 --lookback-days 7 | tee /tmp/ki-daily-result-intake.json
           fi
