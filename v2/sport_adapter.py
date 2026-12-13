@@ -155,7 +155,7 @@ def live_replay(key):
     """Explicit past-race diagnostic. Use a read-only credential scope."""
     import re
     from auto_daily_results import read_existing, collect, load_start_time_cache
-    if not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}\\|[0-9]{2}\\|(?:[1-9]|1[0-2])", key):
+    if not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}\|[0-9]{2}\|(?:[1-9]|1[0-2])", key):
         raise ValueError("Invalid exact race key")
     now = datetime.now(JST)
     day = date.fromisoformat(key.split("|")[0])
