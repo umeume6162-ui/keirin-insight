@@ -307,24 +307,56 @@ def write_atomic(path, payload):
 
 
 
-def refresh_status_snapshots(secret, root):
-    """Read the existing four ledgers in one request; publish aggregates only."""
+def status_source_ranges(scope):
+    legacy = [('V100収集状態台帳', 'A1:L'), ('AIレース品質監査', 'G1:H7'),
+              ('AIライン接続監査', 'A5:B7')]
+    identity = [('選手ID照合台帳', 'A1:H')]
+    if scope == 'legacy':
+        return legacy
+    if scope == 'identity':
+        return identity
+    if scope == 'all':
+        return legacy + identity
+    raise ValueError('Unknown status snapshot scope')
+
+
+def identity_status_fields(ledger):
+    if not ledger or ledger[0] != ID_HEADERS[:8]:
+        raise ValueError('ID ledger status header mismatch')
+    people = [r for r in ledger[1:] if r and r[0]]
+    labels = ['公式照合済','照合済','未照合']
+    if not people or any(len(r) < 8 or r[7] not in labels for r in people):
+        raise ValueError('Unknown ID ledger state')
+    counts = Counter(r[7] for r in people)
+    return dict(total=len(people), states=[dict(label=k,count=counts[k]) for k in labels])
+
+
+def refresh_status_snapshots(secret, root, *, scope='all'):
+    """Independent read-only source scopes; retain the existing combined CLI."""
     from google.oauth2 import service_account
     from google.auth.transport.requests import AuthorizedSession
     from zoneinfo import ZoneInfo
     creds = service_account.Credentials.from_service_account_info(
         json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
-    names = [('V100収集状態台帳', 'A1:L'), ('AIレース品質監査', 'G1:H7'),
-             ('AIライン接続監査', 'A5:B7'), ('選手ID照合台帳', 'A1:H')]
+    names = status_source_ranges(scope)
     response = AuthorizedSession(creds).get(
         'https://sheets.googleapis.com/v4/spreadsheets/' + SHEET_ID + '/values:batchGet',
         params=[('ranges', "'" + n + "'!" + span) for n, span in names] +
                [('valueRenderOption', 'FORMATTED_VALUE')], timeout=45)
     response.raise_for_status()
     ranges = response.json()['valueRanges']
-    if len(ranges) != 4:
+    if len(ranges) != len(names):
         raise ValueError('Status source ranges missing')
-    v100, quality, line, ledger = [x['values'] for x in ranges]
+    updates = status_fields(scope, [x['values'] for x in ranges])
+    write_status_snapshots(root, updates, datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m-%d'))
+
+
+def status_fields(scope, values):
+    if len(values) != len(status_source_ranges(scope)):
+        raise ValueError('Status source ranges missing')
+    if scope == 'identity':
+        return {'ledger-status-snapshot-v1.json': identity_status_fields(values[0])}
+    v100, quality, line = values[:3]
     def number(v):
         raw = str(v).replace(',', '').strip()
         if not re.fullmatch(r'\d+', raw):
@@ -344,14 +376,6 @@ def refresh_status_snapshots(secret, root):
     l = labelled(line, ['監査対象数','並び記録あり・V99未接続','V99にレース行あり'])
     if q[0] != sum(q[1:]) or l[1] + l[2] > l[0]:
         raise ValueError('Status totals inconsistent')
-    if ledger[0] != ID_HEADERS[:8]:
-        raise ValueError('ID ledger status header mismatch')
-    people = [r for r in ledger[1:] if r and r[0]]
-    labels = ['公式照合済','照合済','未照合']
-    if not people or any(len(r) < 8 or r[7] not in labels for r in people):
-        raise ValueError('Unknown ID ledger state')
-    counts = Counter(r[7] for r in people)
-    stamp = datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m-%d')
     collection = dict(source='V100収集状態台帳', meetings=len(meetings),
                       regularRaces=sum(number(r[5]) for r in meetings),
                       cancelledRaces=sum(number(r[6]) for r in meetings),
@@ -360,9 +384,14 @@ def refresh_status_snapshots(secret, root):
     updates = {
         'collection-status-snapshot-v1.json': dict(collection=collection,
             quality=dict(source='AIレース品質監査',scope='V99',races=q[0],provisional=q[1],needsFinishReview=q[2],otherFieldSize=q[3]),
-            line=dict(source='AIライン接続監査',targets=l[0],unconnectedWithFormation=l[1],matchedV99=l[2])),
-        'ledger-status-snapshot-v1.json': dict(total=len(people),states=[dict(label=k,count=counts[k]) for k in labels])
+            line=dict(source='AIライン接続監査',targets=l[0],unconnectedWithFormation=l[1],matchedV99=l[2]))
     }
+    if scope == 'all':
+        updates['ledger-status-snapshot-v1.json'] = identity_status_fields(values[3])
+    return updates
+
+
+def write_status_snapshots(root, updates, stamp):
     staged = []
     for name, fields in updates.items():
         path = root/name
@@ -924,6 +953,38 @@ def integrated_source_self_test(root):
         raise AssertionError('invalid independent ledger accepted')
     print('P0_INDEPENDENT_DAILY_SOURCES_OK: two daily tabs; legacy not required')
 
+    # Independent ID status generation must neither read nor replace legacy status.
+    assert status_source_ranges('identity') == [('選手ID照合台帳', 'A1:H')]
+    ledger = [ID_HEADERS[:8], ['合成','静岡','115','1','','','','未照合']]
+    fields = status_fields('identity', [ledger])
+    assert fields == {'ledger-status-snapshot-v1.json': {'total':1,'states':[
+        {'label':'公式照合済','count':0},{'label':'照合済','count':0},{'label':'未照合','count':1}]}}
+    for bad in ([], [ledger,ledger], [[ID_HEADERS[:8], ['合成']]], [[ID_HEADERS[:7]]]):
+        try:
+            status_fields('identity', bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid independent status accepted')
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as directory:
+        path = Path(directory)
+        baseline = json.loads((root/'ledger-status-snapshot-v1.json').read_text(encoding='utf-8'))
+        write_atomic(path/'ledger-status-snapshot-v1.json', baseline)
+        # Legacy snapshot is absent. An independent update must still work.
+        write_status_snapshots(path, fields, '2026-12-13')
+        assert not (path/'collection-status-snapshot-v1.json').exists()
+        observed = json.loads((path/'ledger-status-snapshot-v1.json').read_text(encoding='utf-8'))
+        assert observed['total'] == 1 and observed['snapshotDate'] == '2026-12-13'
+        assert observed['mode'] == 'automated-read-only-snapshot'
+        before = (path/'ledger-status-snapshot-v1.json').read_bytes()
+        write_status_snapshots(path, fields, '2026-12-14')
+        assert (path/'ledger-status-snapshot-v1.json').read_bytes() == before
+        legacy = path/'collection-status-snapshot-v1.json'
+        legacy.write_bytes(b'unchanged legacy fixture')
+        write_status_snapshots(path, fields, '2026-12-14')
+        assert legacy.read_bytes() == b'unchanged legacy fixture'
+    print('P0_INDEPENDENT_ID_STATUS_OK: isolated source, invalid input rejection, no legacy writes, idempotence')
+
     gap = v99_baseline_diagnostic(20244, 20929)
     assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
     assert v99_baseline_diagnostic(10, 8)['definitionGap'] == -2
@@ -980,6 +1041,8 @@ def main():
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
     parser.add_argument('--root',default='.')
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
+    parser.add_argument('--legacy-status-only', action='store_true', help='Refresh only existing V100/quality/line aggregates')
+    parser.add_argument('--identity-status-only', action='store_true', help='Refresh only existing rider ID ledger aggregates without GAS tabs')
     parser.add_argument('--allow-rebuild',action='store_true',help='Manual repair only, not used by automation')
     parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
     parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
@@ -1008,6 +1071,12 @@ def main():
     root=Path(args.root)
     if args.ki_verified_volume_preview:
         preview_ki_verified_volume(root)
+        return
+    if args.legacy_status_only or args.identity_status_only:
+        if len(sys.argv) != 2 or args.legacy_status_only == args.identity_status_only:
+            parser.error('Independent status scope must run alone')
+        refresh_status_snapshots(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], root,
+                                 scope='legacy' if args.legacy_status_only else 'identity')
         return
     if args.status_only:
         refresh_status_snapshots(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], root)
