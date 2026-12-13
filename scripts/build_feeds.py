@@ -715,6 +715,9 @@ def validate_integrated_sources(old, candidate, ledger, formal, jra):
         for name, value in fields.items():
             if candidate[sport][name]['total'] != value:
                 raise ValueError('source total mismatch: '+sport+'/'+name)
+    # The missing count must be derived from the same source, not retained from a legacy snapshot.
+    if ki['cards']['missing'][0]['count'] != ledger['lineField']['denominator'] - ledger['lineField']['numerator']:
+        raise ValueError('daily line missing count differs from source')
     for item, source in ((ki['cards']['coverage'][0], ledger['lineField']),
                          (ki['results']['joinRate'][0], ledger['identityJoin']),
                          (ki['races']['joinRate'][0], formal['lineJoin']),
@@ -1163,7 +1166,7 @@ def integrated_source_self_test(root):
               'adjusted': ratio(old['quality']['jra'][1])}
     source['quality']['馬マスター結合'] = ratio(jr['joinRate'][0])
     validate_integrated_sources(old, old, ledger, formal, source)
-    for kind in ('ki','riderRows','jra','ratio','v99'):
+    for kind in ('ki','riderRows','jra','ratio','missing','v99'):
         bad = deepcopy(old)
         if kind == 'ki':
             bad['ki']['races']['total'] += 1
@@ -1173,6 +1176,8 @@ def integrated_source_self_test(root):
             bad['jra']['horses']['total'] += 1
         elif kind == 'ratio':
             bad['jra']['results']['coverage'][0]['numerator'] += 1
+        elif kind == 'missing':
+            bad['ki']['cards']['missing'][0]['count'] += 1
         else:
             bad['ki']['form']['total'] += 1
         try:
