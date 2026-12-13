@@ -15,10 +15,17 @@ assert.ok(legacy,'legacy record missing');
 const next={...structuredClone(legacy),predictionId:legacy.predictionId+'-TEST-ONLY',predictedAt:'2026-12-12T12:13:00+09:00',ticketText:legacy.ticketText.split('／')[0]+'／3連複2頭軸流し6・17 相手7・12・11・5・2・8・3',pointsText:'18点＋7点＝25点'};
 fixtures.records.push(next);
 let response=original, status=200;
-const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css']);
+// Synthetic home observations: no original ledgers or live race sources.
+const homeDay='2026-12-12', kiTrack='静岡', jraKey=homeDay+'-CHUKYO-11';
+const homeBoard={schema:'ki-daily-board-v1',verification:'source_sheet_unverified_do_not_treat_as_formal_PASS',windowStart:homeDay,windowEnd:homeDay,races:[{date:homeDay,track:kiTrack,trackCode:'38',race:8,className:'A3',expectedCount:7,entries:[],results:[]}]};
+const homeCoverage={schema:'jra-public-prediction-coverage-v1',reports:{[jraKey]:{state:'HOLD_UNKNOWN_IDENTITY',asOf:homeDay+'T12:00:00+09:00',expectedCount:14,missingIdCount:14,missingFormCount:0,heldFormCount:0}}};
+const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js']);
 const server=createServer(async(req,res)=>{
  try{
   const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1);
+  if(name==='daily-board-feed-v1.json'){
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(homeBoard));
+  }
   if(name==='saved-predictions-v1.json'){
    res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(response));
   }
@@ -51,6 +58,59 @@ try{
  for(const width of [320,375,1280])await check('no horizontal overflow '+width,async()=>{await page.setViewportSize({width,height:812});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
  await check('unknown race remains unknown after refresh',async()=>{await page.goto(url+'?sport=jra&raceId=2026-12-12-CHUKYO-10');await waitText(page,'#pv-output','指定レースの予想は未登録');await refresh(page,'取得成功');assert.equal(await page.locator('#pv-race').inputValue(),'2026-12-12-CHUKYO-10');await waitText(page,'#pv-output','指定レースの予想は未登録');});
  await check('actual candidate feed latest version',async()=>{response=deployedCandidate;await page.goto(url+'?sport=jra');await waitText(page,'#pv-status','取得成功');const latest=deployedCandidate.records.filter(r=>r.sport==='jra').sort((a,b)=>Date.parse(b.predictedAt)-Date.parse(a.predictedAt))[0];assert.equal(await page.locator('#pv-version').inputValue(),latest.predictionId);await waitText(page,'#pv-output',latest.pointsText);assert.equal(await page.locator('#pv-version option').count(),deployedCandidate.records.filter(r=>r.raceId===latest.raceId).length);});
+ const homeOrigin=new URL(url).origin;
+ const home=await browser.newPage({viewport:{width:375,height:812}});
+ const homeErrors=[];home.on('pageerror',e=>homeErrors.push(e.message));
+ await home.route('**/*',async route=>{
+   const target=new URL(route.request().url());
+   if(target.origin===homeOrigin)return route.continue();
+   if(target.href==='https://raw.githubusercontent.com/umeume6162-ui/jra-insight/main/public-prediction-audits.json')return route.fulfill({json:homeCoverage});
+   return route.abort();
+ });
+ const kiUrl=homeOrigin+'/index.html?'+new URLSearchParams({day:homeDay,track:kiTrack,race:'8'});
+ const jraUrl=homeOrigin+'/jra-coverage.html?'+new URLSearchParams({day:homeDay,venue:'CHUKYO',race:jraKey});
+ const menu=home.locator('.v2-section-nav a');
+ for(const width of [375,390])for(const sport of ['ki','jra']){
+   await check('V2 home '+sport+' viewport '+width,async()=>{
+     await home.setViewportSize({width,height:812});
+     await home.goto(sport==='ki'?kiUrl:jraUrl);
+     const selected=sport==='ki'?JSON.stringify([kiTrack,8]):jraKey;
+     await home.waitForFunction(value=>document.querySelector('#one-race').value===value,selected);
+     assert.deepEqual(await menu.allTextContents(),['開催・レース','予想','検証','研究','データ']);
+     assert.equal(await home.locator('.v2-sport-switch a[aria-current=page]').innerText(),sport==='ki'?'競輪':'競馬');
+     assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'home horizontal overflow');
+     for(const link of await home.locator('.v2-sport-switch a,.v2-section-nav a').all()){
+       const rect=await link.boundingBox();assert.ok(rect&&rect.height>=44,'minimum touch height');
+     }
+     assert.equal(new URL(await menu.nth(1).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
+     assert.equal(new URL(await menu.nth(2).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
+     assert.equal(new URL(await menu.nth(4).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
+     await menu.nth(1).click();
+     await home.waitForURL('**/saved-predictions.html?sport='+sport);
+     await waitText(home,'#pv-status','取得成功');
+     assert.equal(await home.locator('#pv-sport').inputValue(),sport);
+     await home.goBack();
+     await home.waitForFunction(value=>document.querySelector('#one-race')?.value===value,selected);
+   });
+ }
+ await check('V2 sport switch drops foreign race key',async()=>{
+   await home.goto(kiUrl);
+   await home.locator('.v2-sport-switch a').nth(1).click();
+   await home.waitForURL('**/jra-coverage.html');
+   assert.equal(new URL(home.url()).search,'');
+   await home.locator('.v2-sport-switch a').first().click();
+   await home.waitForURL('**/index.html');
+   assert.equal(new URL(home.url()).search,'');
+ });
+ await check('V2 JRA unavailable individual data not fabricated',async()=>{
+   await home.goto(jraUrl);
+   await home.waitForFunction(key=>document.querySelector('#one-race').value===key,jraKey);
+   await home.locator('#horse-preview summary').click();
+   await waitText(home,'#horse-preview','個別馬データ接続待ち');
+   assert.equal(await home.locator('#horse-preview tbody tr').count(),1);
+ });
+ await check('V2 homes no uncaught browser exceptions',async()=>assert.deepEqual(homeErrors,[]));
+ await home.close();
  await check('no uncaught browser exceptions',async()=>assert.deepEqual(errors,[]));
  console.log('SAVED_PREDICTIONS_BROWSER_PASS '+count);
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
