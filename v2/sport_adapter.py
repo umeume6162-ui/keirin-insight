@@ -129,8 +129,58 @@ def self_test():
         fetch.assert_not_called()
         fetch.side_effect = ValueError("source unavailable")
         assert compare_saved_source(key, entries, saved, fetch, cache, now)["v2"] == "NOT_RUN"
-    print("V2_KEIRIN_ADAPTER_OK: strict/replay separation and single source callback")
+    # Check live entry point does not use the ordinary write-scoped reader.
+    from unittest.mock import patch, Mock
+    with patch("auto_daily_results.read_existing", return_value=(records, saved[1:])) as read, \
+         patch("auto_daily_results.collect", return_value=obs) as fetch, \
+         patch("auto_daily_results.load_start_time_cache", return_value=cache), \
+         patch(__name__ + ".datetime", wraps=datetime) as clock, \
+         patch("auto_daily_results.datetime", wraps=datetime) as old_clock:
+        clock.now.return_value = now
+        old_clock.now.return_value = now
+        assert live_replay(key)["replayComparison"] == "VERIFIED_NO_CHANGE"
+        read.assert_called_once_with(readonly=True)
+        fetch.assert_called_once()
+        read.reset_mock()
+        try:
+            live_replay("invalid")
+        except ValueError:
+            read.assert_not_called()
+        else:
+            raise AssertionError("Invalid live replay accepted")
+    print("V2_KEIRIN_ADAPTER_OK: strict/replay separation and read-only live entry point")
+
+
+def live_replay(key):
+    """Explicit past-race diagnostic. Use a read-only credential scope."""
+    import re
+    from auto_daily_results import read_existing, collect, load_start_time_cache
+    if not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}\\|[0-9]{2}\\|(?:[1-9]|1[0-2])", key):
+        raise ValueError("Invalid exact race key")
+    now = datetime.now(JST)
+    day = date.fromisoformat(key.split("|")[0])
+    if not 1 <= int(key.split("|")[1]) <= 99 or not now.date() - timedelta(days=7) <= day < now.date():
+        raise ValueError("Past race within seven days required")
+    entries, results = read_existing(readonly=True)
+    return compare_saved_source(key, [HEADERS["entries"], *entries],
+                                [HEADERS["results"], *results],
+                                collect, load_start_time_cache(), now)
 
 
 if __name__ == "__main__":
-    self_test()
+    import argparse
+    import json
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--replay-key")
+    args = parser.parse_args()
+    if args.replay_key is None:
+        self_test()
+    else:
+        try:
+            report = live_replay(args.replay_key)
+        except Exception as exc:
+            print("V2_KEIRIN_REPLAY_HELD " + type(exc).__name__)
+            raise SystemExit(1) from None
+        print("V2_KEIRIN_LIVE_REPLAY " + json.dumps(report, sort_keys=True))
+        if report.get("replayComparison") != "VERIFIED_NO_CHANGE":
+            raise SystemExit(1)
