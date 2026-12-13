@@ -299,6 +299,24 @@ def validate_id_baseline(old,new):
             raise ValueError('Previously published ID missing or identity changed: '+r['id'])
 
 
+def refresh_research_lines(secret, root, stamp, *, read_lines=fetch_line_sheet):
+    """Existing legacy research line scope only; no result ledger or source acquisition."""
+    baseline=root/'line-snapshots-feed-v1.json'
+    if not baseline.is_file():
+        raise ValueError('Missing research line baseline')
+    old=json.loads(baseline.read_text(encoding='utf-8'))
+    if old.get('schema') != 'ki-line-snapshots-v1':
+        raise ValueError('Research line baseline schema mismatch')
+    feed=construct_lines(read_lines(secret),stamp)
+    if not {r['id'] for r in old['races']}.issubset({r['id'] for r in feed['races']}):
+        raise ValueError('Previously published line snapshot missing')
+    if dict(feed,snapshotDate=old['snapshotDate']) == old:
+        print('LINE_FEED_UNCHANGED')
+        return
+    write_atomic(baseline,feed)
+    print(f'LINE_FEED {feed["summary"]}')
+
+
 def refresh_research_ids(secret, root, stamp, *, read_ids=fetch_id_sheet):
     """Publish only the existing research ID scope, independent of result tabs."""
     formal_ids=json.loads((root/'verified-rider-ids-feed-v1.json').read_text(encoding='utf-8'))['riders']
@@ -1027,6 +1045,31 @@ def integrated_source_self_test(root):
         assert baseline.read_bytes() == before
         assert sorted(x.name for x in path.iterdir()) == ['rider-ids-feed-v1.json','verified-rider-ids-feed-v1.json']
     print('P0_INDEPENDENT_RESEARCH_ID_FEED_OK: no result tabs or files, invalid source rejected, stable replay')
+    with TemporaryDirectory() as directory:
+        path = Path(directory)
+        def line_fixture(rid, day):
+            return [[rid,day,'福井','4','A3',str(n),'合成選手'+str(n),'福井','115','単騎','単騎','','発走前・結果未登録',day+' 07:00 JST','https://example.org/fixture'] for n in range(1,8)]
+        rows = line_fixture('202612125104','2026-12-12')
+        values = [LINE_HEADERS,*rows]
+        baseline = path/'line-snapshots-feed-v1.json'
+        write_atomic(baseline,construct_lines(values,'2026-12-13'))
+        before = baseline.read_bytes()
+        refresh_research_lines('fixture',path,'2026-12-14',read_lines=lambda _:values)
+        assert baseline.read_bytes() == before
+        for invalid in ([LINE_HEADERS,*rows[:-1]], [LINE_HEADERS,*rows,rows[0]],
+                        [LINE_HEADERS,*line_fixture('202612135104','2026-12-13')]):
+            try:
+                refresh_research_lines('fixture',path,'2026-12-14',read_lines=lambda _:invalid)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Invalid or disappearing line snapshot accepted')
+            assert baseline.read_bytes() == before
+        extended = [*values,*line_fixture('202612135104','2026-12-13')]
+        refresh_research_lines('fixture',path,'2026-12-14',read_lines=lambda _:extended)
+        assert json.loads(baseline.read_text(encoding='utf-8'))['summary'] == {'races':2,'rider_rows':14}
+        assert sorted(x.name for x in path.iterdir()) == ['line-snapshots-feed-v1.json']
+    print('P0_INDEPENDENT_RESEARCH_LINE_FEED_OK: no result tabs or files, incomplete/duplicate/disappearing races rejected, stable replay')
 
     gap = v99_baseline_diagnostic(20244, 20929)
     assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
@@ -1084,7 +1127,8 @@ def main():
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
     parser.add_argument('--root',default='.')
     parser.add_argument('--research-ids-only', action='store_true', help='Refresh existing research ID feed without legacy result tabs')
-    parser.add_argument('--results-only', action='store_true', help='Legacy result and line feeds only; do not read ID ledger')
+    parser.add_argument('--research-lines-only', action='store_true', help='Refresh existing research line feed without result or ID tabs')
+    parser.add_argument('--results-only', action='store_true', help='Legacy result feeds only; do not read line or ID ledger')
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
     parser.add_argument('--legacy-status-only', action='store_true', help='Refresh only existing V100/quality/line aggregates')
     parser.add_argument('--identity-status-only', action='store_true', help='Refresh only existing rider ID ledger aggregates without GAS tabs')
@@ -1096,9 +1140,13 @@ def main():
     parser.add_argument('--independent-volume-preview', action='store_true', help='Read-only V2 quantity candidate without legacy GAS tab requests; retain legacy section')
     parser.add_argument('--integrated-source-self-test', action='store_true')
     args=parser.parse_args()
-    if args.research_ids_only or args.results_only:
-        if len(sys.argv) != 2 or args.research_ids_only == args.results_only:
+    if args.research_ids_only or args.research_lines_only or args.results_only:
+        if len(sys.argv) != 2 or sum((args.research_ids_only,args.research_lines_only,args.results_only)) != 1:
             parser.error('Independent feed scope must run alone')
+    if args.research_lines_only:
+        refresh_research_lines(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root),
+                               datetime.now(timezone.utc).strftime('%Y-%m-%d'))
+        return
     if args.research_ids_only:
         refresh_research_ids(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root),
                              datetime.now(timezone.utc).strftime('%Y-%m-%d'))
@@ -1160,19 +1208,12 @@ def main():
     print(f'FEED_AUDIT latest_race_lag_days={lag}')
     if lag>7:
         print(f'WARNING: Latest combined race is {lag} days old; collection freshness needs investigation.',file=sys.stderr)
-    # Optional independent snapshot feed: do not block validated result publishing.
-    if not args.fixtures:
+    # Compatibility mode retains the optional snapshot; scheduled scopes are independent.
+    if not args.fixtures and not args.results_only:
         try:
-            line_feed=construct_lines(fetch_line_sheet(secret),stamp)
-            baseline=root/'line-snapshots-feed-v1.json'
-            if baseline.exists():
-                old=json.loads(baseline.read_text(encoding='utf-8'))
-                if not {r['id'] for r in old['races']}.issubset({r['id'] for r in line_feed['races']}):
-                    raise ValueError('Previously published line snapshot missing')
-            write_atomic(baseline,line_feed)
-            print(f'LINE_FEED {line_feed["summary"]}')
+            refresh_research_lines(secret, root, stamp)
         except Exception as e:
-            print(f'WARNING: Line feed unchanged: {e}',file=sys.stderr)
+            print(f'WARNING: Line feed unchanged: {type(e).__name__}',file=sys.stderr)
     if not args.fixtures and not args.results_only:
         try:
             refresh_research_ids(secret, root, stamp)
