@@ -294,6 +294,25 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
     shared_text_missing = shared_same_cars - shared_text_mismatch - shared_text_match
     shared_shape_unconfirmed = shared - shared_same_cars
 
+    # Compare the actual per-rider fields, never the race's display class.
+    # Older short fixtures have no such columns; report them as unavailable.
+    extra_fields = {}
+    for label, old_header, daily_col in (
+            ("prefecture", "府県", 7), ("period", "期別", 8),
+            ("riderClass", "選手級班", 4)):
+        if v99_rows[0].count(old_header) != 1:
+            extra_fields[label] = {"comparable": 0, "mismatch": 0,
+                                   "notComparable": len(shared_same_cars)}
+            continue
+        previous = field_groups(v99_rows, 2, 4, 7, v99_rows[0].index(old_header))
+        current = field_groups(result_rows, 1, 3, 5, daily_col)
+        usable = comparable(previous, current, shared_same_cars)
+        extra_fields[label] = {
+            "comparable": len(usable),
+            "mismatch": sum(previous[key] != current[key] for key in usable),
+            "notComparable": len(shared_same_cars - usable),
+        }
+
     def counts(races, keys):
         return {"races": len(keys), "carRows": sum(sum(races[key].values()) for key in keys)}
 
@@ -319,6 +338,7 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
         "sharedNameTextMismatch": len(shared_name_mismatch),
         "sharedRankComparable": len(rank_comparable),
         "sharedRankTextMismatch": len(shared_rank_mismatch),
+        "sharedExtraRiderFieldText": extra_fields,
         "legacyOnlyEntrySameUniqueCars": len(entry_same_cars),
         "legacyOnlyEntryNameComparable": len(entry_name_comparable),
         "legacyOnlyEntryNameTextMismatch": sum(old_names[key] != entry_names[key] for key in entry_name_comparable),
@@ -384,13 +404,17 @@ def daily_coverage_window(v99_rows, entry_rows, result_rows, end_day):
         day = (end - timedelta(days=offset)).isoformat()
         current = daily_coverage(v99_rows, entry_rows, result_rows, day)
         days.append({key: current[key] for key in (
-            "date", *count_fields, *scalar_fields, "duplicateCarRaces", "reviewBuckets")})
+            "date", *count_fields, *scalar_fields, "duplicateCarRaces", "reviewBuckets", "sharedExtraRiderFieldText")})
     totals = {key: {unit: sum(day[key][unit] for day in days)
                     for unit in ("races", "carRows")} for key in count_fields}
     totals.update({key: sum(day[key] for day in days) for key in scalar_fields})
     totals["duplicateCarRaces"] = {
         label: sum(day["duplicateCarRaces"][label] for day in days)
         for label in ("legacy", "entries", "results")}
+    totals["sharedExtraRiderFieldText"] = {
+        field: {metric: sum(day["sharedExtraRiderFieldText"][field][metric] for day in days)
+                for metric in ("comparable", "mismatch", "notComparable")}
+        for field in ("prefecture", "period", "riderClass")}
     totals["reviewBuckets"] = {
         group: {label: sum(day["reviewBuckets"][group][label] for day in days)
                 for label in days[0]["reviewBuckets"][group]}
@@ -631,6 +655,19 @@ def test_daily_coverage():
     assert comparison["sharedNameComparable"] == 1
     assert comparison["sharedNameTextMismatch"] == 0
     assert comparison["sharedRankComparable"] == 0  # empty result fields
+    assert comparison["sharedExtraRiderFieldText"]["riderClass"] == {
+        "comparable": 0, "mismatch": 0, "notComparable": 1}
+    extended_old = [HEADER + ["年齢", "府県", "期別", "選手級班"]]
+    extended_old += [row + ["", "東京", "100", "A2"] for row in old[1:]]
+    extended_old[1][-1] = "A1"
+    extended = daily_coverage(extended_old, entries, results, day)
+    assert extended["sharedExtraRiderFieldText"]["riderClass"] == {
+        "comparable": 1, "mismatch": 1, "notComparable": 0}
+    assert extended["sharedExtraRiderFieldText"]["period"]["mismatch"] == 0
+    assert extended["sharedExtraRiderFieldText"]["prefecture"]["comparable"] == 1
+    extended_old[1][-2] = ""
+    assert daily_coverage(extended_old, entries, results, day)["sharedExtraRiderFieldText"]["period"]["notComparable"] == 1
+    print("P0_MIGRATION_RIDER_FIELDS_OK: class, prefecture, period text comparison")
     assert comparison["legacyOnlyEntrySameUniqueCars"] == 1
     assert comparison["legacyOnlyEntryNameTextMismatch"] == 0
     assert comparison["reviewBuckets"] == {
@@ -697,6 +734,7 @@ def test_daily_coverage():
     assert weekly["days"][-1]["legacy"]["races"] == 0
     assert all("reviewRaceKeySamples" not in item for item in weekly["days"])
     assert weekly["totals"]["sharedRankTextMismatch"] == 2
+    assert weekly["totals"]["sharedExtraRiderFieldText"]["riderClass"]["notComparable"] == 2
     assert weekly["totals"]["reviewBuckets"]["shared"]["nameOrRankTextMismatch"] == 2
     for current in [*weekly["days"], weekly["totals"]]:
         buckets = current["reviewBuckets"]
