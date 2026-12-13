@@ -83,8 +83,8 @@ def canonical_prefecture(value):
 
 
 
-def read_existing():
-    session, token = remote_client()
+def read_existing(*, readonly=False):
+    session, token = remote_client(readonly=readonly)
     base = "https://sheets.googleapis.com/v4/spreadsheets/" + SHEET_ID + "/values:batchGet"
     query = [("ranges", "'" + CONFIG[key][0] + "'!A1:O") for key in CONFIG]
     response = session.get(base, params=query,

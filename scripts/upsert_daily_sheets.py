@@ -87,15 +87,16 @@ def prepare(input_data):
         output[kind] = keyed
     return output
 
-def remote_client():
+def remote_client(*, readonly=False):
     import google.auth.transport.requests
     from google.oauth2 import service_account
     import requests
     secret = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     if not secret:
         raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON not set")
+    scope = "https://www.googleapis.com/auth/spreadsheets"
     credentials = service_account.Credentials.from_service_account_info(
-        json.loads(secret), scopes=["https://www.googleapis.com/auth/spreadsheets"])
+        json.loads(secret), scopes=[scope + ".readonly" if readonly else scope])
     credentials.refresh(google.auth.transport.requests.Request())
     return requests.Session(), credentials.token
 
