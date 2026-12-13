@@ -104,7 +104,11 @@ def daily_quality_candidate(old, day, entry_rows, entry_races, result_rows, resu
     coverage['history'] = append_observation(coverage['history'],day,ratio)
     coverage.update(ratio)
     cards['missing'][0]['count'] = entry_rows-line_rows
-    results['joinRate'][0].update(numerator=joined,denominator=result_rows)
+    # Existing baseline has no dated join history; do not invent old observations.
+    join = results['joinRate'][0]
+    join_ratio = dict(numerator=joined, denominator=result_rows)
+    join['history'] = append_observation(join.get('history', []), day, join_ratio)
+    join.update(join_ratio)
     cards['notes'] = f'出走表{entry_rows:,}行。ライン記載{line_rows:,}行。'
     results['notes'] = f'{result_races:,}R。V99と合算しない。当日取得日付件数は未確認。'
     preserve(old,new)
@@ -129,6 +133,12 @@ def daily_candidate_self_test():
     assert new['ki']['cards']['coverage'][0]['numerator']==line_rows+7
     assert new['ki']['cards']['missing'][0]['count']==entry_rows-line_rows
     assert new['ki']['results']['joinRate'][0]['denominator']==result_rows+7
+    join = new['ki']['results']['joinRate'][0]
+    assert join['history'][-1] == dict(date=day, sequence=1, numerator=joined+7, denominator=result_rows+7)
+    assert len(join['history']) == 1
+    later = daily_quality_candidate(new,day,entry_rows+7,c['total']+1,result_rows+7,1,line_rows+7,joined+6)
+    assert later['ki']['results']['joinRate'][0]['history'] == [*join['history'],dict(date=day,sequence=2,numerator=joined+6,denominator=result_rows+7)]
+    preserve(new,later)
     assert new['ki']['results']['daily'] is None
     assert new['jra']==old['jra']
     assert new['ki']['form']==old['ki']['form']
