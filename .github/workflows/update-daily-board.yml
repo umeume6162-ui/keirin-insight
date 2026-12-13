@@ -574,6 +574,8 @@ jobs:
             else
               python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE" --max-races 12 --max-seconds 720 | tee /tmp/ki-daily-result-intake.json
             fi
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            python scripts/auto_daily_results.py --apply --v2-batch --max-races 48 --max-seconds 720 --lookback-days 7 | tee /tmp/ki-daily-result-intake.json
           else
             python scripts/auto_daily_results.py --apply --max-races 48 --max-seconds 720 --lookback-days 7 | tee /tmp/ki-daily-result-intake.json
           fi
@@ -607,6 +609,8 @@ jobs:
               f"- Deferred: {report['eligibleDeferred']}",
               f"- Not yet due (no verified start time or before start+20m): {report.get('notYetDueCount', 0)}",
               f"- Saved: {report['savedCount']}",
+              f"- V2 verified new complete races: {sum(r.get('v2SaveVerification') == 'VERIFIED_SAVED' for r in report['results'])}",
+              f"- Legacy partial completions: {sum(bool(r.get('saved') and r.get('partialCompleted')) for r in report['results'])}",
               f"- Unconfirmed write outcomes: {report['writeUnconfirmedCount']}",
               f"- Stopped after unconfirmed write: {report['stoppedAfterUnconfirmedWrite']}",
               f"- Single-source matches: {sum(r.get('sourcePairMode') == 'SINGLE_SOURCE_ENTRY_MATCH' for r in report['results'])}",
