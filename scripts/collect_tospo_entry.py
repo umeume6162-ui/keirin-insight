@@ -12,8 +12,9 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
 from zoneinfo import ZoneInfo
+
+from result_robots import require_robots_access
 
 JST=ZoneInfo("Asia/Tokyo")
 START_RE = re.compile(r"^発走\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)$")
@@ -104,14 +105,7 @@ def fetch(url):
     if u.scheme!="https" or u.netloc!="keirin.tokyo-sports.co.jp" or not (u.path == "/list/race" or u.path.startswith("/list/race/")):
         raise ValueError("Unsupported source URL")
     agent="KEIRIN-INSIGHT-Research/1.0 (single race read-only)"
-    robots=requests.get(f"{u.scheme}://{u.netloc}/robots.txt",headers={"User-Agent":agent},timeout=15)
-    if robots.status_code==200:
-        p=RobotFileParser()
-        p.parse(robots.text.splitlines())
-        if not p.can_fetch(agent,url):
-            raise ValueError("Robots policy disallows URL")
-    elif robots.status_code not in (404,410):
-        raise ValueError("Robots permission unavailable")
+    require_robots_access(url, "keirin.tokyo-sports.co.jp", agent)
     r=requests.get(url,headers={"User-Agent":agent},timeout=20)
     r.raise_for_status()
     if len(r.content)>3_000_000:

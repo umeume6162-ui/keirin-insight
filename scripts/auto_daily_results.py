@@ -68,10 +68,13 @@ RIDER_NAME_ALIASES = {
 class RiderIdentityMismatch(ValueError):
     """Finite identity discrepancy markers; never emit raw names or page text."""
 
-    def __init__(self, car, fields):
+    def __init__(self, mismatches, source_attempts=()):
         super().__init__("Rider identity does not match pre-race sheet")
-        self.car = int(car)
-        self.fields = tuple(fields)
+        self.mismatches = tuple(sorted(
+            (int(car), tuple(fields)) for car, fields in mismatches))
+        # Keep the existing first-car diagnostic for consumers of schema v1.
+        self.car, self.fields = self.mismatches[0]
+        self.source_attempts = source_attempts
 
 
 def canonical_rider_name(value):
@@ -86,8 +89,8 @@ def canonical_prefecture(value):
 
 
 
-def read_existing():
-    session, token = remote_client()
+def read_existing(*, readonly=False):
+    session, token = remote_client(readonly=readonly)
     base = "https://sheets.googleapis.com/v4/spreadsheets/" + SHEET_ID + "/values:batchGet"
     query = [("ranges", "'" + CONFIG[key][0] + "'!A1:O") for key in CONFIG]
     response = session.get(base, params=query,
@@ -267,6 +270,7 @@ def candidate(key, rows, collect_fn=collect):
     snapshots = {int(r[5]): r for r in rows}
     left = observations[0]
     payload = []
+    identity_holds = []
     capture = datetime.now(JST).strftime("%Y-%m-%d %H:%M JST")
     for source in left["results"]:
         number = int(source["number"])
@@ -286,13 +290,18 @@ def candidate(key, rows, collect_fn=collect):
         if not guest and clean(old[8]).removesuffix("期") != clean(source["period"]).removesuffix("期"):
             mismatches.append("period")
         if mismatches:
-            raise RiderIdentityMismatch(number, mismatches)
+            identity_holds.append((number, mismatches))
+            continue
         payload.append(dict(date=day, trackCode=code, track=track, race=int(race),
                             className=old[4], number=number, name=old[6],
                             prefecture=old[7], period=old[8],
                             finish=source["finish"], method=canonical_method(source["method"]),
                             exception=source["exception"], sourceUrl=left["sourceUrl"],
                             capturedAt=capture))
+    # Evaluate the entire validated field, but reject the whole race before
+    # any dry-run or write when even one rider does not match.
+    if identity_holds:
+        raise RiderIdentityMismatch(identity_holds, observation.get("sourceAttempts", []))
     if len(payload) != len(rows):
         raise ValueError("Incomplete result")
     if len(observations) == 1:
@@ -414,7 +423,9 @@ def select_daily_races(eligible, limit, now):
 def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
-            target_race_key=None):
+            target_race_key=None, v2_append_guard=None):
+    if v2_append_guard is not None and (not write or target_race_key is None or limit != 1):
+        raise ValueError("V2 append guard requires exact single-race write")
     if not 1 <= limit <= MAX_RESULT_BATCH:
         raise ValueError(f"limit must be 1..{MAX_RESULT_BATCH}")
     if not 60 <= max_seconds <= 1800:
@@ -482,12 +493,20 @@ def process(entries, results, start, end, limit=4, write=False,
             elif write:
                 phase = "SHEETS_APPLY"
                 verify_approved_editor()
-                saved = apply_fn(sheet_payload, dry_run=False)
-                if (saved["summary"]["results"]["new"] != expected_delta or
+                expected_new = {"entries": 0, "results": expected_delta}
+                use_v2 = v2_append_guard is not None and not was_partial
+                if use_v2:
+                    saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new,
+                                     append_guard=v2_append_guard)
+                else:
+                    saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new)
+                if (saved.get("verifiedNew") != expected_new or
+                        saved["summary"]["results"]["new"] != expected_delta or
                         saved["summary"]["results"]["changed"] != 0):
                     raise RuntimeError("Saved result row count differs from dry-run")
                 item.update(status="SAVED_UNVERIFIED_RESULTS", saved=True,
-                            cars=expected_delta, partialCompleted=was_partial)
+                            cars=expected_delta, partialCompleted=was_partial,
+                            v2SaveVerification="VERIFIED_SAVED" if use_v2 else "NOT_RUN")
             else:
                 item.update(status=("DRY_RUN_SINGLE_SOURCE_ENTRY_MATCH"
                                     if data["sourcePairMode"] == "SINGLE_SOURCE_ENTRY_MATCH"
@@ -498,7 +517,8 @@ def process(entries, results, start, end, limit=4, write=False,
             # raw exception strings. Preserve original failure cause for routing.
             underlying = exc.__cause__ if getattr(exc, "source_stage", None) and exc.__cause__ else exc
             reason = classify_result_hold(underlying, phase)
-            item.update(status="SOURCE_OR_IDENTITY_REVIEW_NO_WRITE",
+            item.update(status=("SHEETS_APPLY_UNCONFIRMED" if phase == "SHEETS_APPLY"
+                                else "SOURCE_OR_IDENTITY_REVIEW_NO_WRITE"),
                         errorType=type(underlying).__name__,
                         failurePhase=phase,
                         reasonCode=reason,
@@ -506,6 +526,9 @@ def process(entries, results, start, end, limit=4, write=False,
             if isinstance(underlying, RiderIdentityMismatch):
                 item["identityMismatch"] = {"car": underlying.car,
                                             "fields": list(underlying.fields)}
+                item["identityMismatches"] = [
+                    {"car": car, "fields": list(fields)}
+                    for car, fields in underlying.mismatches]
             if getattr(exc, "source_attempts", None):
                 item["sourceAttempts"] = exc.source_attempts
             if getattr(exc, "source_stage", None) in (
@@ -514,12 +537,19 @@ def process(entries, results, start, end, limit=4, write=False,
                     "SOURCE_POOL_UNAVAILABLE"):
                 item["sourceStage"] = exc.source_stage
         reports.append(item)
+        # A write may already have occurred. Never append more races in this
+        # invocation or allow a subsequent publication to hide uncertainty.
+        if item["status"] == "SHEETS_APPLY_UNCONFIRMED":
+            break
+    unconfirmed = sum(r["status"] == "SHEETS_APPLY_UNCONFIRMED" for r in reports)
     return {"schema": "ki-daily-result-intake-v1", "formalPass": False,
             "eligibleTotal": len(all_due_candidates), "eligibleDueTotal": len(due),
             "eligibleExamined": len(reports),
             "eligibleDeferred": len(due) - len(reports),
             "notYetDueCount": len(not_due), "notYetDueSample": not_due[:10],
-            "timeBudgetExceeded": len(reports) < len(selected),
+            "timeBudgetExceeded": not unconfirmed and len(reports) < len(selected),
+            "writeUnconfirmedCount": unconfirmed,
+            "stoppedAfterUnconfirmedWrite": bool(unconfirmed),
             "savedCount": sum(bool(r["saved"]) for r in reports),
             "partialExistingCount": len(incomplete_stored),
             "partialExisting": incomplete_stored,
@@ -527,6 +557,8 @@ def process(entries, results, start, end, limit=4, write=False,
 
 
 def self_test():
+    from upsert_daily_sheets import test_automatic_append
+    test_automatic_append()
     # Validate every configured workflow batch against the actual runtime guard.
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/update-daily-board.yml"
     commands = [line for line in workflow.read_text(encoding="utf-8").splitlines()
@@ -623,6 +655,38 @@ def self_test():
                     collect_fn=lambda *a: actual, apply_fn=lambda *a, **k: None)
     assert probe["results"][0]["identityMismatch"] == {
         "car": 3, "fields": ["name", "period"]}
+    assert probe["results"][0]["identityMismatches"] == [
+        {"car": 3, "fields": ["name", "period"]}]
+    # Multiple differences in a complete field must all be reported, with
+    # neither a dry-run nor an actual write, even when write=True.
+    broken[5][7] = "大阪"
+    def forbidden_apply(*args, **kwargs):
+        raise AssertionError("Identity hold reached Sheets")
+    complete_hold = process(broken, [], start, start, write=True,
+                            collect_fn=lambda *a: actual, apply_fn=forbidden_apply)
+    held = complete_hold["results"][0]
+    assert held["reasonCode"] == "ENTRY_RIDER_IDENTITY_MISMATCH"
+    assert held["identityMismatches"] == [
+        {"car": 3, "fields": ["name", "period"]},
+        {"car": 6, "fields": ["prefecture"]}]
+    assert complete_hold["savedCount"] == 0
+    assert "別人" not in json.dumps(held, ensure_ascii=False)
+    # Same behavior for nine-car fields and the single-source path.
+    nine_obs = {**left, "race": {**race_data, "expectedCars": 9, "className": "S1"},
+                "results": riders + [dict(number=n, name=f"選手 {n}",
+                    prefecture="埼玉", period="93", finish=str(n), method="",
+                    exception="") for n in (8, 9)]}
+    broken_nine = [list(row) for row in nine]
+    broken_nine[0][6] = "別人"
+    broken_nine[8][8] = "999"
+    try:
+        candidate(day+"|26|1", broken_nine, collect_fn=lambda *a: {
+            "observations": [nine_obs], "sourcePairMode": "SINGLE_SOURCE_ENTRY_MATCH"})
+    except RiderIdentityMismatch as exc:
+        assert exc.mismatches == ((1, ("name",)), (9, ("period",)))
+    else:
+        raise AssertionError("Nine-car identity hold was accepted")
+
     mixed_result = candidate(day+"|26|1", mixed, collect_fn=lambda *a: actual)
     assert [r["className"] for r in mixed_result["results"]] == [r[4] for r in mixed]
     single = {"observations": [left], "sourcePairMode": "SINGLE_SOURCE_ENTRY_MATCH"}
@@ -705,14 +769,35 @@ def self_test():
     else:
         raise AssertionError("Stale/forged comparison was accepted")
     calls = []
-    def pretend_apply(data, dry_run=True):
+    def pretend_apply(data, dry_run=True, *, expected_new=None):
         assert set(data) == {"entries", "results", "sourceNote"}
         calls.append(dry_run)
+        if not dry_run:
+            assert expected_new == {"entries": 0, "results": 7}
         return {"summary": {"entries": {"new": 0, "changed": 0},
-                            "results": {"new": 7, "changed": 0}}}
+                            "results": {"new": 7, "changed": 0}},
+                "verifiedNew": expected_new}
     start = datetime.strptime(day, "%Y-%m-%d").date()
     summary = process(records, [], start, start, collect_fn=lambda *a: actual,
                       apply_fn=pretend_apply)
+    from unittest.mock import Mock, patch
+    guard = Mock()
+    writer = Mock(side_effect=lambda data, dry_run=True, **kwargs:
+                  pretend_apply(data, dry_run, expected_new=kwargs.get("expected_new")))
+    with patch(__name__ + ".verify_approved_editor"):
+        accepted = process(records, [], start, start, limit=1, write=True,
+                           collect_fn=lambda *a: actual, apply_fn=writer,
+                           target_race_key=day+"|26|1", v2_append_guard=guard)
+    assert accepted["savedCount"] == 1
+    assert accepted["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
+    assert writer.call_args_list[1].kwargs["append_guard"] is guard
+    del calls[1:]  # isolate this additional mock test from the existing fixture assertions
+    try:
+        process(records, [], start, start, write=True, v2_append_guard=guard)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("V2 guard accepted non-targeted batch")
     # Same-day source-bound gate: the race must have started 20 minutes ago.
     from enrich_daily_start_times import source_identity
     gate_rows = [list(row) + [""] * (11 - len(row)) for row in records]
@@ -854,10 +939,11 @@ def self_test():
     only_missing = safe_missing_result_payload(complete_candidate, preexisting, records)
     assert [x["number"] for x in only_missing["results"]] == [4, 5, 6, 7]
     partial_calls = []
-    def partial_apply(data, dry_run=True):
+    def partial_apply(data, dry_run=True, *, expected_new=None):
         partial_calls.append((dry_run, len(data["results"])))
         return {"summary": {"entries": {"new": 0, "changed": 0},
-                            "results": {"new": len(data["results"]), "changed": 0}}}
+                            "results": {"new": len(data["results"]), "changed": 0}},
+                "verifiedNew": expected_new}
     repaired = process(records, preexisting, start, start, collect_fn=lambda *a: actual,
                        apply_fn=partial_apply)
     assert repaired["eligibleTotal"] == 1 and repaired["eligibleExamined"] == 1
@@ -877,6 +963,31 @@ def self_test():
     wrong_track = [list(row) for row in full_rows]
     wrong_track[0][2] = "別競輪場"
     assert partial_existing_results(records, wrong_track, start, start)[0]["identityMismatchCars"] == ["1"]
+    # Unknown write outcome stops subsequent appends; source-only failures
+    # remain independent. Exercise two eligible races with synthetic payloads.
+    from unittest.mock import patch
+    from upsert_daily_sheets import DailyWriteUnconfirmed
+    second_records = [list(row) for row in records]
+    for row in second_records:
+        row[3] = "2"
+    attempts = []
+    def uncertain_apply(data, dry_run=True, *, expected_new=None):
+        attempts.append(dry_run)
+        if not dry_run:
+            raise DailyWriteUnconfirmed("Automatic append re-read unconfirmed; re-read before retry")
+        return {"summary": {"entries": {"new": 0, "changed": 0},
+                            "results": {"new": 7, "changed": 0}}}
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        uncertain = process(records + second_records, [], start, start,
+                            write=True, apply_fn=uncertain_apply, limit=2)
+    assert uncertain["eligibleDueTotal"] == 2
+    assert uncertain["eligibleExamined"] == 1 and uncertain["eligibleDeferred"] == 1
+    assert uncertain["savedCount"] == 0 and uncertain["writeUnconfirmedCount"] == 1
+    assert uncertain["stoppedAfterUnconfirmedWrite"] and not uncertain["timeBudgetExceeded"]
+    assert uncertain["results"][0]["status"] == "SHEETS_APPLY_UNCONFIRMED"
+    assert attempts == [True, False]
+    print("SELF_TEST_OK: uncertain result append stops later writes")
     # Repeated source failures at the start of the backlog must not starve later races.
     rotation = [(f"race-{i}", []) for i in range(13)]
     day0 = datetime(2026, 11, 23, 7, 10, tzinfo=JST)
@@ -972,9 +1083,15 @@ def main():
         raise ValueError("Invalid exact result race selector")
     target = f"{args.date}|{args.track_code}|{args.race}" if args.track_code else None
     entries, results = read_existing()
+    guard = None
+    if args.apply and target is not None and args.max_races == 1:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v2"))
+        from sport_adapter import prepare_append_check
+        guard = prepare_append_check
     report = process(entries, results, start, end, limit=args.max_races,
                      write=args.apply, max_seconds=args.max_seconds,
-                     start_times=load_start_time_cache(), target_race_key=target)
+                     start_times=load_start_time_cache(), target_race_key=target,
+                     v2_append_guard=guard)
     print(json.dumps(report, ensure_ascii=False))
 
 

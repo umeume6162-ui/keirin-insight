@@ -9,6 +9,8 @@ permissions:
 concurrency:
   group: keirin-public-feed
   cancel-in-progress: false
+  # Keep queued publication runs during parallel migration validation.
+  queue: max
 jobs:
   update:
     runs-on: ubuntu-latest
