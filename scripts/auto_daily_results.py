@@ -109,7 +109,7 @@ def read_existing(*, readonly=False):
     return values[0]["values"][1:], values[1]["values"][1:]
 
 
-def eligible_races(entries, results, start, end):
+def eligible_races(entries, results, start, end, *, diagnostics=None):
     existing = set()
     for row in results:
         if len(row) > 14 and row[14]:
@@ -131,11 +131,23 @@ def eligible_races(entries, results, start, end):
         key = f"{day}|{int(code):02d}|{int(race)}"
         groups[key].append(row)
     eligible = []
+    reasons = {"EXISTING_RESULT": [], "ENTRY_FIELD_SIZE": [],
+               "ENTRY_CAR_NUMBERS": [], "ENTRY_TRACK_OR_CLASS": []}
+
+    def reject(reason, key):
+        if diagnostics is not None:
+            reasons[reason].append(key)
+
     for key, rows in sorted(groups.items()):
-        if key in existing or len(rows) not in (7, 9):
+        if key in existing:
+            reject("EXISTING_RESULT", key)
+            continue
+        if len(rows) not in (7, 9):
+            reject("ENTRY_FIELD_SIZE", key)
             continue
         numbers = [clean(r[5]) for r in rows]
         if sorted(numbers) != [str(i) for i in range(1, len(rows) + 1)]:
+            reject("ENTRY_CAR_NUMBERS", key)
             continue
         tracks = {clean(r[2]) for r in rows}
         classes = {clean(r[4]) for r in rows}
@@ -144,8 +156,15 @@ def eligible_races(entries, results, start, end):
         permitted_groups = ({"A1", "A2"}, {"S1", "S2", "SS"}, {"A3"}, {"L1", "L2"})
         if (len(tracks) != 1 or "" in tracks or "" in classes or
                 not any(classes <= group for group in permitted_groups)):
+            reject("ENTRY_TRACK_OR_CLASS", key)
             continue
         eligible.append((key, rows))
+    if diagnostics is not None:
+        diagnostics.update({
+            "entryRaceGroups": len(groups), "eligibleNew": len(eligible),
+            "excludedCounts": {reason: len(keys) for reason, keys in reasons.items()},
+            "excludedSamples": {reason: keys[:20] for reason, keys in reasons.items()},
+        })
     return eligible
 
 
@@ -440,7 +459,8 @@ def process(entries, results, start, end, limit=4, write=False,
         raise ValueError("max_seconds must be 60..1800")
     started = monotonic_fn()
     now = now or datetime.now(JST)
-    eligible = eligible_races(entries, results, start, end)
+    entry_diagnostics = {}
+    eligible = eligible_races(entries, results, start, end, diagnostics=entry_diagnostics)
     incomplete_stored = partial_existing_results(entries, results, start, end)
     # Only structurally partial results are candidates for guarded completion.
     available = dict(eligible_races(entries, [], start, end))
@@ -552,10 +572,22 @@ def process(entries, results, start, end, limit=4, write=False,
         if item["status"] == "SHEETS_APPLY_UNCONFIRMED":
             break
     unconfirmed = sum(r["status"] == "SHEETS_APPLY_UNCONFIRMED" for r in reports)
+    selected_keys = [key for key, _ in selected]
+    selected_set = set(selected_keys)
+    examined_keys = {item["raceKey"] for item in reports}
+    deferred_keys = [key for key, _ in due if key not in selected_set]
     return {"schema": "ki-daily-result-intake-v1", "formalPass": False,
             "eligibleTotal": len(all_due_candidates), "eligibleDueTotal": len(due),
             "eligibleExamined": len(reports),
             "eligibleDeferred": len(due) - len(reports),
+            "entryEligibility": entry_diagnostics,
+            "selectionDiagnostics": {
+                "selectedKeys": selected_keys,
+                "notSelectedCount": len(deferred_keys),
+                "notSelectedSample": deferred_keys[:20],
+                "selectedNotExaminedKeys": [key for key in selected_keys if key not in examined_keys],
+                "partialRepairExcludedCount": len(partial_candidates) if migration_acceptance else 0,
+            },
             "notYetDueCount": len(not_due), "notYetDueSample": not_due[:10],
             "timeBudgetExceeded": not unconfirmed and len(reports) < len(selected),
             "writeUnconfirmedCount": unconfirmed,
@@ -662,6 +694,25 @@ def self_test():
     mixed_nine = [list(r) for r in nine]
     mixed_nine[8][4] = "A1"
     assert eligible_races(mixed_nine, [], start, start) == []
+    # Diagnostic mode is observational: preserve exactly the candidate set.
+    def as_race(rows, number):
+        return [[*row[:3], str(number), *row[4:]] for row in rows]
+    duplicate = [list(row) for row in records]
+    duplicate[-1][5] = "1"
+    grouped = (records + as_race(records[:6], 2)
+               + as_race(duplicate, 3) + as_race(mixed_other, 4)
+               + as_race(records, 5))
+    stored = [[""] * 14 + [day + "|26|5"]]
+    diagnostic = {}
+    accepted = eligible_races(grouped, stored, start, start, diagnostics=diagnostic)
+    assert accepted == eligible_races(grouped, stored, start, start)
+    assert [key for key, _ in accepted] == [day + "|26|1"]
+    assert diagnostic["entryRaceGroups"] == 5 and diagnostic["eligibleNew"] == 1
+    assert diagnostic["excludedCounts"] == {
+        "EXISTING_RESULT": 1, "ENTRY_FIELD_SIZE": 1,
+        "ENTRY_CAR_NUMBERS": 1, "ENTRY_TRACK_OR_CLASS": 1}
+    assert diagnostic["excludedSamples"]["ENTRY_CAR_NUMBERS"] == [day + "|26|3"]
+    assert diagnostic["excludedSamples"]["ENTRY_FIELD_SIZE"] == [day + "|26|2"]
     # A race missed several days ago must remain eligible for the bounded retry.
     older = [list(row) for row in records]
     older_day = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=6)).date()
@@ -1115,6 +1166,8 @@ def self_test():
                         migration_acceptance=True)
     assert migration["migrationAcceptance"] and migration["partialExistingCount"] == 1
     assert migration["eligibleExamined"] == 0 and migration["savedCount"] == 0
+    assert migration["selectionDiagnostics"]["partialRepairExcludedCount"] == 1
+    assert migration["selectionDiagnostics"]["selectedKeys"] == []
     held_collect.assert_not_called()
     held_writer.assert_not_called()
     batch_writer.reset_mock(side_effect=True)
@@ -1125,6 +1178,13 @@ def self_test():
                             v2_append_guard=guard, v2_batch=True, migration_acceptance=True)
     assert migration["eligibleExamined"] == 1 and migration["savedCount"] == 1
     assert migration["eligibleDeferred"] == 1 and batch_writer.call_count == 2
+    selection = migration["selectionDiagnostics"]
+    assert len(selection["selectedKeys"]) == 1
+    assert selection["notSelectedCount"] == 1 and len(selection["notSelectedSample"]) == 1
+    assert selection["selectedNotExaminedKeys"] == []
+    assert set(selection["selectedKeys"]).isdisjoint(selection["notSelectedSample"])
+    assert migration["entryEligibility"]["eligibleNew"] == 2
+    print("P0_RESULT_SELECTION_DIAGNOSTICS_OK: unchanged eligibility and bounded selection evidence")
     assert migration["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
     for bad_limit, bad_start in ((2, start-timedelta(days=1)), (1, start-timedelta(days=7))):
         try:
