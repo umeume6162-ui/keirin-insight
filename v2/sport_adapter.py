@@ -185,11 +185,13 @@ def self_test():
         session.post.return_value.status_code = 200
         with patch("upsert_daily_sheets.remote_client", return_value=(session, "test-token")):
             try:
-                receipt = apply(payload, dry_run=False, expected_new=expected, append_guard=guard)
+                sheet_payload = {k: payload[k] for k in ("entries", "results", "sourceNote")}
+                receipt = apply(sheet_payload, dry_run=False, expected_new=expected, append_guard=guard)
             except (ValueError, DailyWriteUnconfirmed) as exc:
                 return session, exc
         return session, receipt
     session, receipt = mock_apply(saved)
+    assert isinstance(receipt, dict), str(receipt)
     assert receipt["verifiedNew"] == expected and session.get.call_count == 2
     session.post.assert_called_once()
     session, error = mock_apply(saved, Mock(side_effect=ValueError("rejected")))
