@@ -530,11 +530,16 @@ def preview_ki_verified_volume(root):
 
 
 
-def preview_ki_ledger_volume(secret):
-    """Read complete existing daily/V99 ledgers; report counts separately."""
+def ki_ledger_names(include_legacy=True):
+    """The independent path never requests legacy GAS-backed tabs."""
+    return ['KI｜日次出走表','KI｜日次結果'] + (['V99選手結果蓄積'] if include_legacy else [])
+
+
+def preview_ki_ledger_volume(secret, *, include_legacy=True):
+    """Read existing daily ledgers, optionally retaining the legacy diagnostic."""
     from google.oauth2 import service_account
     from google.auth.transport.requests import AuthorizedSession
-    names = ['KI｜日次出走表','KI｜日次結果','V99選手結果蓄積']
+    names = ki_ledger_names(include_legacy)
     creds = service_account.Credentials.from_service_account_info(
         json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
     with AuthorizedSession(creds) as session:
@@ -543,8 +548,13 @@ def preview_ki_ledger_volume(secret):
         if response.status_code != 200:
             raise ValueError('KI ledger preview HTTP '+str(response.status_code))
         ranges = response.json()['valueRanges']
-    if len(ranges) != len(names):
-        raise ValueError('KI ledger preview missing range')
+    return summarize_ki_ledgers(names, ranges)
+
+
+def summarize_ki_ledgers(names, ranges):
+    """Pure validation and counting; no network or output file writes."""
+    if names not in (ki_ledger_names(True), ki_ledger_names(False)) or len(ranges) != len(names):
+        raise ValueError('KI ledger preview missing or unexpected range')
     identities = {}
     summaries = {}
     line_count = 0
@@ -584,7 +594,7 @@ def preview_ki_ledger_volume(secret):
 
         if invalid or sum(keys.values()) != len(keys):
             raise ValueError('KI ledger invalid or duplicate keys: '+name)
-        if name == names[2]:
+        if name == 'V99選手結果蓄積':
             legacy = normalize(values)
             legacy_keys = {(d['開催日'], int(d['場コード']), int(d['R']), int(d['車番'])) for d in legacy}
             print('V99_SAME_SNAPSHOT_COMPARISON', json.dumps(dict(
@@ -669,8 +679,8 @@ def jra_master_status_summary(status):
     return '\n'.join(lines) + '\n\n'
 
 
-def preview_integrated_volume(secret, root):
-    """Read-only integration preview. Never replace the published quantity JSON."""
+def preview_integrated_volume(secret, root, *, include_legacy=True):
+    """Read-only integration preview; optionally retain legacy baseline without reading GAS-backed tabs."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
     from data_volume_history_guard import daily_quality_candidate, preserve
@@ -678,7 +688,7 @@ def preview_integrated_volume(secret, root):
     old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
     if old.get('schema') != 'race-data-volume-v1':
         raise ValueError('unexpected quantity schema')
-    ledger = preview_ki_ledger_volume(secret)
+    ledger = preview_ki_ledger_volume(secret, include_legacy=include_legacy)
     formal = preview_ki_verified_volume(root)
     jra = preview_jra_volume(secret)
     entries = ledger['ledgers']['KI｜日次出走表']
@@ -741,7 +751,13 @@ def preview_integrated_volume(secret, root):
     ki['cards']['period'] = event_period(entries)
     ki['results']['period'] = event_period(results)
     # V99 definition remains unresolved; retain its published section unchanged.
-    v99_diagnostic = v99_baseline_diagnostic(old['ki']['form']['total'], ledger['ledgers']['V99選手結果蓄積']['rows'])
+    legacy = ledger['ledgers'].get('V99選手結果蓄積')
+    if include_legacy:
+        v99_diagnostic = v99_baseline_diagnostic(old['ki']['form']['total'], legacy['rows'])
+    else:
+        v99_diagnostic = dict(publishedRows=old['ki']['form']['total'], keyValidRows=None,
+                              definitionGap=None, dailyNewSaved=None, comparable=False,
+                              status='RETAINED_NOT_READ')
     print('V99_BASELINE_DIAGNOSTIC', json.dumps(v99_diagnostic, ensure_ascii=False))
     # A repeated observation must not invent a new delta.
     for sport, names in [('ki', ('cards','results','races','lines','identity','verifiedRiderResults')), ('jra', ('results','horses','pedigree','tracks'))]:
@@ -756,7 +772,7 @@ def preview_integrated_volume(secret, root):
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
         dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
-        v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
+        v99KeyValid=legacy, legacyRead=include_legacy,
         publishable=False), ensure_ascii=False))
     # GitHub job summary contains aggregate counts only, never source rows.
     summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -773,7 +789,7 @@ def preview_integrated_volume(secret, root):
             ('競馬血統', jra['totals']['pedigree'], '頭'),
             ('競馬コースマスター', jra['totals']['tracks'], '件'),
             ('V99公開基準', v99_diagnostic['publishedRows'], '行'),
-            ('V99原本有効', ledger['ledgers']['V99選手結果蓄積']['rows'], '行'),
+            ('V99原本有効', v99_diagnostic['keyValidRows'], '行'),
             ('V99基準差（当日増分ではない）', v99_diagnostic['definitionGap'], '行'),
         ]
         with open(summary_path, 'a', encoding='utf-8') as out:
@@ -781,13 +797,14 @@ def preview_integrated_volume(secret, root):
             out.write(f'観測日（日本時間）：{day}／原本読取時点の累計。取得日・保存日とは別。\n\n')
             out.write('| 項目 | 件数 | 単位 |\n|---|---:|---|\n')
             for label, value, unit in rows:
-                out.write(f'| {label} | {value:,} | {unit} |\n')
+                rendered = f'{value:,}' if value is not None else '未読取'
+                out.write(f'| {label} | {rendered} | {unit} |\n')
             out.write('\n### 収録開催期間（取得・保存期間ではない）\n\n')
             out.write('| 対象 | 開催期間 |\n|---|---|\n')
             for label, period in [('競輪日次出走表', ki['cards']['period']),
                                   ('競輪日次結果', ki['results']['period']),
                                   ('競輪正式結果', ki['races']['period']),
-                                  ('V99原本有効', event_period(ledger['ledgers']['V99選手結果蓄積'])),
+                                  ('V99原本有効', event_period(legacy) if legacy is not None else None),
                                   ('競馬出走馬成績', jr['period'])]:
                 out.write(f"| {label} | {period or '不明'} |\n")
             out.write('\n各集計は重複する可能性があり、合算不可。\n')
@@ -804,7 +821,8 @@ def preview_integrated_volume(secret, root):
                 out.write(f"| {metric['label']} | {n if n is not None else '不明'} / {d if d is not None else '不明'} | {rate} |\n")
             out.write(jra_master_status_summary(jra['masterStatus']))
             out.write('\n- 保存前構造・原本照合検査：合格\n')
-            out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
+            out.write('- V99過去基準：未確定／当日新規保存数：不明\n' if include_legacy else
+                      '- V99は未読取・既存公開基準をそのまま保持。新規観測に含めない。\n')
             out.write('- 正式公開書込：無効（読み取り専用）\n')
     return candidate
 
@@ -883,6 +901,29 @@ def integrated_source_self_test(root):
             continue
         raise AssertionError('invalid summary ratio accepted')
 
+    # The new source path must not depend on a legacy table or request.
+    daily_names = ki_ledger_names(False)
+    assert daily_names == ['KI｜日次出走表','KI｜日次結果']
+    eh = ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','発走前ライン','元URL','取得日時JST','収集状態','レースキー','ソースID']
+    rh = ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','着順原文','決まり手','個人状況・例外','元URL','取得日時JST','レースキー']
+    prefix = ['2026-12-12','38','静岡','8','A1/A2','1','合成選手','静岡','115']
+    er = prefix + ['1','https://example.org/entry','2026-12-12 08:00 JST','取得済','2026-12-12|38|8','fixture']
+    rr = prefix + ['1','差','','https://example.org/result','2026-12-13 08:00 JST','2026-12-12|38|8']
+    ranges = [{'values':[eh,er]}, {'values':[rh,rr]}]
+    result = summarize_ki_ledgers(daily_names, ranges)
+    assert set(result['ledgers']) == set(daily_names)
+    assert result['identityJoin'] == {'numerator':1,'denominator':1}
+    assert result['lineField'] == {'numerator':1,'denominator':1}
+    for bad in (ranges[:1], ranges+[{'values':[HEADERS]}],
+                [ranges[0], {'values':[rh,rr,rr]}],
+                [{'values':[eh[:-1],er]}, ranges[1]]):
+        try:
+            summarize_ki_ledgers(daily_names, bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid independent ledger accepted')
+    print('P0_INDEPENDENT_DAILY_SOURCES_OK: two daily tabs; legacy not required')
+
     gap = v99_baseline_diagnostic(20244, 20929)
     assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
     assert v99_baseline_diagnostic(10, 8)['definitionGap'] == -2
@@ -944,10 +985,16 @@ def main():
     parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
     parser.add_argument('--ki-ledger-volume-preview', action='store_true', help='Read-only daily and V99 ledger row preview')
     parser.add_argument('--integrated-volume-preview', action='store_true', help='Read-only integrated quantity preview; never publishes')
+    parser.add_argument('--independent-volume-preview', action='store_true', help='Read-only V2 quantity candidate without legacy GAS tab requests; retain legacy section')
     parser.add_argument('--integrated-source-self-test', action='store_true')
     args=parser.parse_args()
     if args.integrated_source_self_test:
         integrated_source_self_test(Path(args.root))
+        return
+    if args.independent_volume_preview:
+        if len(sys.argv) != 2:
+            parser.error('--independent-volume-preview must run alone')
+        preview_integrated_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root), include_legacy=False)
         return
     if args.integrated_volume_preview:
         preview_integrated_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root))

@@ -245,6 +245,31 @@ jobs:
           git diff --exit-code
           test -z "$(git status --porcelain)"
 
+  independent-volume-preview:
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == 'umeume6162-ui' &&
+      github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-v2-volume-independent]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: Preview independent daily/formal/JRA counts without legacy tabs
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --independent-volume-preview
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
   jra-readonly-probe:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-jra-read]')
     runs-on: ubuntu-latest
