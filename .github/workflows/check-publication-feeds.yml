@@ -187,6 +187,46 @@ jobs:
           print('DATA_VOLUME_SCHEMA_OK; historical preservation and source accuracy require separate comparison')
           PY
 
+      - name: Inventory static site references to legacy and independent feeds
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          names = (
+              'results-feed-v1.json', 'rider-results-feed-v1.json',
+              'line-snapshots-feed-v1.json', 'rider-ids-feed-v1.json',
+              'collection-status-snapshot-v1.json', 'ledger-status-snapshot-v1.json',
+              'daily-board-feed-v1.json', 'verified-results-feed-v1.json',
+              'verified-rider-results-feed-v1.json', 'verified-line-snapshots-feed-v1.json',
+              'verified-rider-ids-feed-v1.json', 'data-volume.json',
+          )
+          # Match literal filenames only; a verified filename is not a legacy match.
+          patterns = {name: re.compile(r'(?<![A-Za-z0-9_-])' + re.escape(name)
+                                       + r'(?![A-Za-z0-9_.-])') for name in names}
+          assert patterns['results-feed-v1.json'].search('./results-feed-v1.json?audit=1')
+          assert not patterns['results-feed-v1.json'].search('verified-results-feed-v1.json')
+          assert not patterns['results-feed-v1.json'].search('rider-results-feed-v1.json')
+          assert not patterns['results-feed-v1.json'].search('results-feed-v1.json.bak')
+          tracked = subprocess.check_output(['git', 'ls-files', '-z']).decode('utf-8').split('\0')
+          paths = sorted(Path(name) for name in tracked if name and
+                         Path(name).suffix.lower() in {'.html', '.js', '.mjs', '.cjs'} and
+                         not name.startswith(('tools/', 'tests/', 'scripts/', '.github/')))
+          counts = dict.fromkeys(names, 0)
+          for path in paths:
+              source = path.read_text(encoding='utf-8')
+              matches = [name for name, pattern in patterns.items() if pattern.search(source)]
+              for name in matches:
+                  counts[name] += 1
+              if matches:
+                  print('SITE_FEED_REF', path.as_posix(), ','.join(matches))
+          for name, count in counts.items():
+              print('SITE_FEED_REF_COUNT', name, count)
+          print('SITE_FEED_INVENTORY', 'scanned_files=' + str(len(paths)),
+                'literal_refs_only; comments may match; dynamic/indirect references not proven')
+          PY
+
       - name: Check Python syntax without writing bytecode
         run: python -c "import ast; from pathlib import Path; ast.parse(Path('scripts/build_feeds.py').read_text(encoding='utf-8'))"
 
