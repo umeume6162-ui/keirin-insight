@@ -446,8 +446,14 @@ def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
             target_race_key=None, v2_append_guard=None, v2_batch=False, migration_acceptance=False):
-    if migration_acceptance and (not v2_batch or limit != 1 or (end-start).days != 1):
-        raise ValueError("Migration acceptance requires guarded V2 one-race today/yesterday scope")
+    now = now or datetime.now(JST)
+    if migration_acceptance:
+        if (not v2_batch or limit != 1 or max_seconds > 720 or
+                now.tzinfo is None or now.utcoffset() is None or
+                end != now.astimezone(JST).date() or start != end - timedelta(days=1) or
+                start_times is None):
+            raise ValueError("Migration acceptance requires guarded V2 one-race today/yesterday scope, start-time cache and at most 720 seconds")
+        now = now.astimezone(JST)
     if v2_batch and (not write or target_race_key is not None or v2_append_guard is None):
         raise ValueError("V2 batch requires an untargeted guarded write")
     if v2_append_guard is not None and (not write or (not v2_batch and
@@ -458,7 +464,6 @@ def process(entries, results, start, end, limit=4, write=False,
     if not 60 <= max_seconds <= 1800:
         raise ValueError("max_seconds must be 60..1800")
     started = monotonic_fn()
-    now = now or datetime.now(JST)
     entry_diagnostics = {}
     eligible = eligible_races(entries, results, start, end, diagnostics=entry_diagnostics)
     incomplete_stored = partial_existing_results(entries, results, start, end)
@@ -1160,9 +1165,13 @@ def self_test():
     # Migration acceptance is not a backlog repair: an existing partial
     # result cannot trigger collection, even if it is otherwise eligible.
     held_collect, held_writer = Mock(), Mock()
-    migration = process(records, preexisting, start-timedelta(days=1), start,
+    migration_today = start + timedelta(days=1)
+    migration_now = datetime.combine(migration_today, datetime.min.time(), tzinfo=JST)
+    migration_cache = {"schema": "ki-daily-start-times-v1", "races": {}}
+    migration = process(records, preexisting, start, migration_today,
                         write=True, collect_fn=held_collect, apply_fn=held_writer,
                         limit=1, v2_append_guard=guard, v2_batch=True,
+                        now=migration_now, start_times=migration_cache,
                         migration_acceptance=True)
     assert migration["migrationAcceptance"] and migration["partialExistingCount"] == 1
     assert migration["eligibleExamined"] == 0 and migration["savedCount"] == 0
@@ -1173,9 +1182,11 @@ def self_test():
     batch_writer.reset_mock(side_effect=True)
     with patch.dict(globals(), {"verify_approved_editor": lambda: None,
                                 "candidate": lambda *args, **kwargs: complete_candidate}):
-        migration = process(records + second_records, [], start-timedelta(days=1), start,
+        migration = process(records + second_records, [], start, migration_today,
                             write=True, apply_fn=batch_writer, limit=1,
-                            v2_append_guard=guard, v2_batch=True, migration_acceptance=True)
+                            v2_append_guard=guard, v2_batch=True,
+                            now=migration_now, start_times=migration_cache,
+                            migration_acceptance=True)
     assert migration["eligibleExamined"] == 1 and migration["savedCount"] == 1
     assert migration["eligibleDeferred"] == 1 and batch_writer.call_count == 2
     selection = migration["selectionDiagnostics"]
@@ -1186,18 +1197,37 @@ def self_test():
     assert migration["entryEligibility"]["eligibleNew"] == 2
     print("P0_RESULT_SELECTION_DIAGNOSTICS_OK: unchanged eligibility and bounded selection evidence")
     assert migration["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
-    for bad_limit, bad_start in ((2, start-timedelta(days=1)), (1, start-timedelta(days=7))):
+    migration_options = dict(write=True, limit=1, max_seconds=720,
+                             v2_append_guard=guard, v2_batch=True,
+                             migration_acceptance=True, now=migration_now,
+                             start_times=migration_cache, collect_fn=held_collect,
+                             apply_fn=held_writer)
+    for bad_start, bad_end, overrides in (
+            (start, migration_today, {"limit": 2}),
+            (start-timedelta(days=7), migration_today, {}),
+            (start-timedelta(days=1), start, {}),
+            (migration_today, migration_today+timedelta(days=1), {}),
+            (start, migration_today, {"max_seconds": 721}),
+            (start, migration_today, {"start_times": None}),
+            (start, migration_today, {"start_times": {}}),
+            (start, migration_today, {"now": migration_now.replace(tzinfo=None)})):
         try:
-            process(records, [], bad_start, start, write=True, limit=bad_limit,
-                    v2_append_guard=guard, v2_batch=True, migration_acceptance=True,
-                    collect_fn=held_collect, apply_fn=held_writer)
+            process(records, [], bad_start, bad_end, **{**migration_options, **overrides})
         except ValueError:
             pass
         else:
             raise AssertionError("Unbounded migration acceptance allowed")
     held_collect.assert_not_called()
     held_writer.assert_not_called()
-    print("P0_MIGRATION_ACCEPTANCE_BOUND_OK: one full-new race, no partial repair")
+    # Missing start-time evidence must withhold today's full-field entry,
+    # even if the same candidate would otherwise be eligible.
+    today_records = [[migration_today.isoformat(), *row[1:]] for row in records]
+    withheld = process(today_records, [], start, migration_today, **migration_options)
+    assert withheld["eligibleTotal"] == 1 and withheld["notYetDueCount"] == 1
+    assert withheld["eligibleExamined"] == withheld["savedCount"] == 0
+    held_collect.assert_not_called()
+    held_writer.assert_not_called()
+    print("P0_MIGRATION_ACCEPTANCE_BOUND_OK: one full-new race, no partial repair; JST date, start-time evidence and time budget guarded")
     print("SELF_TEST_OK: guarded V2 batch, stop on uncertainty, legacy partial completion")
     # Repeated source failures at the start of the backlog must not starve later races.
     rotation = [(f"race-{i}", []) for i in range(13)]
@@ -1303,8 +1333,9 @@ def main():
     target = f"{args.date}|{args.track_code}|{args.race}" if args.track_code else None
     if args.v2_batch and (not args.apply or args.date or target is not None):
         raise ValueError("V2 batch requires untargeted apply")
-    if args.migration_acceptance and (not args.v2_batch or args.max_races != 1 or args.lookback_days != 1):
-        raise ValueError("Migration acceptance requires V2 batch, max-races 1 and lookback-days 1")
+    if args.migration_acceptance and (not args.v2_batch or args.max_races != 1 or
+                                      args.lookback_days != 1 or not 60 <= args.max_seconds <= 720):
+        raise ValueError("Migration acceptance requires V2 batch, max-races 1, lookback-days 1 and 60..720 seconds")
     entries, results = read_existing()
     guard = None
     if args.apply and (args.v2_batch or (target is not None and args.max_races == 1)):
