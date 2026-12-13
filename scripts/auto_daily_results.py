@@ -65,6 +65,13 @@ RIDER_NAME_ALIASES = {
     # Revalidated official profiles and matching stored racecards/result rows on 2026-12-13.
     "斎木翔多": "齋木翔多",  # 015354 / 静岡 / 115期; 12/07 和歌山9R car 1
     "桜木雄太": "櫻木雄太",  # 015740 / 福岡 / 123期; 12/07 岐阜7R car 6, 12/08 岐阜7R car 5, 12/12 静岡8R car 4
+    # 2026-12-14 P0 acceptance hold: 12/13 立川2R car 5.
+    # Stored daily-history entry (Tospo): 平沢 秀信 / 北海道 / 73.
+    # Official profile https://www.keirin.jp/pc/racerprofile?snum=012783
+    # Result search evidence https://keirin.netkeiba.com/race/result/?race_id=202612132802&rf=dbprofile
+    # Official profile read; result search snippet corroborates name/prefecture/period.
+    # Live full-field retry remains required; no formal identity registration here.
+    "平沢秀信": "平澤秀信",
 }
 
 
@@ -800,6 +807,7 @@ def self_test():
     for display_name, official_name, prefecture, period in (
         ("斎木 翔多", "齋木翔多", "静岡", "115"),
         ("桜木 雄太", "櫻木雄太", "福岡", "123"),
+        ("平沢 秀信", "平澤秀信", "北海道", "73"),
     ):
         alias_entries = [list(row) for row in records]
         alias_entries[0][6:9] = [display_name, prefecture, period]
@@ -822,7 +830,8 @@ def self_test():
             assert held["savedCount"] == 0
             assert held["results"][0]["reasonCode"] == "ENTRY_RIDER_IDENTITY_MISMATCH"
             assert held["results"][0]["identityMismatch"] == {"car": 1, "fields": [field]}
-    print("SELF_TEST_OK: two exact aliases through full candidate and no-write mismatch checks")
+    assert canonical_rider_name("平沢別人") != canonical_rider_name("平澤別人")
+    print("SELF_TEST_OK: three exact aliases through full candidate and no-write mismatch checks")
     guest_observation = {**left, "results": [dict(x) for x in riders]}
     guest_row = guest_observation["results"][0]
     guest_row.update(prefecture="", period="", invitedEvidence=dict(
