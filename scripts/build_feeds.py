@@ -118,6 +118,17 @@ def construct(data, date):
     return result,rider
 
 
+def research_results_unchanged(index, rider, old_index, old_rider):
+    """Treat a timestamp-only refresh as no content change, for both feeds together."""
+    if (old_index.get('schema') != 'ki-public-results-index-v1'
+            or old_rider.get('schema') != 'ki-rider-results-v1'
+            or not old_index.get('source_snapshot_date')
+            or not old_rider.get('snapshotDate')):
+        return False
+    return (dict(index, source_snapshot_date=old_index['source_snapshot_date']) == old_index
+            and dict(rider, snapshotDate=old_rider['snapshotDate']) == old_rider)
+
+
 def validate_against_existing(result,rider,root,allow_drop=False):
     if result['summary']['races'] != rider['summary']['races'] or result['summary']['rider_rows'] != rider['summary']['rows']:
         raise ValueError('Public feed cross-check mismatch')
@@ -893,6 +904,19 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
 
 
 def integrated_source_self_test(root):
+    # Scheduled legacy result pair: only observation timestamps may differ.
+    old_index = dict(schema='ki-public-results-index-v1', source_snapshot_date='2026-12-12',
+                     races=[{'key':'fixture'}], summary={'races':1})
+    old_rider = dict(schema='ki-rider-results-v1', snapshotDate='2026-12-12',
+                     rows=[['fixture','1']], columns=['name','finishRaw'])
+    new_index = dict(old_index, source_snapshot_date='2026-12-13')
+    new_rider = dict(old_rider, snapshotDate='2026-12-13')
+    assert research_results_unchanged(new_index, new_rider, old_index, old_rider)
+    assert not research_results_unchanged(dict(new_index,races=[]), new_rider, old_index, old_rider)
+    assert not research_results_unchanged(new_index, dict(new_rider,rows=[['fixture','2']]), old_index, old_rider)
+    assert not research_results_unchanged(new_index, new_rider, dict(old_index,schema='other'), old_rider)
+    assert not research_results_unchanged(new_index, new_rider, old_index, dict(old_rider,snapshotDate=''))
+    print('P0_LEGACY_RESULT_PAIR_NOOP_OK: both contents equal except snapshot dates')
     official = 'https://keirin.jp/sp/racerprofile?snum=013705'
     secondary = 'https://www.chariloto.com/keirin_athletes/13705'
     assert research_id_official_source(official, '013705') == official
@@ -1219,6 +1243,14 @@ def main():
             refresh_research_ids(secret, root, stamp)
         except Exception as e:
             print(f'WARNING: ID feed unchanged: {type(e).__name__}',file=sys.stderr)
+    # After validation and freshness diagnostics, avoid publishing a date-only
+    # change in the scheduled legacy result scope. Retain both old files exactly.
+    if args.results_only:
+        old_index=json.loads((root/'results-feed-v1.json').read_text(encoding='utf-8'))
+        old_rider=json.loads((root/'rider-results-feed-v1.json').read_text(encoding='utf-8'))
+        if research_results_unchanged(index,rider,old_index,old_rider):
+            print('RESULT_FEED_PAIR_UNCHANGED: retained last published content snapshot; read completed')
+            return
     # Stage both serialized feeds before replacing either baseline.
     # GitHub Actions will only commit if this entire step succeeds.
     index_json=json.dumps(index,ensure_ascii=False,separators=(',',':'))+'\n'
