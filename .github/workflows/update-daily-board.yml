@@ -320,6 +320,8 @@ jobs:
           assert test_metric_guard(valid, actor="other").returncode != 0
           assert test_metric_guard(valid, ref="refs/heads/test").returncode != 0
           print('P0_METRIC_ACCEPTANCE_ISOLATION_OK')
+          assert metric.index('Re-read metric candidate and classify acceptance boundary') < metric.index('Upload unapproved metric candidate')
+          assert 'METRIC_CANDIDATE_HOLD' in metric and 'compare_result_metrics(x)' in metric
           print('P0_METRIC_ACCEPTANCE_EXACT_SCOPE_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
@@ -857,6 +859,39 @@ jobs:
           RIGHT_URL: ${{ inputs.historical_second_url }}
         run: |
           python scripts/collect_historical_pair.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --race "$RACE_NUMBER" --class-name "$CLASS_NAME" --expected-cars "$EXPECTED_CARS" --left-url "$LEFT_URL" --right-url "$RIGHT_URL" --include-result-metrics --out /tmp/ki-metric-candidate.json
+      - name: Re-read metric candidate and classify acceptance boundary
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json, re
+          from datetime import datetime, timedelta
+          from pathlib import Path
+          from compare_race_results import compare_result_metrics
+          x = json.loads(Path('/tmp/ki-metric-candidate.json').read_text(encoding='utf-8'))
+          comparison = compare_result_metrics(x)
+          if x['comparison'] != comparison or comparison['raceKey'] != '2026-09-10|27|2' or comparison['carCount'] != 7:
+              raise SystemExit('Candidate readback mismatch')
+          evidence = comparison['resultMetricsEvidence']
+          if comparison['formalPass'] is not False or evidence['saveAuthorized'] is not False:
+              raise SystemExit('Candidate authorization boundary violated')
+          for item in x['observations']:
+              proof = item['retrievalEvidence']
+              start, end = (datetime.fromisoformat(proof[k]) for k in ('fetchStartedAt', 'fetchCompletedAt'))
+              if (proof['requestedUrl'] != item['sourceUrl'] or start.utcoffset() != timedelta(hours=9) or end.utcoffset() != timedelta(hours=9) or start > end
+                  or not re.fullmatch('[0-9a-f]{64}', proof['decodedTextSha256']) or proof['digestBasis'] != 'FETCH_RETURNED_DECODED_TEXT_UTF8'
+                  or proof['rawHtmlPersisted'] is not False or proof['publicationTimeVerified'] is not False):
+                  raise SystemExit('Invalid local observation evidence')
+          reasons = []
+          if comparison['disagreements']:
+              reasons.append('CORE_SOURCE_CONFLICT')
+          for field, counts in evidence['counts'].items():
+              if counts['different']:
+                  reasons.append(field + ':RAW_CONFLICT')
+              if not any(isinstance(v[field], str) and v[field].strip() for row in evidence['rows'] for v in row['sourceValues']):
+                  reasons.append(field + ':NO_NONBLANK_OBSERVATION')
+          print(json.dumps({'status':'METRIC_CANDIDATE_HOLD' if reasons else 'METRIC_CANDIDATE_READBACK_OK',
+                            'raceKey':comparison['raceKey'], 'reasons':reasons, 'counts':evidence['counts'],
+                            'formalPass':False,'saveAuthorized':False,'writes':0}, ensure_ascii=False))
+          PY
       - name: Upload unapproved metric candidate
         uses: actions/upload-artifact@v4
         with:
