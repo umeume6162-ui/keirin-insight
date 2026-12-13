@@ -153,6 +153,33 @@ try{
    assert.equal(await home.locator('#v2-race-tabs').isVisible(),false);
    assert.equal(new URL(home.url()).searchParams.has('tab'),false);
  });
+ await check('V2 inline daily result exact field and hold cases',async()=>{
+   const r=homeBoard.races[0], original=structuredClone(r);
+   try{
+     for(const n of [7,9]){
+       r.expectedCount=n;
+       r.entries=Array.from({length:n},(_,i)=>({number:i+1,name:'合成選手'+(i+1),prefecture:'静岡',period:'115'}));
+       r.results=r.entries.map(e=>({...e,finish:String(n-e.number+1),method:'差',exception:null,sourceUrl:'https://example.org/result',capturedAt:homeDay+' 18:00 JST'})).reverse();
+       await home.goto(kiUrl+'&tab=result');
+       await waitText(home,'#v2-daily-result-status','日次結果 '+n+'車の表示条件を確認');
+       assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),n);
+       assert.deepEqual(await home.locator('#v2-daily-result-table tbody tr').first().locator('td').allTextContents(),['1','合成選手1',String(n),'差','—']);
+       assert.equal(await home.locator('#request-panel').isVisible(),false);
+       assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+       await home.locator('[data-race-tab=prediction]').click();
+       assert.equal(await home.locator('#v2-daily-result-table').isVisible(),false);
+     }
+     const complete=structuredClone(r.results);
+     for(const bad of [complete.slice(1),[...complete.slice(1),complete[1]],complete.map((x,i)=>i?x:{...x,name:'別選手'}),complete.map((x,i)=>i?x:{...x,sourceUrl:'javascript:alert(1)'})]){
+       r.results=bad;await home.goto(kiUrl+'&tab=result');
+       await waitText(home,'#v2-daily-result-status','表示保留');
+       assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
+     }
+     r.results=[];await home.goto(kiUrl+'&tab=result');
+     await waitText(home,'#v2-daily-result-status','未収録または未取得');
+     assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
+   }finally{Object.assign(r,original);}
+ });
  await check('V2 homes no uncaught browser exceptions',async()=>assert.deepEqual(homeErrors,[]));
  await home.close();
  await check('no uncaught browser exceptions',async()=>assert.deepEqual(errors,[]));

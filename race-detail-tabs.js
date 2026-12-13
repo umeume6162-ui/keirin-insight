@@ -25,6 +25,53 @@
     else show(active,false);
   }
   buttons.forEach(button=>button.addEventListener("click",()=>{if(key)show(button.dataset.raceTab,true);}));
-  window.RIRaceTabs=Object.freeze({update});
+  // Read existing daily feed only. This is a display guard, not formal verification.
+  function renderDailyResults(race,status,root){
+    root.replaceChildren();
+    if(!race){status.textContent="";return;}
+    const entries=race.entries, results=race.results, n=race.expectedCount;
+    if(!Array.isArray(results)){status.textContent="日次結果の形式を確認できないため表示保留。";return;}
+    if(!results.length){status.textContent="日次結果は未収録または未取得です。";return;}
+    const norm=v=>typeof v==="string"?v.normalize("NFKC").replace(/\s/g,""):"";
+    const field=rows=>Array.isArray(rows)&&rows.length===n&&rows.every(x=>x&&Number.isInteger(x.number)&&x.number>=1&&x.number<=n)&&new Set(rows.map(x=>x.number)).size===n;
+    const identity=x=>[norm(x.name),norm(x.prefecture),norm(String(x.period??"")).replace(/期$/,"")];
+    const validSource=x=>{
+      try{
+        const u=new URL(x.sourceUrl);
+        return u.protocol==="https:"&&!u.username&&!u.password&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} JST$/.test(x.capturedAt)&&Number.isFinite(Date.parse(x.capturedAt.replace(" JST","+09:00").replace(" ","T")));
+      }catch{return false;}
+    };
+    if(![7,9].includes(n)||!field(entries)||!field(results)){
+      status.textContent="日次結果の全車構成を確認できないため表示保留（保存行 "+results.length+"件）。";return;
+    }
+    const byCar=new Map(entries.map(x=>[x.number,x]));
+    if(results.some(x=>{const a=identity(x),b=identity(byCar.get(x.number));return !a.every((v,i)=>v&&v===b[i])||!norm(x.finish)||!validSource(x);})){
+      status.textContent="日次結果の本人・着順・出典情報に未確認項目があるため表示保留。";return;
+    }
+    const make=(tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value);return el;};
+    status.textContent="日次結果 "+n+"車の表示条件を確認（正式照合済み結果ではありません）。";
+    root.append(make("p","車番順・着順原文。欠場・失格等は原文のまま表示します。"));
+    const wrap=make("div");wrap.className="v2-result-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","日次結果の全車表");
+    const table=make("table"), head=make("thead"), header=make("tr"), body=make("tbody");
+    for(const label of ["車番","選手名","着順","決まり手","例外"]){const th=make("th",label);th.scope="col";header.append(th);}
+    head.append(header);table.append(head);
+    for(const row of results.slice().sort((a,b)=>a.number-b.number)){
+      const tr=make("tr");
+      for(const value of [row.number,row.name,row.finish,row.method||"未収録",row.exception||"—"])tr.append(make("td",value));
+      body.append(tr);
+    }
+    table.append(body);wrap.append(table);root.append(wrap);
+    const evidence=make("details"), summary=make("summary","日次結果の出典・取得時刻");
+    evidence.append(summary);
+    const seen=new Set();
+    for(const row of results){
+      const key=JSON.stringify([row.sourceUrl,row.capturedAt]);
+      if(seen.has(key))continue;seen.add(key);
+      const p=make("p"), link=make("a","結果原典");link.href=row.sourceUrl;link.target="_blank";link.rel="noopener noreferrer";
+      p.append(link,document.createTextNode(" ／ "+row.capturedAt));evidence.append(p);
+    }
+    root.append(evidence);
+  }
+  window.RIRaceTabs=Object.freeze({update,renderDailyResults});
   show("overview",false);
 })();
