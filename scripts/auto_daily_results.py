@@ -556,13 +556,48 @@ def process(entries, results, start, end, limit=4, write=False,
             "results": reports}
 
 
+def parse_exact_retry_message(message, today):
+    """Validate one owner-main results retry selector; no network or writes."""
+    match = re.fullmatch(
+        r"\[collect-daily-results\]\n\nKeirin-Retry-Race: (20[0-9]{2}-[0-9]{2}-[0-9]{2})\|([0-9]{2})\|([1-9]|1[0-2])\n?",
+        message)
+    if not match:
+        raise ValueError("Exact retry requires the standalone commit message")
+    day, code, race = match.groups()
+    selected = date.fromisoformat(day)
+    if not today - timedelta(days=7) <= selected < today or not 1 <= int(code) <= 99:
+        raise ValueError("Exact retry must be one past race within seven JST days")
+    return f"{day}|{code}|{race}"
+
+
 def self_test():
+    today = date(2026, 12, 13)
+    prefix = "[collect-daily-results]\n\nKeirin-Retry-Race: "
+    assert parse_exact_retry_message(prefix + "2026-12-12|42|3\n", today) == "2026-12-12|42|3"
+    assert parse_exact_retry_message(prefix + "2026-12-06|99|12", today) == "2026-12-06|99|12"
+    for bad in ("2026-12-13|42|3", "2026-12-14|42|3", "2026-12-05|42|3",
+                "2026-02-30|42|3", "2026-12-12|00|3", "2026-12-12|42|13",
+                "2026-12-12|4|3", "2026-12-12|４２|3", "2026-12-12|42|3\n[refresh-daily-feed]",
+                "2026-12-12|42|3\nKeirin-Retry-Race: 2026-12-12|42|4"):
+        try:
+            parse_exact_retry_message(prefix + bad, today)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid exact retry message accepted")
+    for bad in ("[collect-daily-results]", "Keirin-Retry-Race: 2026-12-12|42|3"):
+        try:
+            parse_exact_retry_message(bad, today)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Mixed or incomplete selector accepted")
     from upsert_daily_sheets import test_automatic_append
     test_automatic_append()
     # Validate every configured workflow batch against the actual runtime guard.
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/update-daily-board.yml"
     commands = [line for line in workflow.read_text(encoding="utf-8").splitlines()
-                if "python scripts/auto_daily_results.py --apply" in line]
+                if line.lstrip().startswith("python scripts/auto_daily_results.py --apply ")]
     assert commands, "Missing daily result workflow commands"
     for command in commands:
         match = re.search(r"--max-races\s+(\d+)(?:\s|$)", command)
@@ -1053,6 +1088,7 @@ def self_test():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--self-test", action="store_true")
+    p.add_argument("--parse-exact-retry-message", action="store_true", help="Offline validation of one past-race commit selector from stdin")
     p.add_argument("--apply", action="store_true")
     p.add_argument("--date", help="Optional exact event date YYYY-MM-DD")
     p.add_argument("--track-code", help="Exact track code, only with --date and --race")
@@ -1062,6 +1098,11 @@ def main():
     p.add_argument("--lookback-days", type=int, default=7,
                    help="Include current date and this many previous event dates (1..14)")
     args = p.parse_args()
+    if args.parse_exact_retry_message:
+        if len(sys.argv) != 2:
+            raise ValueError("Exact retry selector validation must run alone")
+        print(parse_exact_retry_message(sys.stdin.read(), datetime.now(JST).date()))
+        return
     if args.self_test:
         self_test()
         return
