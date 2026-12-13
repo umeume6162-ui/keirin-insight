@@ -147,11 +147,15 @@ class DailyWriteUnconfirmed(RuntimeError):
     """An append may have occurred; re-read before retry."""
 
 
-def apply(input_data, dry_run=True, *, expected_new=None):
+def apply(input_data, dry_run=True, *, expected_new=None, append_guard=None):
     if expected_new is not None and (dry_run or set(expected_new) != set(CONFIG)
             or any(type(n) is not int or n < 0 for n in expected_new.values())):
         raise ValueError("Invalid automatic append expectation")
+    if append_guard is not None and (dry_run or expected_new is None or expected_new["entries"] != 0 or expected_new["results"] not in (7, 9)):
+        raise ValueError("V2 append guard requires one complete result-only automatic append")
     records = prepare(input_data)
+    if append_guard is not None and (records["entries"] or len(records["results"]) != expected_new["results"]):
+        raise ValueError("V2 append guard result-only scope mismatch")
     if not any(records.values()):
         return {"entries": 0,"results": 0,"writes": 0,"status": "no records"}
     session, token = remote_client()
@@ -215,6 +219,9 @@ def apply(input_data, dry_run=True, *, expected_new=None):
     if expected_new is not None and (planned or any(
             summary[k]["new"] != expected_new[k] for k in CONFIG)):
         raise ValueError("Automatic append plan changed; no write")
+    verify_v2 = None
+    if append_guard is not None:
+        verify_v2 = append_guard(remote[1].get("values", []), summary["results"]["append"])
     if planned:
         resp = session.post(base + ":batchUpdate", headers={**headers,"Content-Type":"application/json"},
                             json={"valueInputOption":"RAW","data":planned}, timeout=45)
@@ -237,13 +244,13 @@ def apply(input_data, dry_run=True, *, expected_new=None):
     receipt = {"status":"SAVED","summary":{k:{p:v for p,v in s.items() if p!="append"} for k,s in summary.items()}}
     if expected_new is not None:
         try:
-            receipt["verifiedNew"] = verify_appended_rows(session, base, headers, summary)
+            receipt["verifiedNew"] = verify_appended_rows(session, base, headers, summary, verify_v2=verify_v2)
         except Exception:
             raise DailyWriteUnconfirmed("Automatic append re-read unconfirmed; re-read before retry") from None
     return receipt
 
 
-def verify_appended_rows(session, base, headers, summary):
+def verify_appended_rows(session, base, headers, summary, *, verify_v2=None):
     """Verify each appended key exactly once, with identical full row."""
     kinds = [k for k in CONFIG if summary[k]["append"]]
     verified = {k: 0 for k in CONFIG}
@@ -273,6 +280,8 @@ def verify_appended_rows(session, base, headers, summary):
         if seen != set(expected):
             raise ValueError("Automatic append re-read missing keys")
         verified[kind] = len(seen)
+        if kind == "results" and verify_v2 is not None:
+            verify_v2(rows)
     return verified
 
 

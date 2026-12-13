@@ -417,7 +417,9 @@ def select_daily_races(eligible, limit, now):
 def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
-            target_race_key=None):
+            target_race_key=None, v2_append_guard=None):
+    if v2_append_guard is not None and (not write or target_race_key is None or limit != 1):
+        raise ValueError("V2 append guard requires exact single-race write")
     if not 1 <= limit <= MAX_RESULT_BATCH:
         raise ValueError(f"limit must be 1..{MAX_RESULT_BATCH}")
     if not 60 <= max_seconds <= 1800:
@@ -486,13 +488,19 @@ def process(entries, results, start, end, limit=4, write=False,
                 phase = "SHEETS_APPLY"
                 verify_approved_editor()
                 expected_new = {"entries": 0, "results": expected_delta}
-                saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new)
+                use_v2 = v2_append_guard is not None and not was_partial
+                if use_v2:
+                    saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new,
+                                     append_guard=v2_append_guard)
+                else:
+                    saved = apply_fn(sheet_payload, dry_run=False, expected_new=expected_new)
                 if (saved.get("verifiedNew") != expected_new or
                         saved["summary"]["results"]["new"] != expected_delta or
                         saved["summary"]["results"]["changed"] != 0):
                     raise RuntimeError("Saved result row count differs from dry-run")
                 item.update(status="SAVED_UNVERIFIED_RESULTS", saved=True,
-                            cars=expected_delta, partialCompleted=was_partial)
+                            cars=expected_delta, partialCompleted=was_partial,
+                            v2SaveVerification="VERIFIED_SAVED" if use_v2 else "NOT_RUN")
             else:
                 item.update(status=("DRY_RUN_SINGLE_SOURCE_ENTRY_MATCH"
                                     if data["sourcePairMode"] == "SINGLE_SOURCE_ENTRY_MATCH"
@@ -766,6 +774,24 @@ def self_test():
     start = datetime.strptime(day, "%Y-%m-%d").date()
     summary = process(records, [], start, start, collect_fn=lambda *a: actual,
                       apply_fn=pretend_apply)
+    from unittest.mock import Mock, patch
+    guard = Mock()
+    writer = Mock(side_effect=lambda data, dry_run=True, **kwargs:
+                  pretend_apply(data, dry_run, expected_new=kwargs.get("expected_new")))
+    with patch(__name__ + ".verify_approved_editor"):
+        accepted = process(records, [], start, start, limit=1, write=True,
+                           collect_fn=lambda *a: actual, apply_fn=writer,
+                           target_race_key=day+"|26|1", v2_append_guard=guard)
+    assert accepted["savedCount"] == 1
+    assert accepted["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
+    assert writer.call_args_list[1].kwargs["append_guard"] is guard
+    del calls[1:]  # isolate this additional mock test from the existing fixture assertions
+    try:
+        process(records, [], start, start, write=True, v2_append_guard=guard)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("V2 guard accepted non-targeted batch")
     # Same-day source-bound gate: the race must have started 20 minutes ago.
     from enrich_daily_start_times import source_identity
     gate_rows = [list(row) + [""] * (11 - len(row)) for row in records]
@@ -1051,9 +1077,15 @@ def main():
         raise ValueError("Invalid exact result race selector")
     target = f"{args.date}|{args.track_code}|{args.race}" if args.track_code else None
     entries, results = read_existing()
+    guard = None
+    if args.apply and target is not None and args.max_races == 1:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v2"))
+        from sport_adapter import prepare_append_check
+        guard = prepare_append_check
     report = process(entries, results, start, end, limit=args.max_races,
                      write=args.apply, max_seconds=args.max_seconds,
-                     start_times=load_start_time_cache(), target_race_key=target)
+                     start_times=load_start_time_cache(), target_race_key=target,
+                     v2_append_guard=guard)
     print(json.dumps(report, ensure_ascii=False))
 
 
