@@ -62,6 +62,9 @@ RIDER_NAME_ALIASES = {
     "広田樹里": "廣田樹里",  # 014049 / 熊本 / 89期
     "斎藤昌太": "齋藤昌太",  # 014287 / 栃木 / 93期
     "国武耕二": "國武耕二",  # 012326 / 佐賀 / 66期
+    # Revalidated official profiles and matching stored racecards/result rows on 2026-12-13.
+    "斎木翔多": "齋木翔多",  # 015354 / 静岡 / 115期; 12/07 和歌山9R car 1
+    "桜木雄太": "櫻木雄太",  # 015740 / 福岡 / 123期; 12/07 岐阜7R car 6, 12/08 岐阜7R car 5, 12/12 静岡8R car 4
 }
 
 
@@ -731,6 +734,34 @@ def self_test():
     one = candidate(day+"|26|1", records, collect_fn=lambda *a: single)
     assert one["sourcePairMode"] == "SINGLE_SOURCE_ENTRY_MATCH"
     assert one["results"][0]["sourceUrl"] == left["sourceUrl"]
+    # Exercise the new exact aliases through the entire result candidate path,
+    # not just dictionary equality. Synthetic rosters are not live evidence.
+    for display_name, official_name, prefecture, period in (
+        ("斎木 翔多", "齋木翔多", "静岡", "115"),
+        ("桜木 雄太", "櫻木雄太", "福岡", "123"),
+    ):
+        alias_entries = [list(row) for row in records]
+        alias_entries[0][6:9] = [display_name, prefecture, period]
+        alias_rows = [dict(row) for row in riders]
+        alias_rows[0].update(name=official_name, prefecture=prefecture, period=period)
+        alias_observation = {**left, "results": alias_rows}
+        alias_single = {"observations": [alias_observation],
+                        "sourcePairMode": "SINGLE_SOURCE_ENTRY_MATCH"}
+        payload = candidate(day+"|26|1", alias_entries, collect_fn=lambda *a: alias_single)
+        assert len(payload["results"]) == 7
+        assert payload["results"][0]["name"] == display_name
+        for field, bad_value in (("prefecture", "東京"), ("period", "999"),
+                                 ("name", official_name + "別人")):
+            bad_rows = [dict(row) for row in alias_rows]
+            bad_rows[0][field] = bad_value
+            bad_observation = {**alias_observation, "results": bad_rows}
+            bad_single = {**alias_single, "observations": [bad_observation]}
+            held = process(alias_entries, [], start, start, write=True,
+                           collect_fn=lambda *a: bad_single, apply_fn=forbidden_apply)
+            assert held["savedCount"] == 0
+            assert held["results"][0]["reasonCode"] == "ENTRY_RIDER_IDENTITY_MISMATCH"
+            assert held["results"][0]["identityMismatch"] == {"car": 1, "fields": [field]}
+    print("SELF_TEST_OK: two exact aliases through full candidate and no-write mismatch checks")
     guest_observation = {**left, "results": [dict(x) for x in riders]}
     guest_row = guest_observation["results"][0]
     guest_row.update(prefecture="", period="", invitedEvidence=dict(

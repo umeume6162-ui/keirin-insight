@@ -393,6 +393,12 @@ def self_test():
     assert canonical_rider_name("広田樹里")==canonical_rider_name("廣田樹里")
     assert canonical_rider_name("斎藤昌太")==canonical_rider_name("齋藤昌太")
     assert canonical_rider_name("国武耕二")==canonical_rider_name("國武耕二")
+    assert canonical_rider_name("斎木翔多")==canonical_rider_name("齋木翔多")
+    assert canonical_rider_name("桜木雄太")==canonical_rider_name("櫻木雄太")
+    assert identity_alias_revision({"entries":[{"name":"斎木 翔多"}]}) == [["斎木翔多","齋木翔多"]]
+    assert identity_alias_revision({"entries":[{"name":"櫻木 雄太"}]}) == [["桜木雄太","櫻木雄太"]]
+    assert canonical_rider_name("斎木別人") != canonical_rider_name("齋木別人")
+    assert canonical_rider_name("桜木別人") != canonical_rider_name("櫻木別人")
     assert canonical_rider_name("斎藤別人")!=canonical_rider_name("齋藤別人")
     fixed_now=datetime(2026,12,12,10,0,tzinfo=JST)
     def priority_card(track, start, day="2026-12-12", source="https://example.test/card"):

@@ -277,6 +277,18 @@ def self_test():
         raise AssertionError('definition mutation accepted: ' + field)
     old = {'history':[{'date':'2026-11-29','total':1}]}
     preserve(old, {'history':old['history'] + [{'date':'2026-11-30','total':2}]})
+    # A legacy branch can predate the explicit sequence schema. Detect that
+    # format difference rather than silently rewriting historic observations.
+    explicit = {'history':[{'date':'2026-11-29','total':1,'sequence':1}]}
+    for previous, current in ((old, explicit), (explicit, old)):
+        try:
+            preserve(previous, current)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('implicit/explicit historical sequence mutation accepted')
+    preserve(explicit, {'history':explicit['history'] +
+                        [{'date':'2026-11-29','sequence':2,'total':2}]})
     for bad in ({'history':[]}, {'history':[{'date':'2026-11-29','total':2}]}, {}):
         try:
             preserve(old, bad)
