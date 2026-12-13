@@ -423,9 +423,12 @@ def select_daily_races(eligible, limit, now):
 def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
-            target_race_key=None, v2_append_guard=None):
-    if v2_append_guard is not None and (not write or target_race_key is None or limit != 1):
-        raise ValueError("V2 append guard requires exact single-race write")
+            target_race_key=None, v2_append_guard=None, v2_batch=False):
+    if v2_batch and (not write or target_race_key is not None or v2_append_guard is None):
+        raise ValueError("V2 batch requires an untargeted guarded write")
+    if v2_append_guard is not None and (not write or (not v2_batch and
+            (target_race_key is None or limit != 1))):
+        raise ValueError("V2 append guard requires exact single-race write or explicit batch mode")
     if not 1 <= limit <= MAX_RESULT_BATCH:
         raise ValueError(f"limit must be 1..{MAX_RESULT_BATCH}")
     if not 60 <= max_seconds <= 1800:
@@ -1023,6 +1026,51 @@ def self_test():
     assert uncertain["results"][0]["status"] == "SHEETS_APPLY_UNCONFIRMED"
     assert attempts == [True, False]
     print("SELF_TEST_OK: uncertain result append stops later writes")
+    # Explicit batch mode still supplies one race at a time to the existing writer.
+    batch_writer = Mock(return_value={"summary": {"entries": {"new": 0, "changed": 0},
+                        "results": {"new": 7, "changed": 0}},
+                        "verifiedNew": {"entries": 0, "results": 7}})
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        batch = process(records + second_records, [], start, start,
+                        write=True, apply_fn=batch_writer, limit=2,
+                        v2_append_guard=guard, v2_batch=True)
+    assert batch["savedCount"] == 2
+    assert all(r["v2SaveVerification"] == "VERIFIED_SAVED" for r in batch["results"])
+    assert [c.kwargs.get("append_guard") for c in batch_writer.call_args_list] == [None, guard, None, guard]
+    # No subsequent race may be written following an unconfirmed V2 append.
+    batch_writer.reset_mock()
+    batch_writer.side_effect = [batch_writer.return_value, DailyWriteUnconfirmed("synthetic unknown")]
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        batch = process(records + second_records, [], start, start,
+                        write=True, apply_fn=batch_writer, limit=2,
+                        v2_append_guard=guard, v2_batch=True)
+    assert batch["writeUnconfirmedCount"] == 1 and batch["eligibleExamined"] == 1
+    assert batch["eligibleDeferred"] == 1 and batch_writer.call_count == 2
+    assert batch_writer.call_args.kwargs["append_guard"] is guard
+    # Keep partial completion on its existing validation path, without V2 claims.
+    preexisting[1][9] = "2"
+    partial_writer = Mock(return_value={"summary": {"entries": {"new": 0, "changed": 0},
+                          "results": {"new": 4, "changed": 0}},
+                          "verifiedNew": {"entries": 0, "results": 4}})
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        partial = process(records, preexisting, start, start, write=True,
+                          apply_fn=partial_writer, limit=2, v2_append_guard=guard, v2_batch=True)
+    assert partial["savedCount"] == 1
+    assert partial["results"][0]["v2SaveVerification"] == "NOT_RUN"
+    assert "append_guard" not in partial_writer.call_args.kwargs
+    for invalid in ({"write": False, "v2_append_guard": guard},
+                    {"write": True, "v2_append_guard": None},
+                    {"write": True, "v2_append_guard": guard, "target_race_key": day+"|26|1"}):
+        try:
+            process(records, [], start, start, v2_batch=True, **invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid V2 batch accepted")
+    print("SELF_TEST_OK: guarded V2 batch, stop on uncertainty, legacy partial completion")
     # Repeated source failures at the start of the backlog must not starve later races.
     rotation = [(f"race-{i}", []) for i in range(13)]
     day0 = datetime(2026, 11, 23, 7, 10, tzinfo=JST)
@@ -1090,6 +1138,7 @@ def main():
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--parse-exact-retry-message", action="store_true", help="Offline validation of one past-race commit selector from stdin")
     p.add_argument("--apply", action="store_true")
+    p.add_argument("--v2-batch", action="store_true", help="Guard each new complete race in the existing scheduled batch")
     p.add_argument("--date", help="Optional exact event date YYYY-MM-DD")
     p.add_argument("--track-code", help="Exact track code, only with --date and --race")
     p.add_argument("--race", type=int, help="Exact 1..12 race, only with --date and --track-code")
@@ -1123,16 +1172,18 @@ def main():
                             or not 1 <= args.race <= 12):
         raise ValueError("Invalid exact result race selector")
     target = f"{args.date}|{args.track_code}|{args.race}" if args.track_code else None
+    if args.v2_batch and (not args.apply or args.date or target is not None):
+        raise ValueError("V2 batch requires untargeted apply")
     entries, results = read_existing()
     guard = None
-    if args.apply and target is not None and args.max_races == 1:
+    if args.apply and (args.v2_batch or (target is not None and args.max_races == 1)):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "v2"))
         from sport_adapter import prepare_append_check
         guard = prepare_append_check
     report = process(entries, results, start, end, limit=args.max_races,
                      write=args.apply, max_seconds=args.max_seconds,
                      start_times=load_start_time_cache(), target_race_key=target,
-                     v2_append_guard=guard)
+                     v2_append_guard=guard, v2_batch=args.v2_batch)
     print(json.dumps(report, ensure_ascii=False))
 
 
