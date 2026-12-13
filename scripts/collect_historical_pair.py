@@ -10,7 +10,9 @@ import sys
 from unittest.mock import patch
 
 import requests
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+from hashlib import sha256
 from pathlib import Path
 
 import collect_netkeirin_result as netkeirin
@@ -33,6 +35,28 @@ class SourceStageError(ValueError):
 def collect(day, code, track, number, class_name, cars, left_url=None, right_url=None, *, include_result_metrics=False):
     metric_options = {"include_result_metrics": True} if include_result_metrics else {}
     comparator = compare_result_metrics if include_result_metrics else compare
+
+    def read_observation(fetch, parse, url):
+        if not include_result_metrics:
+            return parse(fetch(url), day, code, track, number, class_name, cars, url)
+        started = datetime.now(ZoneInfo("Asia/Tokyo"))
+        document = fetch(url)
+        retrieved = datetime.now(ZoneInfo("Asia/Tokyo"))
+        if retrieved < started or not isinstance(document, str):
+            raise ValueError("Unverified source observation interval or decoded text")
+        observation = parse(document, day, code, track, number, class_name, cars, url, **metric_options)
+        if observation.get("sourceUrl") != url:
+            raise ValueError("Observation source URL differs from requested URL")
+        observation["retrievalEvidence"] = {
+            "requestedUrl": url, "fetchStartedAt": started.isoformat(),
+            "fetchCompletedAt": retrieved.isoformat(),
+            "decodedTextSha256": sha256(document.encode("utf-8")).hexdigest(),
+            "digestBasis": "FETCH_RETURNED_DECODED_TEXT_UTF8",
+            "rawHtmlPersisted": False,
+            "publicationTimeVerified": False,
+            "status": "LOCAL_OBSERVATION_ONLY",
+        }
+        return observation
     date.fromisoformat(day)
     if not day.startswith("20") or not code.isdigit() or not 1 <= int(code) <= 99:
         raise ValueError("Invalid date or track code")
@@ -50,8 +74,7 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
     netkeirin.validate_url(left_url, day, code, number)
     day_results.validate_url(right_url, day, code)
     try:
-        left = netkeirin.extract(netkeirin.fetch(left_url), day, code, track,
-                                number, class_name, cars, left_url, **metric_options)
+        left = read_observation(netkeirin.fetch, netkeirin.extract, left_url)
     except (ValueError, requests.exceptions.RequestException) as exc:
         if explicit_right_url or left_url != (
                 "https://keirin.netkeiba.com/race/result/?race_id="
@@ -64,10 +87,8 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
         alt_url = f"https://www.lotoplace.jp/keirin/results/{int(code)}/{day}/"
         try:
             day_results.validate_url(alt_url, day, code)
-            first = day_results.parse_result(day_results.fetch(right_url), day, code,
-                                             track, number, class_name, cars, right_url, **metric_options)
-            second = day_results.parse_result(day_results.fetch(alt_url), day, code,
-                                              track, number, class_name, cars, alt_url, **metric_options)
+            first = read_observation(day_results.fetch, day_results.parse_result, right_url)
+            second = read_observation(day_results.fetch, day_results.parse_result, alt_url)
         except (ValueError, requests.exceptions.RequestException) as alt_exc:
             raise SourceStageError("ALTERNATE_PAIR_UNAVAILABLE") from alt_exc
         # Keep content disagreement distinct from a source outage.
@@ -77,8 +98,7 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
                 "comparison": alt_comparison,
                 "sourcePairMode": "CHARILOTO_LOTOPLACE_FALLBACK"}
     try:
-        right = day_results.parse_result(day_results.fetch(right_url), day, code,
-                                         track, number, class_name, cars, right_url, **metric_options)
+        right = read_observation(day_results.fetch, day_results.parse_result, right_url)
     except (ValueError, requests.exceptions.RequestException) as exc:
         if explicit_right_url:
             # Never silently replace a user-verified right source URL.
@@ -86,8 +106,7 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
         alternate = f"https://www.lotoplace.jp/keirin/results/{int(code)}/{day}/"
         try:
             day_results.validate_url(alternate, day, code)
-            right = day_results.parse_result(day_results.fetch(alternate), day, code,
-                                             track, number, class_name, cars, alternate, **metric_options)
+            right = read_observation(day_results.fetch, day_results.parse_result, alternate)
         except (ValueError, requests.exceptions.RequestException) as fallback_exc:
             raise SourceStageError("SECONDARY_BOTH_UNAVAILABLE") from fallback_exc
     comparison = comparator({"observations": [left, right]})
@@ -366,6 +385,19 @@ def test_metric_candidate_connection():
         assert not evidence["saveAuthorized"] and not result["comparison"]["formalPass"]
         assert left.call_args.kwargs == right.call_args.kwargs == {"include_result_metrics": True}
         assert left_fetch.call_count == right_fetch.call_count == 2
+        assert all("retrievalEvidence" not in item for item in old["observations"])
+        for item in result["observations"]:
+            proof = item["retrievalEvidence"]
+            assert proof["requestedUrl"] == item["sourceUrl"]
+            started = datetime.fromisoformat(proof["fetchStartedAt"])
+            completed = datetime.fromisoformat(proof["fetchCompletedAt"])
+            assert started.utcoffset().total_seconds() == 32400
+            assert completed.utcoffset().total_seconds() == 32400 and started <= completed
+            assert proof["decodedTextSha256"] == sha256(b"html").hexdigest()
+            assert proof["digestBasis"] == "FETCH_RETURNED_DECODED_TEXT_UTF8"
+            assert not proof["rawHtmlPersisted"] and not proof["publicationTimeVerified"]
+        assert json.loads(json.dumps(result, ensure_ascii=False)) == result
+    print("P0_RESULT_METRIC_SOURCE_OBSERVATION_OK")
     print("P0_RESULT_METRIC_CANDIDATE_CONNECTION_OK")
 
 
