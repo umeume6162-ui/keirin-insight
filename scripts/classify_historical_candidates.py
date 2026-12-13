@@ -14,7 +14,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from compare_race_results import compare, canonical_method, normalized_name
+from compare_race_results import compare, compare_result_metrics, canonical_method, normalized_name
 
 COLUMNS = {
     "date": 0, "track": 1, "code": 2, "race": 4, "finish": 6,
@@ -117,11 +117,23 @@ def classify(candidate, snapshot):
     observations = candidate.get("observations")
     if not isinstance(observations, list) or len(observations) != 2:
         raise ValueError("Candidate must contain two observations")
-    recomputed = compare({"observations": observations})
-    if candidate.get("comparison") != recomputed or recomputed["formalPass"] is not False:
+    supplied = candidate.get("comparison")
+    has_metrics = isinstance(supplied, dict) and "resultMetricsEvidence" in supplied
+    payload = {"observations": observations}
+    recomputed = compare_result_metrics(payload) if has_metrics else compare(payload)
+    if supplied != recomputed or recomputed["formalPass"] is not False:
         raise ValueError("Candidate comparison is stale or tampered")
+    if not has_metrics and any("resultMetricsRaw" in row for item in observations
+                               for row in item["results"]):
+        raise ValueError("Optional result metrics missing their comparison evidence")
     key = recomputed["raceKey"]
     base = {"raceKey": key, "formalPass": False, "carCount": recomputed["carCount"]}
+    if has_metrics:
+        base["resultMetricsEvidence"] = {
+            **recomputed["resultMetricsEvidence"],
+            "ledgerMetricsVerified": False,
+            "note": "Optional source comparison only; core ledger classification does not verify these metrics."
+        }
     if recomputed["disagreements"]:
         return {**base, "classification": "SOURCE_CONFLICT_REVIEW_REQUIRED",
                 "details": ["Two sources disagree; do not classify against ledger as matched"]}
@@ -191,6 +203,32 @@ def self_test():
         rows.append(row)
     snapshot = {"schema": "ki-v99-snapshot-v1", "coverage": ["2026-09-10|27|2"], "rows": rows}
     assert classify(candidate, snapshot)["classification"] == "REGISTERED_CONTENT_MATCH"
+    import copy
+    enriched = copy.deepcopy(candidate)
+    for item in enriched["observations"]:
+        item["results"][0]["resultMetricsRaw"] = {"lastLapRaw": "12.0", "startBackRaw": ""}
+    enriched["observations"][1]["results"][0]["resultMetricsRaw"]["lastLapRaw"] = "12.1"
+    enriched["comparison"] = compare_result_metrics(enriched)
+    classified = classify(enriched, snapshot)
+    optional = classified.pop("resultMetricsEvidence")
+    assert classified == classify(candidate, snapshot)
+    assert optional["counts"]["lastLapRaw"]["different"] == 1
+    assert not optional["ledgerMetricsVerified"] and not optional["saveAuthorized"]
+    for kind in ("missing", "changed", "approved"):
+        invalid = copy.deepcopy(enriched)
+        if kind == "missing":
+            invalid["comparison"].pop("resultMetricsEvidence")
+        elif kind == "changed":
+            invalid["comparison"]["resultMetricsEvidence"]["counts"]["lastLapRaw"]["different"] = 0
+        else:
+            invalid["comparison"]["resultMetricsEvidence"]["saveAuthorized"] = True
+        try:
+            classify(invalid, snapshot)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Missing or tampered optional evidence accepted")
+    print("P0_RESULT_METRIC_LEDGER_COMPATIBILITY_OK")
     assert rider_grade_compatible("A1", "A2") and rider_grade_compatible("A2", "A1")
     assert rider_grade_compatible("S1", "S2") and rider_grade_compatible("S2", "S1")
     assert rider_grade_compatible("A1A2", "A1") and rider_grade_compatible("S", "S2")
