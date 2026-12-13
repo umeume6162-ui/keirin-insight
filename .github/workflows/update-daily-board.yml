@@ -274,6 +274,11 @@ jobs:
               block = text.split("      - name: " + name + "\n", 1)[1].split("\n      - name:", 1)[0]
               assert "steps.exact_retry.outcome == 'success'" in block
           assert 'GITHUB_ACTOR" != "$REPOSITORY_OWNER' in text
+          assert 'success() && steps.exact_retry.outcome' in text
+          intake = text.split('      - name: Collect source-and-entry validated daily results for completed stored races\n', 1)[1].split('\n      - name:', 1)[0]
+          assert 'if [ "$EXACT_RETRY_REQUESTED" = true ]; then' in intake
+          assert 'Missing or invalid validated exact retry key; no result writes' in intake
+          assert intake.index('Missing or invalid validated exact retry key') < intake.index('python scripts/auto_daily_results.py --apply')
           print('EXACT_RETRY_FAIL_CLOSED_GUARDS_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
@@ -538,16 +543,21 @@ jobs:
       # re-running entry collection. Never enable this for PRs or ordinary pushes.
       - name: Collect source-and-entry validated daily results for completed stored races
         id: daily_result_intake
-        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || steps.exact_retry.outcome == 'success') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_daily_results && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || (success() && steps.exact_retry.outcome == 'success')) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retry_daily_results && inputs.historical_result_url == '' && inputs.historical_batch_plan == '' && inputs.source_url == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[collect-daily-results]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           RETRY_RESULT_DATE: ${{ inputs.retry_result_date }}
           RETRY_TRACK_CODE: ${{ inputs.retry_track_code }}
           RETRY_RACE: ${{ inputs.retry_race }}
           EXACT_RETRY_KEY: ${{ steps.exact_retry.outputs.race_key }}
+          EXACT_RETRY_REQUESTED: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Keirin-Retry-Race') }}
         run: |
           set -o pipefail
-          if [ -n "$EXACT_RETRY_KEY" ]; then
+          if [ "$EXACT_RETRY_REQUESTED" = true ]; then
+            if ! [[ "$EXACT_RETRY_KEY" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}\|[0-9]{2}\|([1-9]|1[0-2])$ ]]; then
+              echo "::error::Missing or invalid validated exact retry key; no result writes"
+              exit 1
+            fi
             IFS='|' read -r RETRY_RESULT_DATE RETRY_TRACK_CODE RETRY_RACE <<< "$EXACT_RETRY_KEY"
             python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE" --track-code "$RETRY_TRACK_CODE" --race "$RETRY_RACE" --max-races 1 --max-seconds 720 | tee /tmp/ki-daily-result-intake.json
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$RETRY_RESULT_DATE" ]; then
@@ -686,19 +696,19 @@ jobs:
           PY
       - name: Build daily board
         id: build_daily_board
-        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || steps.exact_retry.outcome == 'success') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
+        if: ${{ !cancelled() && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || (success() && steps.exact_retry.outcome == 'success')) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && (contains(github.event.head_commit.message, '[refresh-daily-feed]') || contains(github.event.head_commit.message, '[collect-daily-results]')))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_daily_board.py --out daily-board-feed-v1.json --archive-carryover /tmp/ki-daily-archive-carryover.json
       # Source identity and full rider field must agree before exposing startTime.
       - name: Enrich daily start times using the original racecard sources
-        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || steps.exact_retry.outcome == 'success') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || (success() && steps.exact_retry.outcome == 'success')) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         run: python scripts/enrich_daily_start_times.py --limit 36
       # Single-source last-four-month stats remain unverified, never formal PASS.
       # Missing full rider identity or numeric S/B must remain on a bounded retry hold.
       - name: Enrich rider statistics only for complete identity-matched racecards
         id: enrich_daily_stats
-        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || steps.exact_retry.outcome == 'success') && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
+        if: ${{ !cancelled() && steps.build_daily_board.outcome == 'success' && steps.daily_entry_intake.outcome != 'failure' && steps.daily_result_intake.outcome != 'failure' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'Keirin-Retry-Race') || (success() && steps.exact_retry.outcome == 'success')) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.historical_result_url == '' && inputs.historical_batch_plan == '') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[refresh-daily-feed]'))) }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/enrich_daily_rider_stats.py --limit 16 --save-lines

@@ -559,7 +559,7 @@ def process(entries, results, start, end, limit=4, write=False,
 def parse_exact_retry_message(message, today):
     """Validate one owner-main results retry selector; no network or writes."""
     match = re.fullmatch(
-        r"\[collect-daily-results\]\n\nKeirin-Retry-Race: (20\d{2}-\d{2}-\d{2})\|(\d{2})\|([1-9]|1[0-2])\n?",
+        r"\[collect-daily-results\]\n\nKeirin-Retry-Race: (20[0-9]{2}-[0-9]{2}-[0-9]{2})\|([0-9]{2})\|([1-9]|1[0-2])\n?",
         message)
     if not match:
         raise ValueError("Exact retry requires the standalone commit message")
@@ -577,7 +577,7 @@ def self_test():
     assert parse_exact_retry_message(prefix + "2026-12-06|99|12", today) == "2026-12-06|99|12"
     for bad in ("2026-12-13|42|3", "2026-12-14|42|3", "2026-12-05|42|3",
                 "2026-02-30|42|3", "2026-12-12|00|3", "2026-12-12|42|13",
-                "2026-12-12|4|3", "2026-12-12|42|3\n[refresh-daily-feed]",
+                "2026-12-12|4|3", "2026-12-12|４２|3", "2026-12-12|42|3\n[refresh-daily-feed]",
                 "2026-12-12|42|3\nKeirin-Retry-Race: 2026-12-12|42|4"):
         try:
             parse_exact_retry_message(prefix + bad, today)
