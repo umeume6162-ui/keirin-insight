@@ -16,7 +16,7 @@ from pathlib import Path
 import collect_netkeirin_result as netkeirin
 import collect_lotoplace_result as day_results
 import collect_kdreams_result as kdreams
-from compare_race_results import compare, require_source, normalized_race, normalized_results
+from compare_race_results import compare, compare_result_metrics, require_source, normalized_race, normalized_results
 from result_hold_diagnostics import classify_result_hold
 
 
@@ -30,7 +30,9 @@ class SourceStageError(ValueError):
 
 
 
-def collect(day, code, track, number, class_name, cars, left_url=None, right_url=None):
+def collect(day, code, track, number, class_name, cars, left_url=None, right_url=None, *, include_result_metrics=False):
+    metric_options = {"include_result_metrics": True} if include_result_metrics else {}
+    comparator = compare_result_metrics if include_result_metrics else compare
     date.fromisoformat(day)
     if not day.startswith("20") or not code.isdigit() or not 1 <= int(code) <= 99:
         raise ValueError("Invalid date or track code")
@@ -49,7 +51,7 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
     day_results.validate_url(right_url, day, code)
     try:
         left = netkeirin.extract(netkeirin.fetch(left_url), day, code, track,
-                                number, class_name, cars, left_url)
+                                number, class_name, cars, left_url, **metric_options)
     except (ValueError, requests.exceptions.RequestException) as exc:
         if explicit_right_url or left_url != (
                 "https://keirin.netkeiba.com/race/result/?race_id="
@@ -63,20 +65,20 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
         try:
             day_results.validate_url(alt_url, day, code)
             first = day_results.parse_result(day_results.fetch(right_url), day, code,
-                                             track, number, class_name, cars, right_url)
+                                             track, number, class_name, cars, right_url, **metric_options)
             second = day_results.parse_result(day_results.fetch(alt_url), day, code,
-                                              track, number, class_name, cars, alt_url)
+                                              track, number, class_name, cars, alt_url, **metric_options)
         except (ValueError, requests.exceptions.RequestException) as alt_exc:
             raise SourceStageError("ALTERNATE_PAIR_UNAVAILABLE") from alt_exc
         # Keep content disagreement distinct from a source outage.
-        alt_comparison = compare({"observations": [first, second]})
+        alt_comparison = comparator({"observations": [first, second]})
         assert alt_comparison["formalPass"] is False
         return {"observations": [first, second],
                 "comparison": alt_comparison,
                 "sourcePairMode": "CHARILOTO_LOTOPLACE_FALLBACK"}
     try:
         right = day_results.parse_result(day_results.fetch(right_url), day, code,
-                                         track, number, class_name, cars, right_url)
+                                         track, number, class_name, cars, right_url, **metric_options)
     except (ValueError, requests.exceptions.RequestException) as exc:
         if explicit_right_url:
             # Never silently replace a user-verified right source URL.
@@ -85,10 +87,10 @@ def collect(day, code, track, number, class_name, cars, left_url=None, right_url
         try:
             day_results.validate_url(alternate, day, code)
             right = day_results.parse_result(day_results.fetch(alternate), day, code,
-                                             track, number, class_name, cars, alternate)
+                                             track, number, class_name, cars, alternate, **metric_options)
         except (ValueError, requests.exceptions.RequestException) as fallback_exc:
             raise SourceStageError("SECONDARY_BOTH_UNAVAILABLE") from fallback_exc
-    comparison = compare({"observations": [left, right]})
+    comparison = comparator({"observations": [left, right]})
     assert comparison["formalPass"] is False
     return {"observations": [left, right], "comparison": comparison}
 
@@ -341,6 +343,32 @@ def self_test_auto():
     print("SELF_TEST_OK: publisher-neutral bounded result pool and full-field matching")
 
 
+def test_metric_candidate_connection():
+    day, code, track, number, cls, cars = "2026-09-10", "27", "京王閣", 2, "A3", 7
+    race = dict(date=day, trackCode=code, track=track, race=number, className=cls, expectedCars=cars)
+    def observation(_html, _day, _code, _track, _number, _cls, _cars, url, **options):
+        rows = [dict(number=i, name=f"選手{i}", prefecture="東京", period="90",
+                     finish=str(i), method="", exception="") for i in range(1, cars + 1)]
+        if options.get("include_result_metrics"):
+            for row in rows:
+                row["resultMetricsRaw"] = {"lastLapRaw": "12.0", "startBackRaw": ""}
+        return dict(sourceUrl=url, sourceId=url, race=race, results=rows)
+    with (patch.object(netkeirin, "fetch", return_value="html") as left_fetch,
+          patch.object(day_results, "fetch", return_value="html") as right_fetch,
+          patch.object(netkeirin, "extract", side_effect=observation) as left,
+          patch.object(day_results, "parse_result", side_effect=observation) as right):
+        old = collect(day, code, track, number, cls, cars)
+        assert not left.call_args.kwargs and not right.call_args.kwargs
+        assert "resultMetricsEvidence" not in old["comparison"]
+        result = collect(day, code, track, number, cls, cars, include_result_metrics=True)
+        evidence = result["comparison"]["resultMetricsEvidence"]
+        assert evidence["counts"]["lastLapRaw"]["exact"] == cars
+        assert not evidence["saveAuthorized"] and not result["comparison"]["formalPass"]
+        assert left.call_args.kwargs == right.call_args.kwargs == {"include_result_metrics": True}
+        assert left_fetch.call_count == right_fetch.call_count == 2
+    print("P0_RESULT_METRIC_CANDIDATE_CONNECTION_OK")
+
+
 def self_test():
     day, code, track, number, cls, cars = "2026-09-10", "27", "京王閣", 2, "A3", 7
     left_obs = {"sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202609102702",
@@ -430,15 +458,17 @@ def main():
     parser.add_argument("--left-url", help="Optional verified netkeirin result URL")
     parser.add_argument("--right-url", help="Optional verified Chariloto/LotoPlace date URL")
     parser.add_argument("--out", required=False, help="One atomic candidate JSON artifact")
+    parser.add_argument("--include-result-metrics", action="store_true", help="Optional raw metric candidate evidence only")
     args = parser.parse_args()
     if args.self_test:
         self_test()
+        test_metric_candidate_connection()
         return
     if not all((args.date, args.track_code, args.track, args.race, args.class_name, args.expected_cars, args.out)):
         parser.error("race metadata and --out are required except with --self-test")
     result = collect(args.date, args.track_code, args.track, args.race,
                      args.class_name, args.expected_cars, args.left_url,
-                     args.right_url)
+                     args.right_url, include_result_metrics=args.include_result_metrics)
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_name(output.name + ".partial")
