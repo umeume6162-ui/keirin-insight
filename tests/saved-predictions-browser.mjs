@@ -19,11 +19,20 @@ let response=original, status=200;
 const homeDay='2026-12-12', kiTrack='静岡', jraKey=homeDay+'-CHUKYO-11';
 const homeBoard={schema:'ki-daily-board-v1',verification:'source_sheet_unverified_do_not_treat_as_formal_PASS',windowStart:homeDay,windowEnd:homeDay,races:[{date:homeDay,track:kiTrack,trackCode:'38',race:8,className:'A3',expectedCount:7,entries:[],results:[]}]};
 const homeCoverage={schema:'jra-public-prediction-coverage-v1',reports:{[jraKey]:{state:'HOLD_UNKNOWN_IDENTITY',asOf:homeDay+'T12:00:00+09:00',expectedCount:14,missingIdCount:14,missingFormCount:0,heldFormCount:0}}};
-const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js','prediction-log.html','prediction-log.js','prediction-workbench.js','race-detail-tabs.js']);
+const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js','prediction-log.html','prediction-log.js','prediction-workbench.js','race-detail-tabs.js','verified-race-selection.js','race-result-detail.html']);
+const verifiedFiles=['verified-results-feed-v1.json','verified-rider-results-feed-v1.json','verified-rider-ids-feed-v1.json','verified-line-snapshots-feed-v1.json'];
+const verifiedBytes=new Map(await Promise.all(verifiedFiles.map(async name=>[name,await readFile(resolve(root,name))])));
+const formalIndex=JSON.parse(verifiedBytes.get(verifiedFiles[0]));
+const formalRace=formalIndex.races.find(r=>r.size===7&&r.officialVerification?.method==='kdreams_single_source_verified');
+assert.ok(formalRace,'existing formal fixture missing');
+let formalRequests=0, failFormal=false;
 const server=createServer(async(req,res)=>{
  try{
   const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1);
-  if(name==='daily-board-feed-v1.json'){
+  if(verifiedBytes.has(name)){
+    formalRequests++;res.writeHead(failFormal?503:200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(failFormal?'{}':verifiedBytes.get(name));
+   }
+   if(name==='daily-board-feed-v1.json'){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(homeBoard));
   }
   if(name==='saved-predictions-v1.json'){
@@ -179,6 +188,38 @@ try{
      await waitText(home,'#v2-daily-result-status','未収録または未取得');
      assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
    }finally{Object.assign(r,original);}
+ });
+ await check('V2 formal result real published fixture and fail closed',async()=>{
+   const originalStart=homeBoard.windowStart, originalEnd=homeBoard.windowEnd, savedRaces=homeBoard.races.slice();
+   try{
+     const r=formalRace, day=r.date, code=r.key.split('|')[1];
+     homeBoard.windowStart=[homeDay,day].sort()[0];homeBoard.windowEnd=[homeDay,day].sort().at(-1);
+     homeBoard.races.push({date:day,track:r.track,trackCode:code,race:Number(r.race),className:'',expectedCount:r.size,entries:[],results:[]});
+     const exact=homeOrigin+'/index.html?'+new URLSearchParams({day,track:r.track,race:r.race});
+     const before=formalRequests;
+     await home.goto(exact);
+     await home.waitForFunction(v=>document.querySelector('#one-race').value===v,JSON.stringify([r.track,Number(r.race)]));
+     assert.equal(formalRequests,before,'formal result requested before opening result tab');
+     await home.locator('[data-race-tab=result]').click();
+     await waitText(home,'#v2-verified-status','Kドリームス単一原本確認済み');
+     assert.equal(await home.locator('#v2-verified-table tbody tr').count(),r.size);
+     assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
+     await home.goto(homeOrigin+'/race-result-detail.html?'+new URLSearchParams({key:r.key}));
+     await waitText(home,'#status','Kドリームス単一原本確認済み');
+     assert.equal(await home.locator('#content table').first().locator('tbody tr').count(),r.size);
+     const missing=homeBoard.races[0];const oldCode=missing.trackCode;
+     try{
+       missing.trackCode='98';
+       assert.ok(!formalIndex.races.some(x=>x.key===homeDay+'|98|8'));
+       await home.goto(kiUrl+'&tab=result');
+       await waitText(home,'#v2-verified-status','正式公開結果は未収録');
+       assert.equal(await home.locator('#v2-verified-table tbody tr').count(),0);
+     }finally{missing.trackCode=oldCode;}
+     failFormal=true;
+     await home.goto(exact+'&tab=result');
+     await waitText(home,'#v2-verified-status','照合に失敗');
+     assert.equal(await home.locator('#v2-verified-table tbody tr').count(),0);
+   }finally{failFormal=false;homeBoard.windowStart=originalStart;homeBoard.windowEnd=originalEnd;homeBoard.races=savedRaces;}
  });
  await check('V2 homes no uncaught browser exceptions',async()=>assert.deepEqual(homeErrors,[]));
  await home.close();

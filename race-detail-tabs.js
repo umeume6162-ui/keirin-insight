@@ -4,12 +4,13 @@
   const buttons=[...tabs.querySelectorAll("[data-race-tab]")];
   const panels=[...document.querySelectorAll("[data-race-panel]")];
   const names=buttons.map(b=>b.dataset.raceTab);
-  let key="", active="overview", seenSelection=false;
+  let key="", active="overview", seenSelection=false, verifiedKey="", loadedKey=null, generation=0;
   const valid=value=>names.includes(value)?value:"overview";
   function show(name,write){
     active=valid(name);
     for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.raceTab===active));
     for(const panel of panels)panel.hidden=panel.dataset.racePanel!==active;
+    if(active==="result")loadVerified();
     if(write){
       const url=new URL(location.href);
       if(active==="overview")url.searchParams.delete("tab");else url.searchParams.set("tab",active);
@@ -72,6 +73,42 @@
     }
     root.append(evidence);
   }
-  window.RIRaceTabs=Object.freeze({update,renderDailyResults});
+  // Read formal feeds only on the result tab; discard late replies for other races.
+  function setVerifiedKey(next){
+    if(next===verifiedKey)return;
+    verifiedKey=next;loadedKey=null;++generation;
+    const root=document.getElementById("v2-verified-table"),status=document.getElementById("v2-verified-status");
+    if(root)root.replaceChildren();if(status)status.textContent="";
+  }
+  async function loadVerified(){
+    const root=document.getElementById("v2-verified-table"),status=document.getElementById("v2-verified-status");
+    if(!root||!status)return;
+    if(!verifiedKey){status.textContent="正式レースID未確認。表示保留。";return;}
+    if(loadedKey===verifiedKey)return;
+    const requested=verifiedKey,ticket=++generation;loadedKey=requested;
+    root.replaceChildren();status.textContent="正式公開フィード照合中…";
+    try{
+      const selected=await window.RIVerifiedRace.select(requested);
+      if(ticket!==generation||requested!==verifiedKey)return;
+      if(!selected){status.textContent="このレースの正式公開結果は未収録です。";return;}
+      const {race,rows}=selected;
+      const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);return node;};
+      const wrap=make("div");wrap.className="v2-result-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","正式結果の全車表");
+      const table=make("table"),head=make("thead"),header=make("tr"),body=make("tbody");
+      for(const name of ["車番","選手名","着順","決まり手","上がり","着差","例外"]){const th=make("th",name);th.scope="col";header.append(th);}
+      head.append(header);table.append(head);
+      for(const row of rows.slice().sort((a,b)=>Number(a.number)-Number(b.number))){
+        const tr=make("tr");
+        for(const value of [row.number,row.name,row.finishRaw,row.winningMethod,row.lastLapRaw,row.marginRaw,row.exceptionRaw])tr.append(make("td",value==null||value===""?"—":value));
+        body.append(tr);
+      }
+      table.append(body);wrap.append(table);root.append(wrap);
+      status.textContent=window.RIVerifiedRace.label(race)+"（日次結果とは別管理）";
+    }catch{
+      if(ticket!==generation||requested!==verifiedKey)return;
+      loadedKey=null;root.replaceChildren();status.textContent="正式公開フィードの照合に失敗したため表示保留。タブを再選択して再取得できます。";
+    }
+  }
+  window.RIRaceTabs=Object.freeze({update,renderDailyResults,setVerifiedKey});
   show("overview",false);
 })();
