@@ -658,6 +658,20 @@ def summarize_ki_ledgers(names, ranges):
             if not (re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
                 invalid += 1
                 continue
+            # Daily ledgers already carry the canonical race key. Do not count
+            # a row or join identities by reconstructed columns if it disagrees.
+            # Keep the legacy V99 diagnostic definition unchanged.
+            if name in ki_ledger_names(False):
+                try:
+                    valid_day = datetime.strptime(day, '%Y-%m-%d').strftime('%Y-%m-%d') == day
+                except ValueError:
+                    valid_day = False
+                if (not valid_day or not re.fullmatch(r'[0-9]{1,2}', code)
+                        or not 1 <= int(code) <= 99 or not d['競輪場']
+                        or d['レースキー'] != f'{day}|{int(code):02d}|{int(race)}'
+                        or any(cleaned(x) for x in row[len(headers):])):
+                    invalid += 1
+                    continue
             key = (day,int(code),int(race),int(num))
             keys[key] += 1
             dates.add(day)
@@ -1011,6 +1025,29 @@ def integrated_source_self_test(root):
         except ValueError:
             continue
         raise AssertionError('invalid independent ledger accepted')
+    # Both daily tabs must reject impossible dates, contradictory keys,
+    # absent venues, out-of-range codes and nonblank trailing columns.
+    for index, header, row in ((0, eh, er), (1, rh, rr)):
+        variants = []
+        for field, value in (('開催日','2026-02-30'), ('場コード','000'),
+                             ('場コード','100'), ('競輪場',''),
+                             ('レースキー','2026-12-12|38|9'),
+                             ('レースキー','')):
+            broken = row.copy()
+            broken[header.index(field)] = value
+            if field == '開催日':
+                broken[header.index('レースキー')] = '2026-02-30|38|8'
+            variants.append(broken)
+        variants.append(row + ['unexpected'])
+        for broken in variants:
+            bad = list(ranges)
+            bad[index] = {'values':[header,broken]}
+            try:
+                summarize_ki_ledgers(daily_names, bad)
+            except ValueError:
+                continue
+            raise AssertionError('invalid daily race identity accepted')
+    print('P0_INDEPENDENT_DAILY_KEYS_OK: both tabs; date, canonical race key, venue, extra values')
     print('P0_INDEPENDENT_DAILY_SOURCES_OK: two daily tabs; legacy not required')
 
     # Independent ID status generation must neither read nor replace legacy status.
