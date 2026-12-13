@@ -31,23 +31,31 @@ jobs:
             exit 1
           fi
       - name: Install Google authentication client
+        id: auth_client
         run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
       - name: Read Google Sheets and validate result, line and rider ID feeds
         id: research
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_feeds.py --root .
-      - name: Refresh existing ledger aggregate snapshots
+      - name: Refresh existing legacy aggregate snapshot
         id: aggregates
-        if: ${{ !cancelled() && steps.research.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.auth_client.outcome == 'success' }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-        run: python scripts/build_feeds.py --root . --status-only
+        run: python scripts/build_feeds.py --legacy-status-only
+      - name: Refresh rider ID ledger status independently of legacy GAS tabs
+        id: identity_status
+        if: ${{ !cancelled() && steps.auth_client.outcome == 'success' }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python scripts/build_feeds.py --identity-status-only
       - name: Publish only independently validated changes
-        if: ${{ !cancelled() && (steps.research.outcome == 'success' || steps.aggregates.outcome == 'success') }}
+        if: ${{ !cancelled() && (steps.research.outcome == 'success' || steps.aggregates.outcome == 'success' || steps.identity_status.outcome == 'success') }}
         env:
           RESEARCH_OK: ${{ steps.research.outcome == 'success' }}
           AGGREGATES_OK: ${{ steps.aggregates.outcome == 'success' }}
+          IDENTITY_STATUS_OK: ${{ steps.identity_status.outcome == 'success' }}
         run: |
           set -euo pipefail
           if [ "$RESEARCH_OK" = true ]; then
@@ -57,7 +65,10 @@ jobs:
             done
           fi
           if [ "$AGGREGATES_OK" = true ]; then
-            git add -- collection-status-snapshot-v1.json ledger-status-snapshot-v1.json
+            git add -- collection-status-snapshot-v1.json
+          fi
+          if [ "$IDENTITY_STATUS_OK" = true ]; then
+            git add -- ledger-status-snapshot-v1.json
           fi
           if git diff --cached --quiet; then
             echo 'No validated JSON changes.'
