@@ -11,7 +11,7 @@ from auto_daily_results import JST, candidate, eligible_races, due_result_races
 from upsert_daily_sheets import HEADERS, normalize_record
 
 
-def as_rows(rows):
+def as_rows(rows, *, replay=False):
     result = []
     for row in rows:
         if not any(row):
@@ -22,7 +22,9 @@ def as_rows(rows):
         key = (values[14], values[5])
         if key[0] != "|".join((values[0], values[1], values[3])):
             raise ValueError("inconsistent stored race key")
-        result.append(Row(key, values))
+        # Capture time is observation metadata, not a result change. Never
+        # use this projection for raw post-write verification or new writes.
+        result.append(Row(key, values[:13] + values[14:] if replay else values))
     return tuple(result)
 
 
@@ -43,11 +45,17 @@ def compare_candidate(key, entries, results, observation, cache, now):
         payload = candidate(key, due[0][1], collect_fn=lambda *args: observation)
     except (ValueError, KeyError, TypeError):
         return {"legacy": "held_source_or_identity", "v2": "NOT_RUN", "writes": 0}
-    proposed = as_rows([normalize_record("results", r) for r in payload["results"]])
-    before = as_rows(results[1:])
-    plan = plan_unit({"results": before}, {"results": proposed})
+    proposed = [normalize_record("results", r) for r in payload["results"]]
+    def compare(replay=False):
+        return plan_unit({"results": as_rows(results[1:], replay=replay)},
+                         {"results": as_rows(proposed, replay=replay)})
+    plan = compare()
+    replay_plan = compare(replay=True)
     return {"legacy": "candidate_validated", "v2": plan.decision.value,
-            "reason": plan.reason, "writes": 0}
+            "reason": plan.reason, "replayComparison": replay_plan.decision.value,
+            "replayMetadataOnly": (plan.decision.value == "PREWRITE_REJECTED"
+                                   and replay_plan.decision.value == "VERIFIED_NO_CHANGE"),
+            "writes": 0}
 
 
 def self_test():
@@ -77,13 +85,20 @@ def self_test():
         payload = candidate(key, records, collect_fn=lambda *args: obs)
         saved = [results[0], *[normalize_record("results", row) for row in payload["results"]]]
         assert compare_candidate(key, entries, saved, obs, cache, now)["v2"] == "VERIFIED_NO_CHANGE"
+        old = deepcopy(saved)
+        old[1][13] = "2026-11-24 09:00 JST"
+        replay = compare_candidate(key, entries, old, obs, cache, now)
+        assert replay["v2"] == "PREWRITE_REJECTED" and replay["replayMetadataOnly"] is True
+        old[1][9] = "2"
+        changed = compare_candidate(key, entries, old, obs, cache, now)
+        assert changed["replayComparison"] == "PREWRITE_REJECTED" and not changed["replayMetadataOnly"]
         assert compare_candidate(key, entries, saved[:2], obs, cache, now)["reason"] == "partial_unit"
         broken = deepcopy(entries)
         broken[3][6] = "別人"
         assert compare_candidate(key, broken, results, obs, cache, now)["legacy"] == "held_source_or_identity"
         assert compare_candidate(key, entries[:-1], results, obs, cache, now)["legacy"] == "held_roster_or_time"
         assert compare_candidate(key, entries, results, obs, cache, now.replace(day=23))["legacy"] == "held_roster_or_time"
-    print("V2_KEIRIN_ADAPTER_OK: six synthetic comparisons, existing identity and time guards reused")
+    print("V2_KEIRIN_ADAPTER_OK: synthetic comparisons, strict and replay metadata checks separate")
 
 
 if __name__ == "__main__":
