@@ -98,3 +98,10 @@ button:hover{border-color:var(--mint)}
 .sport-home .v2-race-tabs button{min-height:44px;padding:6px 3px;min-width:0;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 .sport-home .v2-race-tabs button[aria-pressed=true]{border-color:#a5f1d0;background:#24504a;color:#fff}
 .sport-home [data-race-panel][hidden],.sport-home .v2-race-tabs[hidden]{display:none!important}
+
+/* Inline daily results remain separate from the pre-race and formal panels. */
+.sport-home .v2-result-scroll{overflow-x:auto;max-width:100%;min-width:0}
+.sport-home .v2-result-scroll table{border-collapse:collapse;width:100%;min-width:440px;font-size:13px}
+.sport-home .v2-result-scroll th,.sport-home .v2-result-scroll td{padding:8px 6px;white-space:nowrap;text-align:left;border-bottom:1px solid var(--stroke)}
+.sport-home .v2-result-scroll th:first-child,.sport-home .v2-result-scroll td:first-child{position:sticky;left:0;background:#0a1d2a;z-index:2;min-width:42px}
+.sport-home .v2-result-scroll th:nth-child(2),.sport-home .v2-result-scroll td:nth-child(2){position:sticky;left:42px;background:#0a1d2a;z-index:1;min-width:90px}

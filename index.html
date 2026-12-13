@@ -44,7 +44,7 @@
 <a id="prediction-chat-link" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
 <p id="copy-status" class="pick-status" role="status"></p>
 </div>
-<div class="actions"><a class="action-secondary" id="v2-detail-saved" href="#">同じレースの保存済み予想を見る</a></div></section><section id="v2-result" class="preview-content" data-race-panel="result" hidden><h3>確定結果</h3><p id="v2-daily-result-status" role="status"></p><p class="muted">日次結果は正式照合済み結果とは別管理です。正式結果の掲載可否は正式確認専用ページで確認します。</p><div class="actions"><a class="action-secondary" id="v2-daily-result-link" href="#">同じレースの日次出走表・結果</a><a class="action-secondary" id="v2-formal-result-link" href="#" hidden>同じレースの正式結果を確認</a></div></section><section id="v2-review" class="preview-content" data-race-panel="review" hidden><h3>事後検証</h3><p>個人の記録・振り返りはこのブラウザ内の記録です。正式原本への自動保存や、保存済み予想との自動照合は未接続です。</p><div class="actions"><a class="action-secondary" id="v2-detail-review" href="#">同じレースの記録・検証を開く</a></div></section>
+<div class="actions"><a class="action-secondary" id="v2-detail-saved" href="#">同じレースの保存済み予想を見る</a></div></section><section id="v2-result" class="preview-content" data-race-panel="result" hidden><h3>確定結果</h3><p id="v2-daily-result-status" role="status"></p><div id="v2-daily-result-table"></div><p class="muted">日次結果は正式照合済み結果とは別管理です。正式結果の掲載可否は正式確認専用ページで確認します。</p><div class="actions"><a class="action-secondary" id="v2-daily-result-link" href="#">同じレースの日次出走表・結果</a><a class="action-secondary" id="v2-formal-result-link" href="#" hidden>同じレースの正式結果を確認</a></div></section><section id="v2-review" class="preview-content" data-race-panel="review" hidden><h3>事後検証</h3><p>個人の記録・振り返りはこのブラウザ内の記録です。正式原本への自動保存や、保存済み予想との自動照合は未接続です。</p><div class="actions"><a class="action-secondary" id="v2-detail-review" href="#">同じレースの記録・検証を開く</a></div></section>
 
 </section>
 </section>
@@ -141,15 +141,14 @@ function refreshRace() {
     $("v2-detail-saved").href=$("v2-saved-link").href;
     $("v2-detail-review").href=$("v2-review-link").href;
     $("v2-daily-result-link").href=trackLink(current);
-    $("v2-daily-result-status").textContent=current.results?.length
-      ? "日次結果の保存行 "+current.results.length+"件（正式照合とは別。全車揃っているかは別途確認）"
-      : "日次結果は未収録または未取得です。";
+    window.RIRaceTabs.renderDailyResults(current,$("v2-daily-result-status"),$("v2-daily-result-table"));
     $("v2-formal-result-link").hidden=!canonical;
     $("v2-formal-result-link").href=canonical?"./race-result-detail.html?"+new URLSearchParams({key:raceId}):"#";
     $("card").href = trackLink(current);
     $("request-text").value = requestText(current);
     document.getElementById("prediction-log-link").href="./prediction-log.html?"+new URLSearchParams({sport:"ki",day:current.date,venue:current.track,race:current.race});
   }
+  if(!current)window.RIRaceTabs.renderDailyResults(null,$("v2-daily-result-status"),$("v2-daily-result-table"));
   window.RIRaceTabs.update(current?JSON.stringify([current.date,current.track,current.race]):"");
 }
 
