@@ -19230,8 +19230,93 @@
           "dailyIntake": true
         }
       ],
-      "results": [],
-      "status": "entry_only",
+      "results": [
+        {
+          "number": 2,
+          "name": "広田 樹里",
+          "prefecture": "熊本",
+          "period": "89",
+          "finish": "1",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 4,
+          "name": "中川 博文",
+          "prefecture": "福井",
+          "period": "61",
+          "finish": "2",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 7,
+          "name": "水本 博行",
+          "prefecture": "岡山",
+          "period": "78",
+          "finish": "3",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 1,
+          "name": "山村 慮太",
+          "prefecture": "大阪",
+          "period": "97",
+          "finish": "4",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 3,
+          "name": "早川 成矢",
+          "prefecture": "埼玉",
+          "period": "78",
+          "finish": "5",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 5,
+          "name": "竹田 慎一",
+          "prefecture": "富山",
+          "period": "94",
+          "finish": "6",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 6,
+          "name": "菊池 崇訓",
+          "prefecture": "栃木",
+          "period": "85",
+          "finish": "7",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612124203",
+          "capturedAt": "2026-12-13 20:28 JST",
+          "dailyIntake": true
+        }
+      ],
+      "status": "results_recorded",
       "entrySource": "KI｜日次出走表",
       "resultSource": "KI｜日次結果",
       "trackCode": "42",
@@ -47895,6 +47980,6 @@
   "summary": {
     "races": 241,
     "entries": 1729,
-    "resultRows": 720
+    "resultRows": 727
   }
 }
