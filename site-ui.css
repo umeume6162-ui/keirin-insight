@@ -92,3 +92,9 @@ button:hover{border-color:var(--mint)}
 .sport-home .v2-section-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1120px;margin:auto;padding:0 16px 8px;gap:5px}
 @media(max-width:760px){.sport-home .v2-section-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding:0 8px 8px}.sport-home .v2-section-nav a{font-size:12px;padding:6px 2px}.sport-home .v2-sport-switch{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:320px){.sport-home .v2-section-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* V2 selected-race detail switcher; content stays in the current home. */
+.sport-home .v2-race-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:16px 0;min-width:0}
+.sport-home .v2-race-tabs button{min-height:44px;padding:6px 3px;min-width:0;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.sport-home .v2-race-tabs button[aria-pressed=true]{border-color:#a5f1d0;background:#24504a;color:#fff}
+.sport-home [data-race-panel][hidden],.sport-home .v2-race-tabs[hidden]{display:none!important}

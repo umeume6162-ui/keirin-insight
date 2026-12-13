@@ -2,6 +2,10 @@ name: Check saved prediction viewer browser
 on:
   pull_request:
     paths:
+      - 'index.html'
+      - 'jra-coverage.html'
+      - 'race-detail-tabs.js'
+      - 'prediction-log.js'
       - 'saved-predictions.html'
       - 'saved-predictions.js'
       - 'saved-predictions-v1.json'

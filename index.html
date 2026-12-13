@@ -6,7 +6,7 @@
 <meta name="description" content="競輪のレースを選び、発走前の並び予想、出走表、選手・バンクの傾向を確認。選んだレースの予想をChatGPTに依頼できます。">
 <link rel="stylesheet" href="./site-ui.css">
 <script src="./verified-publication-guard-v138.js"></script>
-<script src="./daily-line-groups.js"></script>
+<script src="./daily-line-groups.js"></script><script src="./race-detail-tabs.js"></script>
 
 </head><body class="home sport-page sport-home">
 <a href="#main" class="skip">本文へ移動</a>
@@ -30,21 +30,21 @@
 <section class="race-preview" aria-labelledby="race-title">
 <h2 id="race-title">レースの予想・資料</h2>
 <p id="race-meta" class="preview-meta">開催日とレースを選んでください。</p>
-<div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文を予想専門のChatGPTチャットに送ると受け取れます。この画面では自動生成されません。</p>
-<details id="request"><summary>依頼文の全文を見る</summary><label for="request-text">ChatGPTに送る依頼文</label>
-<textarea id="request-text" readonly rows="3"></textarea></details>
-<div class="actions"><button type="button" class="action-primary" id="copy-request">レースの依頼文をコピー</button>
-<a id="prediction-chat-link" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
-<p id="copy-status" class="pick-status" role="status"></p>
-</div>
-<details id="race-details" hidden><summary>出走表・取得データの詳細</summary><div id="race-actions" class="actions" hidden>
+<div id="v2-race-tabs" class="v2-race-tabs" role="group" aria-label="選択レースの詳細" hidden><button type="button" data-race-tab="overview" aria-pressed="true" aria-controls="v2-overview">概要・出走表</button><button type="button" data-race-tab="prediction" aria-pressed="false" aria-controls="v2-prediction">分析・予想</button><button type="button" data-race-tab="result" aria-pressed="false" aria-controls="v2-result">確定結果</button><button type="button" data-race-tab="review" aria-pressed="false" aria-controls="v2-review">事後検証</button></div><section id="v2-overview" data-race-panel="overview"><details id="race-details" hidden><summary>出走表・取得データの詳細</summary><div id="race-actions" class="actions" hidden>
 <button class="action-secondary" type="button" id="show-forecast" aria-controls="forecast" aria-expanded="false">並び予想を見る</button>
 
 <a class="action-secondary" id="card" href="./daily-board.html">出走表・結果</a>
 <a class="action-secondary" id="prediction-log-link" href="./prediction-log.html?sport=ki">このレースの予想を記録・検証</a>
 </div>
 <section id="input-status" class="preview-content" aria-label="予想前データ" hidden></section>
-<div id="forecast" class="preview-content" aria-live="polite" hidden></div></details>
+<div id="forecast" class="preview-content" aria-live="polite" hidden></div></details></section><section id="v2-prediction" data-race-panel="prediction" hidden><div id="request-panel" class="preview-content" hidden><p id="dot-scope" class="muted">予想・根拠・買い目候補は、依頼文を予想専門のChatGPTチャットに送ると受け取れます。この画面では自動生成されません。</p>
+<details id="request"><summary>依頼文の全文を見る</summary><label for="request-text">ChatGPTに送る依頼文</label>
+<textarea id="request-text" readonly rows="3"></textarea></details>
+<div class="actions"><button type="button" class="action-primary" id="copy-request">レースの依頼文をコピー</button>
+<a id="prediction-chat-link" class="action-secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">予想専門部門を開く</a></div>
+<p id="copy-status" class="pick-status" role="status"></p>
+</div>
+<div class="actions"><a class="action-secondary" id="v2-detail-saved" href="#">同じレースの保存済み予想を見る</a></div></section><section id="v2-result" class="preview-content" data-race-panel="result" hidden><h3>確定結果</h3><p id="v2-daily-result-status" role="status"></p><p class="muted">日次結果は正式照合済み結果とは別管理です。正式結果の掲載可否は正式確認専用ページで確認します。</p><div class="actions"><a class="action-secondary" id="v2-daily-result-link" href="#">同じレースの日次出走表・結果</a><a class="action-secondary" id="v2-formal-result-link" href="#" hidden>同じレースの正式結果を確認</a></div></section><section id="v2-review" class="preview-content" data-race-panel="review" hidden><h3>事後検証</h3><p>個人の記録・振り返りはこのブラウザ内の記録です。正式原本への自動保存や、保存済み予想との自動照合は未接続です。</p><div class="actions"><a class="action-secondary" id="v2-detail-review" href="#">同じレースの記録・検証を開く</a></div></section>
 
 </section>
 </section>
@@ -123,7 +123,7 @@ function refreshRace() {
   $("copy-status").textContent = "";
   $("race-title").textContent = current ? current.track + " " + current.race + "R" : "レースの予想・資料";
   $("race-meta").textContent = current
-    ? [current.date,current.className,current.startTime&&"発走 "+current.startTime,current.results?.length&&"結果あり"].filter(Boolean).join(" ・ ")
+    ? [current.date,current.className,current.startTime&&"発走 "+current.startTime].filter(Boolean).join(" ・ ")
     : "開催日とレースを選んでください。";
   renderInputStatus(current);
 
@@ -137,10 +137,19 @@ function refreshRace() {
     const raceId=current.date+"|"+(canonical?code:"??")+"|"+current.race;
     $("v2-saved-link").href="./saved-predictions.html?"+new URLSearchParams({sport:"ki",raceId});
     $("v2-review-link").href="./prediction-log.html?"+new URLSearchParams({sport:"ki",day:current.date,venue:current.track,race:current.race});
+    $("v2-detail-saved").href=$("v2-saved-link").href;
+    $("v2-detail-review").href=$("v2-review-link").href;
+    $("v2-daily-result-link").href=trackLink(current);
+    $("v2-daily-result-status").textContent=current.results?.length
+      ? "日次結果の保存行 "+current.results.length+"件（正式照合とは別。全車揃っているかは別途確認）"
+      : "日次結果は未収録または未取得です。";
+    $("v2-formal-result-link").hidden=!canonical;
+    $("v2-formal-result-link").href=canonical?"./race-result-detail.html?"+new URLSearchParams({key:raceId}):"#";
     $("card").href = trackLink(current);
     $("request-text").value = requestText(current);
     document.getElementById("prediction-log-link").href="./prediction-log.html?"+new URLSearchParams({sport:"ki",day:current.date,venue:current.track,race:current.race});
   }
+  window.RIRaceTabs.update(current?JSON.stringify([current.date,current.track,current.race]):"");
 }
 
 function rememberSelection() {
