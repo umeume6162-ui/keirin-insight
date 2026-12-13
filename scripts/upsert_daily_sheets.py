@@ -87,15 +87,16 @@ def prepare(input_data):
         output[kind] = keyed
     return output
 
-def remote_client():
+def remote_client(*, readonly=False):
     import google.auth.transport.requests
     from google.oauth2 import service_account
     import requests
     secret = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     if not secret:
         raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON not set")
+    scope = "https://www.googleapis.com/auth/spreadsheets"
     credentials = service_account.Credentials.from_service_account_info(
-        json.loads(secret), scopes=["https://www.googleapis.com/auth/spreadsheets"])
+        json.loads(secret), scopes=[scope + ".readonly" if readonly else scope])
     credentials.refresh(google.auth.transport.requests.Request())
     return requests.Session(), credentials.token
 
@@ -142,8 +143,19 @@ def verify_writer():
             "scope": "daily entry A1 unchanged", "secret_exposed": False}
 
 
-def apply(input_data, dry_run=True):
+class DailyWriteUnconfirmed(RuntimeError):
+    """An append may have occurred; re-read before retry."""
+
+
+def apply(input_data, dry_run=True, *, expected_new=None, append_guard=None):
+    if expected_new is not None and (dry_run or set(expected_new) != set(CONFIG)
+            or any(type(n) is not int or n < 0 for n in expected_new.values())):
+        raise ValueError("Invalid automatic append expectation")
+    if append_guard is not None and (dry_run or expected_new is None or expected_new["entries"] != 0 or expected_new["results"] not in (7, 9)):
+        raise ValueError("V2 append guard requires one complete result-only automatic append")
     records = prepare(input_data)
+    if append_guard is not None and (records["entries"] or len(records["results"]) != expected_new["results"]):
+        raise ValueError("V2 append guard result-only scope mismatch")
     if not any(records.values()):
         return {"entries": 0,"results": 0,"writes": 0,"status": "no records"}
     session, token = remote_client()
@@ -204,6 +216,12 @@ def apply(input_data, dry_run=True):
     if dry_run:
         return {"status":"DRY_RUN","summary":{k:{p:v for p,v in s.items() if p!="append"} for k,s in summary.items()},
                 "planned_updates":len(planned)}
+    if expected_new is not None and (planned or any(
+            summary[k]["new"] != expected_new[k] for k in CONFIG)):
+        raise ValueError("Automatic append plan changed; no write")
+    verify_v2 = None
+    if append_guard is not None:
+        verify_v2 = append_guard(remote[1].get("values", []), summary["results"]["append"])
     if planned:
         resp = session.post(base + ":batchUpdate", headers={**headers,"Content-Type":"application/json"},
                             json={"valueInputOption":"RAW","data":planned}, timeout=45)
@@ -213,12 +231,115 @@ def apply(input_data, dry_run=True):
         if not new:
             continue
         name = CONFIG[kind][0]
-        resp = session.post(base + "/" + requests.utils.quote("'" + name + "'!A:O",safe="!:") + ":append",
-                            headers={**headers,"Content-Type":"application/json"},
-                            params={"valueInputOption":"RAW","insertDataOption":"INSERT_ROWS"},
-                            json={"values":new}, timeout=45)
-        ensure_write_allowed(resp)
-    return {"status":"SAVED","summary":{k:{p:v for p,v in s.items() if p!="append"} for k,s in summary.items()}}
+        try:
+            resp = session.post(base + "/" + requests.utils.quote("'" + name + "'!A:O",safe="!:") + ":append",
+                                headers={**headers,"Content-Type":"application/json"},
+                                params={"valueInputOption":"RAW","insertDataOption":"INSERT_ROWS"},
+                                json={"values":new}, timeout=45)
+            ensure_write_allowed(resp)
+        except Exception:
+            if expected_new is not None:
+                raise DailyWriteUnconfirmed("Automatic append outcome unconfirmed; re-read before retry") from None
+            raise
+    receipt = {"status":"SAVED","summary":{k:{p:v for p,v in s.items() if p!="append"} for k,s in summary.items()}}
+    if expected_new is not None:
+        try:
+            receipt["verifiedNew"] = verify_appended_rows(session, base, headers, summary, verify_v2=verify_v2)
+        except Exception:
+            raise DailyWriteUnconfirmed("Automatic append re-read unconfirmed; re-read before retry") from None
+    return receipt
+
+
+def verify_appended_rows(session, base, headers, summary, *, verify_v2=None):
+    """Verify each appended key exactly once, with identical full row."""
+    kinds = [k for k in CONFIG if summary[k]["append"]]
+    verified = {k: 0 for k in CONFIG}
+    if not kinds:
+        return verified
+    response = session.get(base + ":batchGet",
+                           params=[("ranges", "'" + CONFIG[k][0] + "'!A1:O") for k in kinds],
+                           headers=headers, timeout=40)
+    response.raise_for_status()
+    ranges = response.json().get("valueRanges", [])
+    if len(ranges) != len(kinds):
+        raise ValueError("Automatic append re-read range mismatch")
+    for kind, observed in zip(kinds, ranges):
+        rows = observed.get("values", [])
+        if not rows or rows[0] != HEADERS[kind]:
+            raise ValueError("Automatic append re-read header mismatch")
+        key_col = 13 if kind == "entries" else 14
+        expected = {row[key_col] + "|" + row[5]: row for row in summary[kind]["append"]}
+        seen = set()
+        for raw in rows[1:]:
+            cells = ["" if x is None else str(x) for x in raw] + [""] * max(0, 15 - len(raw))
+            key = cells[key_col] + "|" + cells[5]
+            if key in expected:
+                if key in seen or cells != expected[key]:
+                    raise ValueError("Automatic append re-read duplicate or value mismatch")
+                seen.add(key)
+        if seen != set(expected):
+            raise ValueError("Automatic append re-read missing keys")
+        verified[kind] = len(seen)
+        if kind == "results" and verify_v2 is not None:
+            verify_v2(rows)
+    return verified
+
+
+def test_automatic_append():
+    from unittest.mock import Mock, patch
+    row = dict(date="2026-11-23", trackCode="26", track="西武園", race=1,
+               className="A3", number=1, name="試験選手", prefecture="埼玉",
+               period="93", finish="1", sourceUrl="https://example.test/result",
+               capturedAt="2026-11-23 22:00 JST")
+    payload = {"entries": [], "results": [row]}
+    cells = next(iter(prepare(payload)["results"].values()))
+    expected = {"entries": 0, "results": 1}
+    def response(*tables):
+        reply = Mock()
+        reply.json.return_value = {"valueRanges": [{"values": table} for table in tables]}
+        return reply
+    empty = response([HEADERS["entries"]], [HEADERS["results"]])
+    def client(first, last=None):
+        session = Mock()
+        session.get.side_effect = [first, last] if last is not None else [first]
+        session.post.return_value.status_code = 200
+        return session
+    def invoke(session):
+        with patch(__name__ + ".remote_client", return_value=(session, "test-token")):
+            return apply(payload, dry_run=False, expected_new=expected)
+    valid = client(empty, response([HEADERS["results"], cells]))
+    assert invoke(valid)["verifiedNew"] == expected
+    assert valid.get.call_count == 2 and valid.post.call_count == 1
+    for existing in (cells, [*cells[:9], "2", *cells[10:]]):
+        changed = client(response([HEADERS["entries"]], [HEADERS["results"], existing]))
+        try:
+            invoke(changed)
+        except ValueError as exc:
+            assert "no write" in str(exc)
+        else:
+            raise AssertionError("Changed append plan accepted")
+        changed.post.assert_not_called()
+    for bad in ([HEADERS["results"]], [HEADERS["results"], cells, cells],
+                [HEADERS["results"], [*cells[:9], "2", *cells[10:]]]):
+        uncertain = client(empty, response(bad))
+        try:
+            invoke(uncertain)
+        except DailyWriteUnconfirmed:
+            pass
+        else:
+            raise AssertionError("Unverified append reported saved")
+        assert uncertain.post.call_count == 1
+    timeout = client(empty)
+    timeout.post.side_effect = requests.exceptions.Timeout("test")
+    try:
+        invoke(timeout)
+    except DailyWriteUnconfirmed:
+        pass
+    else:
+        raise AssertionError("Unknown append outcome reported saved")
+    assert timeout.post.call_count == 1
+    print("SELF_TEST_OK: automatic append-only delta guard and exact unique re-read")
+
 
 def main():
     p = argparse.ArgumentParser()

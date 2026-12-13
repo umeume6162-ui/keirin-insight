@@ -5,14 +5,13 @@ Never grants PASS or writes to Sheets. Requires a separately identified RESULT
 table, a complete racecard identity table, exact race/date and 7/9 car coverage.
 """
 import re
-import unicodedata
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
 
-from collect_lotoplace_result import EXCEPTION_LABELS, grade_matches
+from collect_lotoplace_result import EXCEPTION_LABELS, compact, grade_matches
 from compare_race_results import normalized_name, normalized_prefecture, normalized_results
 from result_robots import require_robots_access
 
@@ -26,11 +25,18 @@ PREFECTURES = (
     "熊本", "大分", "宮崎", "鹿児島", "沖縄",
 )
 
-def normalized(value):
-    return unicodedata.normalize("NFKC", str(value or "")).strip()
+RACE_CLASS_LABELS = {
+    "A1A2": "A級", "A1": "A級", "A2": "A級", "A3": "チャレンジ",
+    "S": "S級", "S1": "S級", "S2": "S級", "SS": "S級",
+    "L1": "ガールズ", "L2": "ガールズ",
+}
+PUBLIC_GRADE_ALIASES = {"A1/A2": "A1A2", "S級": "S", "ガールズ": "L1"}
 
-def compact(value):
-    return re.sub(r"\s+", "", normalized(value))
+
+def canonical_trial_grade(value):
+    grade = compact(value)
+    return PUBLIC_GRADE_ALIASES.get(grade, grade)
+
 
 def result_url(day, code, track, race):
     # Only the observed Tamano first-day format is proved; do not invent other
@@ -60,6 +66,7 @@ def validate_url(url, day, code, track, race):
             or parsed.username or parsed.password or parsed.fragment
             or parse_qs(parsed.query, keep_blank_values=True) not in (
                 {"pageType": ["showResult"]},
+                {"pageType": ["result"]},
                 {"pageType": ["KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT"]})
             or match is None or int(match.group(2)) != int(race)):
         raise ValueError("Unverified K-Dreams source URL")
@@ -100,11 +107,7 @@ def exact_table(soup, needed):
         raise ValueError("Exactly one complete target-race result table required")
     return found[0]
 
-def extract(html, day, code, track, race, class_name, cars, url):
-    validate_url(url, day, code, track, race)
-    if cars not in (7, 9):
-        raise ValueError("Unsupported field size")
-    soup = BeautifulSoup(html, "html.parser")
+def race_title(soup, day, track, race):
     title = compact(soup.title.get_text(" ", strip=True) if soup.title else "")
     # Check the exact calendar date, accepting published 05日 and 5日
     # formats. The requested date is never inferred from the URL.
@@ -115,6 +118,12 @@ def extract(html, day, code, track, race, class_name, cars, url):
             or tuple(map(int, date_tokens[0])) != expected_date
             or not re.search(race_token, title)):
         raise ValueError("Race date/venue not found in title")
+    return title
+
+
+def extract_roster(soup, class_name, cars):
+    if cars not in (7, 9):
+        raise ValueError("Unsupported field size")
     entry, _ = exact_table(soup, ("車番", "選手名府県/年齢/期別", "級班", "直近4ヶ月の成績"))
     expected = {}
     for tr in entry.find_all("tr")[1:]:
@@ -123,7 +132,7 @@ def extract(html, day, code, track, race, class_name, cars, url):
         # Anchor to the source-labelled identity cell, not a fragile td index.
         identities = [i for i, cell in enumerate(cells)
                       if re.fullmatch(r"(?:.+/\d{1,3}/\d{2,3}|.+外国/(?:\d{1,3}|[-—－]?)/(?:\d{1,3}|[-—－]?))",
-                                      compact(cell.get_text(" ", strip=True)))]
+                                      compact(cell.get_text(" ", strip=True)).removesuffix("(欠車)"))]
         if not identities:
             continue  # heading/guide/footer row, not a rider
         if len(identities) != 1 or identities[0] == 0 or identities[0] + 1 >= len(cells):
@@ -135,13 +144,23 @@ def extract(html, day, code, track, race, class_name, cars, url):
         num = int(car)
         if num in expected:
             raise ValueError("Duplicate car in racecard")
-        name, pref, period = parse_identity(cells[i].get_text(" ", strip=True))
+        identity = compact(cells[i].get_text(" ", strip=True))
+        marked_absent = identity.endswith("(欠車)")
+        name, pref, period = parse_identity(identity.removesuffix("(欠車)"))
         grade = compact(cells[i + 1].get_text(" ", strip=True))
         if not grade_matches(grade, class_name) and not (pref == "外国" and grade in ("", "-", "—", "外国")):
             raise ValueError("Rider class conflicts with requested race class")
-        expected[num] = (normalized_name(name), normalized_prefecture(pref), period)
+        expected[num] = (normalized_name(name), normalized_prefecture(pref), period, marked_absent, grade)
     if sorted(expected) != list(range(1, cars + 1)):
-        raise ValueError("Incomplete pre-race rider identity in source")
+        raise ValueError("Incomplete racecard rider identity in source")
+    return expected
+
+
+def extract(html, day, code, track, race, class_name, cars, url):
+    validate_url(url, day, code, track, race)
+    soup = BeautifulSoup(html, "html.parser")
+    race_title(soup, day, track, race)
+    expected = extract_roster(soup, class_name, cars)
 
     table, idx = exact_table(soup, ("着順", "車番", "選手名", "決まり手"))
     results = []
@@ -162,9 +181,11 @@ def extract(html, day, code, track, race, class_name, cars, url):
         else:
             raise ValueError("Invalid finish/exception in target race")
         raw_name = cells[idx["選手名"]].get_text(" ", strip=True)
-        name, pref, period = expected[num]
+        name, pref, period, marked_absent, _grade = expected[num]
         if normalized_name(raw_name) != name:
             raise ValueError("Rider identity does not match pre-race source")
+        if marked_absent and state != "欠車":
+            raise ValueError("Racecard absence conflicts with the published result")
         result = dict(number=num, name=name, prefecture=pref,
                       period=period, finish=finish,
                       method=compact(cells[idx["決まり手"]].get_text(" ", strip=True)),
@@ -186,16 +207,130 @@ def extract(html, day, code, track, race, class_name, cars, url):
                      "expectedCars": cars}, "results": sorted(results, key=lambda r: r["number"]),
             "provenance": "K-Dreams HTML, independent upstream not yet proven"}
 
+def require_direct_methods(results):
+    """Require a supported result method and a decision for every winner."""
+    winners = [row for row in results.values() if row["finish"] == "1"]
+    if (not winners or any(row["method"] not in {"差", "捲", "逃"} for row in winners)
+            or any(row["method"] not in {"", "差", "捲", "逃", "ク"} for row in results.values())):
+        raise ValueError("Missing or unsupported published winning method")
+
+
 def fetch(url):
+    from time import sleep
+
     agent = "KEIRIN-INSIGHT-Research/1.0 (single public result read-only)"
     require_robots_access(url, "keirin.kdreams.jp", agent)
-    response = requests.get(url, headers={"User-Agent": agent}, timeout=20)
-    response.raise_for_status()
-    if len(response.content) > 3_000_000:
-        raise ValueError("Source HTML too large")
-    return response.text
+    # Only retry transient page failures, never a robots or access rejection.
+    for attempt in range(3):
+        try:
+            with requests.get(url, headers={"User-Agent": agent}, timeout=(10, 20),
+                              allow_redirects=False, stream=True) as response:
+                if 300 <= response.status_code < 400:
+                    raise ValueError("Unexpected source redirect")
+                if (response.status_code not in (500, 502, 503, 504)
+                        or attempt == 2 or response.headers.get("Retry-After")):
+                    response.raise_for_status()
+                    if response.status_code != 200:
+                        raise ValueError("Unexpected source status")
+                    data = bytearray()
+                    for chunk in response.iter_content(8192):
+                        data.extend(chunk)
+                        if len(data) > 3_000_000:
+                            raise ValueError("Source HTML too large")
+                    return bytes(data).decode(response.encoding or "utf-8", errors="replace")
+        except (requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError):
+            if attempt == 2:
+                raise
+        sleep(2 ** (attempt + 1))
+
+
+def validate_entry_url(entry_url, result_url):
+    entry, result = urlsplit(entry_url), urlsplit(result_url)
+    if not entry_url or entry != result._replace(query=""):
+        raise ValueError("Racecard URL does not match the published result URL")
+
+
+def compare_racecard(entry_html, result_html, day, track, race, grade, cars):
+    entry = BeautifulSoup(entry_html, "html.parser")
+    result = BeautifulSoup(result_html, "html.parser")
+    title = race_title(entry, day, track, race)
+    if title != race_title(result, day, track, race):
+        raise ValueError("Racecard and result titles differ")
+    class_label = re.search(rf"(?<!\d){int(race)}R([^|]+)\|", title)
+    if (compact(grade) not in RACE_CLASS_LABELS or not class_label
+            or not class_label[1].startswith(RACE_CLASS_LABELS[compact(grade)])):
+        raise ValueError("Published race class is missing or mismatched")
+    roster = extract_roster(entry, grade, cars)
+    if roster != extract_roster(result, grade, cars):
+        raise ValueError("Racecard and result-page roster differ")
+    return roster
+
+
+def evidence_row(observation, proof, result_at):
+    import json
+
+    race = observation["race"]
+    key = proof["raceKey"]
+    payload = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return [
+        "DIRECT-KDREAMS-" + key.replace("-", "").replace("|", "-"),
+        result_at, "Kドリームス別URLの出走表・確定結果の全車照合", key,
+        race["date"], race["track"], race["trackCode"], str(race["race"]),
+        proof["entryUrl"], payload(proof["entryRoster"]), observation["sourceUrl"],
+        payload({key: value for key, value in proof.items() if key != "entryRoster"}),
+        payload(observation), f'{proof["matchedCars"]}/{race["expectedCars"]}',
+        "開催日・場・R・級班・車番・本人・着順・例外・決まり手",
+        "必須項目不一致0。公開経路の受入前", "HOLD", "受入未実施",
+        "V4 §2 直接取得試験", "", "後日取得の出走表は本人照合専用。発走前データに使用しない。",
+    ]
 
 def self_test():
+    # Offline transport regression: no actual request or ledger write.
+    from unittest.mock import MagicMock, patch
+
+    def reply(status, body=b"fixture", headers=None):
+        result = MagicMock()
+        result.status_code = status
+        result.headers = headers or {}
+        result.encoding = "utf-8"
+        result.iter_content.return_value = iter([body])
+        result.__enter__.return_value = result
+        if status >= 400:
+            result.raise_for_status.side_effect = requests.exceptions.HTTPError(str(status))
+        return result
+
+    def trial(sequence, expected, delays, success=False, robots_block=False):
+        with patch(__name__ + ".require_robots_access") as policy, \
+                patch("requests.get") as get, patch("time.sleep") as sleep:
+            if robots_block:
+                policy.side_effect = ValueError("robots denied")
+            get.side_effect = sequence
+            if success:
+                assert fetch("https://keirin.kdreams.jp/fixture") == "fixture"
+            else:
+                try:
+                    fetch("https://keirin.kdreams.jp/fixture")
+                except (ValueError, requests.exceptions.RequestException):
+                    pass
+                else:
+                    raise AssertionError("Unexpected retrieval success")
+            assert policy.call_count == 1
+            assert get.call_count == expected
+            assert [call.args[0] for call in sleep.call_args_list] == delays
+
+    trial([reply(503), reply(200)], 2, [2], True)
+    trial([requests.exceptions.Timeout(), reply(502), reply(200)], 3, [2, 4], True)
+    trial([requests.exceptions.ChunkedEncodingError(), reply(200)], 2, [2], True)
+    trial([reply(500), reply(504), reply(503)], 3, [2, 4])
+    for status in (301, 403, 404, 429):
+        trial([reply(status)], 1, [])
+    trial([reply(503, headers={"Retry-After": "120"})], 1, [])
+    trial([reply(200, b"x" * 3_000_001)], 1, [])
+    trial([], 0, [], robots_block=True)
+
+    assert canonical_trial_grade("Ａ１／Ａ２") == "A1A2"
+    assert canonical_trial_grade("Ｓ級") == "S"
+    assert canonical_trial_grade("ガールズ") == "L1"
     day, code, track, race, grade, cars = "2026-11-23", "61", "玉野", 1, "L1", 7
     url = result_url(day, code, track, race)
     assert url.endswith("6120261123010001/?pageType=showResult")
@@ -207,9 +342,16 @@ def self_test():
     legacy = another.replace("pageType=showResult",
                              "pageType=KS_RACE_CARD_PAGE_TYPE_SHOW_RESULT")
     validate_url(legacy, "2026-10-01", "83", "久留米", 3)
-    for unsafe in (legacy + "&empty=", legacy + "&other=1"):
+    observed = "https://keirin.kdreams.jp/toride/racedetail/2320261205010004/?pageType=result"
+    validate_url(observed, "2026-12-05", "23", "取手", 4)
+    validate_entry_url(observed.split("?")[0], observed)
+    for valid, args, suffix in (
+        (legacy, ("2026-10-01", "83", "久留米", 3), "&empty="),
+        (legacy, ("2026-10-01", "83", "久留米", 3), "&other=1"),
+        (observed, ("2026-12-05", "23", "取手", 4), "&pageType=showResult"),
+    ):
         try:
-            validate_url(unsafe, "2026-10-01", "83", "久留米", 3)
+            validate_url(valid + suffix, *args)
         except ValueError:
             pass
         else:
@@ -238,6 +380,18 @@ def self_test():
     obs = extract(html, day, code, track, race, grade, cars, url)
     assert len(obs["results"]) == 7 and obs["results"][0]["prefecture"] == "埼玉"
     assert obs["results"][0]["method"] == "差"
+    absent = html.replace("選手 7 埼　玉/30/90", "選手 7 埼　玉/30/90 （欠車）")
+    absent_result = absent.replace("<td>7</td><td>7</td>", "<td>欠</td><td>7</td>")
+    rider = extract(absent_result, day, code, track, race, grade, cars, url)["results"][-1]
+    assert rider["name"] == "選手7" and rider["period"] == "90"
+    assert rider["finish"] == rider["exception"] == "欠車"
+    for invalid_absence in (absent, absent_result.replace("（欠車）", "（不明）")):
+        try:
+            extract(invalid_absence, day, code, track, race, grade, cars, url)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unverified absence accepted")
     zero_padded = html.replace("2026年11月23日", "2026年11月023日")
     try:
         extract(zero_padded, day, code, track, race, grade, cars, url)
@@ -278,7 +432,73 @@ def self_test():
             pass
         else:
             raise AssertionError("Incomplete/wrong-race result accepted")
+    direct = html.replace("1R |", "1R ガールズ予選 |")
+    assert len(compare_racecard(direct, direct, day, track, race, grade, cars)) == cars
+    validate_entry_url(url.split("?")[0], url)
+    for bad_entry in (direct.replace("ガールズ予選", "A級予選"),
+                      direct.replace("埼　玉/30/90", "埼　玉/30/91", 1),
+                      direct.replace(ers, ers.rsplit("<tr>", 1)[0])):
+        try:
+            compare_racecard(bad_entry, direct, day, track, race, grade, cars)
+        except ValueError:
+            continue
+        raise AssertionError("Mismatched separate racecard accepted")
     print("SELF_TEST_OK: K-Dreams full result + pre-race identity, wrong-R and duplicates")
 
+def main():
+    import argparse
+    import hashlib
+    import json
+    from datetime import datetime, timezone
+
+    parser = argparse.ArgumentParser(description="Read-only direct result trial; never formal PASS")
+    parser.add_argument("--url", help="Observed result URL, not an inferred meeting URL")
+    parser.add_argument("--entry-url", help="Observed racecard URL for separate roster verification")
+    parser.add_argument("--date")
+    parser.add_argument("--track-code")
+    parser.add_argument("--track")
+    parser.add_argument("--race", type=int)
+    parser.add_argument("--grade", type=canonical_trial_grade, choices=tuple(RACE_CLASS_LABELS),
+                        help="Race class code or public feed label (A1/A2, S級, ガールズ)")
+    parser.add_argument("--cars", type=int, choices=(7, 9))
+    args = parser.parse_args()
+    if not any(vars(args).values()):
+        self_test()
+        return
+    if not all((args.url, args.date, args.track_code, args.track, args.race, args.grade, args.cars)):
+        parser.error("All trial arguments are required")
+    validate_url(args.url, args.date, args.track_code, args.track, args.race)
+    if args.entry_url:
+        validate_entry_url(args.entry_url, args.url)
+        entry_html = fetch(args.entry_url)
+        entry_at = datetime.now(timezone.utc).isoformat()
+    result_html = fetch(args.url)
+    result_at = datetime.now(timezone.utc).isoformat()
+    observation = extract(result_html, args.date, args.track_code, args.track,
+                          args.race, args.grade, args.cars, args.url)
+    rows = normalized_results(observation, args.cars)
+    payload = {"status": "DIRECT_OBSERVATION_ONLY",
+                      "formalPass": False, "saved": False,
+                      "retrievedAt": result_at, "observation": observation,
+                      "stages": {"officialSource": "verified", "save": "not_attempted",
+                                 "reread": "not_attempted", "duplicates": "not_checked"}}
+    if args.entry_url:
+        roster = compare_racecard(entry_html, result_html, args.date, args.track,
+                                  args.race, args.grade, args.cars)
+        require_direct_methods(rows)
+        payload["evidenceCandidate"] = {
+            "raceKey": f"{args.date}|{args.track_code.zfill(2)}|{args.race}",
+            "entryUse": "identity_only", "entryUrl": args.entry_url,
+            "entryObservedAt": entry_at, "matchedCars": len(roster),
+            "entryRoster": [{"number": car, "name": name, "prefecture": pref, "period": period,
+                             "absent": absent, "grade": grade}
+                            for car, (name, pref, period, absent, grade) in sorted(roster.items())],
+            "entryHtmlTextSha256": hashlib.sha256(entry_html.encode()).hexdigest(),
+            "resultHtmlTextSha256": hashlib.sha256(result_html.encode()).hexdigest(),
+        }
+        payload["evidenceRow"] = evidence_row(observation, payload["evidenceCandidate"], result_at)
+    print(json.dumps(payload, ensure_ascii=False))
+
+
 if __name__ == "__main__":
-    self_test()
+    main()

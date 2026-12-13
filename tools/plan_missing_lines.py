@@ -64,8 +64,8 @@ def queue(results, lines, limit=20, offset=0, rider_feed=None):
             "missing":len(missing),"offset":offset,"nextOffset":offset+limit if offset+limit<len(missing) else None,
             "formalPass":False,"candidates":candidates}
 
-def archive_candidates(archives, lines, limit):
-    """Find reusable, complete pre-start observations for human/AI review."""
+def archive_candidates(archives, lines, limit, *, reference_only=False):
+    """Separate K-Dreams candidates from other-media reference observations."""
     published = {race["id"] for race in lines["races"]}
     candidates = []
     for archive in archives:
@@ -89,6 +89,9 @@ def archive_candidates(archives, lines, limit):
             by_car = observation.get("byCar", {})
             source = urlsplit(observation.get("sourceUrl") or "")
             if source.scheme != "https" or not source.hostname or set(by_car) != set(map(str, cars)):
+                continue
+            is_kdreams = source.netloc == "keirin.kdreams.jp" and source.path.startswith("/")
+            if is_kdreams == reference_only:
                 continue
             try:
                 captured = datetime.strptime(observation["capturedAt"], "%Y-%m-%d %H:%M JST")
@@ -121,9 +124,10 @@ def archive_summary(limit):
             archives.append(json.loads(path.read_text(encoding="utf-8")))
     lines = json.loads((ROOT / "verified-line-snapshots-feed-v1.json").read_text(encoding="utf-8"))
     candidates, count = archive_candidates(archives, lines, limit)
+    _, reference_count = archive_candidates(archives, lines, limit, reference_only=True)
     days = "、".join(archive["date"] for archive in archives) or "なし"
     print("## 発走前ラインの照合候補")
-    print(f"\n確認した日次履歴 {days}。未公開の候補 {count}R、表示 {len(candidates)}R。")
+    print(f"\n確認した日次履歴 {days}。Kドリームス照合候補 {count}R、表示 {len(candidates)}R。別媒体の参考観測 {reference_count}R（正式候補外）。")
     print("全車番と取得時刻を点検した候補です。正式PASSは0Rです。")
     if candidates:
         print("\n| レースキー | 級班 | 発走前の取得時刻 |\n|---|---|---|")
@@ -156,13 +160,19 @@ def self_test():
     day = "2026-01-01"
     race = {"date": day, "key": f"{day}|22|1", "className": "A3", "startTime": "18:00",
             "entries": [{"number": n} for n in range(1, 8)]}
-    observation = {"sourceUrl": "https://example.org/race", "capturedAt": f"{day} 17:59 JST",
+    observation = {"sourceUrl": "https://keirin.kdreams.jp/example/race", "capturedAt": f"{day} 17:59 JST",
                    "byCar": {str(n): str(n) for n in range(1, 8)}}
     race["lineSnapshots"] = {"preRace": observation}
     archive = {"schema": "ki-daily-history-v1", "date": day, "races": [race],
                "verification": "source_sheet_unverified_do_not_treat_as_formal_PASS"}
     assert archive_candidates([archive], {"races": []}, 5)[1] == 1
     assert archive_candidates([archive], l, 5)[1] == 0
+    for other in ("https://keirin.netkeiba.com/race/entry/", "https://keirin.kdreams.jp.evil.example/race", "https://keirin.kdreams.jp@evil.example/race"):
+        observation["sourceUrl"] = other
+        assert archive_candidates([archive], {"races": []}, 5)[1] == 0
+        assert archive_candidates([archive], {"races": []}, 5, reference_only=True)[1] == 1
+    observation["sourceUrl"] = "https://keirin.kdreams.jp/example/race"
+    assert archive_candidates([archive], {"races": []}, 5, reference_only=True)[1] == 0
     observation["capturedAt"] = f"{day} 18:00 JST"
     assert archive_candidates([archive], {"races": []}, 5)[1] == 0
     observation["capturedAt"] = f"{day} 17:59 JST"

@@ -28,6 +28,9 @@ def classify_result_hold(exc, phase):
         ("Missing daily Sheets", "SHEETS_READ_INCOMPLETE"),
         ("Daily sheet header mismatch", "SHEETS_HEADER_MISMATCH"),
         ("Saved result row count differs", "SHEETS_SAVE_COUNT_MISMATCH"),
+        ("Automatic append plan changed", "SHEETS_APPEND_PLAN_CHANGED"),
+        ("Automatic append outcome unconfirmed", "SHEETS_APPEND_OUTCOME_UNCONFIRMED"),
+        ("Automatic append re-read unconfirmed", "SHEETS_APPEND_REREAD_UNCONFIRMED"),
     )
     for fragment, reason in rules:
         if fragment in message:

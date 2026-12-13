@@ -7,17 +7,29 @@ on:
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
+      - 'data-volume.json'
+      - 'tools/data_volume_history_guard.py'
+      - 'scripts/build_feeds.py'
+      - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
       - 'index.html'
+      - 'jra-coverage.html'
+      - 'prediction-log.html'
+      - 'site-ui.css'
       - 'research-hub.html'
+      - 'keirin-research.html'
+      - 'jra-research.html'
       - 'research-hub 2.html'
       - 'line-forecast.html'
       - 'tools/test_single_source_forecast.cjs'
       - 'race-result-detail.html'
       - 'race-index-live.html'
+      - 'rider-records-live.html'
+      - 'prediction-log.js'
       - 'reconstruction-status.html'
+      - '.github/workflows/update-public-feeds.yml'
       - '.github/workflows/check-publication-feeds.yml'
   pull_request:
     paths:
@@ -26,19 +38,42 @@ on:
       - 'verified-rider-results-feed-v1.json'
       - 'verified-line-snapshots-feed-v1.json'
       - 'comparison-races-v1.json'
+      - 'data-volume.json'
+      - 'tools/data_volume_history_guard.py'
+      - 'scripts/build_feeds.py'
+      - 'data-volume.html'
       - 'tools/check_publication_completeness.cjs'
       - 'tools/test_mobile_result_contract.cjs'
       - 'verified-publication-guard-v138.js'
       - 'index.html'
+      - 'jra-coverage.html'
+      - 'prediction-log.html'
+      - 'site-ui.css'
       - 'research-hub.html'
+      - 'keirin-research.html'
+      - 'jra-research.html'
       - 'research-hub 2.html'
       - 'line-forecast.html'
       - 'tools/test_single_source_forecast.cjs'
       - 'race-result-detail.html'
       - 'race-index-live.html'
+      - 'rider-records-live.html'
+      - 'prediction-log.js'
       - 'reconstruction-status.html'
+      - '.github/workflows/update-public-feeds.yml'
       - '.github/workflows/check-publication-feeds.yml'
   workflow_dispatch:
+    inputs:
+      preview_volume:
+        description: 'Read-only integrated KI/JRA quantity preview'
+        required: false
+        type: boolean
+        default: false
+      official_profile:
+        description: 'Owner-only read-only profile: URL | name | prefecture | period'
+        required: false
+        type: string
+        default: ''
   schedule:
     # Check deployed data after the usual publication/propagation window.
     - cron: '45 * * * *'
@@ -51,20 +86,205 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Reject mixed or unauthorized manual profile requests
+        if: github.event_name == 'workflow_dispatch' && inputs.official_profile != '' && (inputs.preview_volume == true || github.ref != 'refs/heads/main' || github.actor != 'umeume6162-ui')
+        run: exit 1
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       # Every published change gets the publication integrity gate.
+      - name: Test existing official rider profile reader
+        run: python tools/read_official_rider_profile.py --self-test
       - name: Check published rider, race and line feeds
         run: node tools/check_publication_completeness.cjs
       - name: Check mobile race-result presentation contract
         if: ${{ success() || failure() }}
         run: node tools/test_mobile_result_contract.cjs
 
+      - name: Check prediction page inline JavaScript syntax
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          for (const file of ['index.html', 'jra-coverage.html', 'prediction-log.html', 'rider-records-live.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.trim());
+            assert(scripts.length, file + ': no inline scripts');
+            for (const script of scripts) new Function(script);
+            console.log('SYNTAX_OK', file);
+          }
+          new Function(fs.readFileSync('prediction-log.js', 'utf8'));
+          JS
+
+      - name: Check data volume schema and observation integrity
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import date
+          from pathlib import Path
+          
+          def require(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          
+          def count(value):
+              return value is None or (type(value) is int and value >= 0)
+          
+          def ratio(item):
+              n, d = item['numerator'], item['denominator']
+              require(count(n) and count(d), 'invalid ratio counts')
+              require(n is None or d is None or n <= d, 'numerator exceeds denominator')
+          
+          def history(items, metric=False):
+              seen = set()
+              previous = None
+              for item in items:
+                  day = date.fromisoformat(item['date'])
+                  seq = item.get('sequence', 1)
+                  require(type(seq) is int and seq >= 1, 'invalid sequence')
+                  key = (day, seq, item.get('label', ''))
+                  require(key not in seen, 'duplicate observation')
+                  seen.add(key)
+                  require(previous is None or (day, seq) >= previous, 'unordered history')
+                  previous = (day, seq)
+                  if metric:
+                      ratio(item)
+                  else:
+                      require(count(item['total']), 'invalid history total')
+          
+          data = json.loads(Path('data-volume.json').read_text(encoding='utf-8'))
+          require(data['schema'] == 'race-data-volume-v1', 'invalid schema')
+          date.fromisoformat(data['asOf'])
+          for sport, expected in {
+              'ki': {'cards':'R','results':'行','form':'行','races':'R','lines':'R','identity':'人'},
+              'jra': {'results':'行','horses':'頭','pedigree':'頭','tracks':'件'}
+          }.items():
+              for name, unit in expected.items():
+                  item = data[sport][name]
+                  require(item['unit'] == unit and bool(item['countBasis']), 'invalid unit or basis')
+                  for field in ('total','daily','acquiredToday'):
+                      if field in item:
+                          require(count(item[field]), 'invalid count: ' + field)
+                  require(item['change'] is None or type(item['change']) is int, 'invalid change')
+                  history(item['history'])
+                  for group in ('coverage','joinRate'):
+                      for metric in item.get(group, []):
+                          ratio(metric)
+                          history(metric.get('history', []), True)
+                  for missing in item.get('missing', []):
+                      require(count(missing['count']) and bool(missing['unit']), 'invalid missing count')
+              history(data[sport].get('qualityHistory', []), True)
+              for metric in data.get('quality', {}).get(sport, []):
+                  ratio(metric)
+                  history(metric.get('history', []), True)
+          print('DATA_VOLUME_SCHEMA_OK; historical preservation and source accuracy require separate comparison')
+          PY
+
+      - name: Check Python syntax without writing bytecode
+        run: python -c "import ast; from pathlib import Path; ast.parse(Path('scripts/build_feeds.py').read_text(encoding='utf-8'))"
+
+      - name: Test integrated quantity source reconciliation offline
+        run: PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --integrated-source-self-test
+
+      - name: Check data volume history preservation
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import os
+          from pathlib import Path
+          
+          from tools.data_volume_history_guard import preserve, self_test, quality_self_test
+          self_test()
+          quality_self_test()
+          event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          kind = os.environ['GITHUB_EVENT_NAME']
+          baseline = '0a0c02d2cd404729379563e173addb4042d2844a'
+          if kind == 'push':
+              before = event['before']
+          elif kind == 'pull_request':
+              before = event['pull_request']['base']['sha']
+          else:
+              before = baseline
+          if not before or set(before) == {'0'}:
+              before = baseline
+          new = json.loads(Path('data-volume.json').read_text())
+          for ref in dict.fromkeys((baseline, before)):
+              old = json.loads(subprocess.check_output(['git','show',ref+':data-volume.json'], text=True))
+              preserve(old, new)
+          print('DATA_VOLUME_HISTORY_PRESERVED; append-only comparison and negative tests passed')
+          PY
+
+  jra-volume-preview:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-jra-volume]')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.preview_volume == true && inputs.official_profile == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: Read-only JRA volume preview
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python scripts/build_feeds.py --jra-volume-preview
+          python scripts/build_feeds.py --ki-verified-volume-preview
+          PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --integrated-volume-preview
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
+  jra-readonly-probe:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-jra-read]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: JRA read-only access probe
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python - <<'PY'
+          import os, json
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          try:
+              creds = service_account.Credentials.from_service_account_info(
+                  json.loads(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON']),
+                  scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+              url = 'https://sheets.googleapis.com/v4/spreadsheets/1pOure7IU_kS9EL1wmg4yDQaJGBw40YBagO3yfsxpcq4/values:batchGet'
+              with AuthorizedSession(creds) as session:
+                  response = session.get(url, params={'ranges': ["'現行仕様'!A1:B2", "'全出走馬成績'!A1:B2"]}, timeout=30)
+              print('JRA_READ_HTTP', response.status_code)
+              if response.status_code != 200:
+                  raise SystemExit('JRA_READ_NOT_CONFIRMED')
+              ranges = response.json().get('valueRanges', [])
+              if len(ranges) != 2 or not all(x.get('values') for x in ranges):
+                  raise SystemExit('JRA_READ_EMPTY')
+              print('JRA_READ_OK; two existing ranges; no values or credentials logged; no writes')
+          except Exception as exc:
+              raise SystemExit('JRA_READ_ERROR: ' + type(exc).__name__) from None
+          PY
+
   deployed:
     # Use current main for scheduled/manual checks or an explicitly tagged push.
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-pages]')))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.official_profile == '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-pages]')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -81,7 +301,7 @@ jobs:
           feeds = ('verified-results-feed-v1.json', 'verified-rider-results-feed-v1.json',
                    'verified-rider-ids-feed-v1.json', 'verified-line-snapshots-feed-v1.json',
                    'daily-board-feed-v1.json', 'collection-status-snapshot-v1.json',
-                   'ledger-status-snapshot-v1.json')
+                   'ledger-status-snapshot-v1.json', 'data-volume.json')
           archive = sorted(Path('daily-history').glob('[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json'))
           if not archive:
               raise SystemExit('Daily history files missing from main')
@@ -114,4 +334,44 @@ jobs:
           if pending:
               raise SystemExit('Pages not synchronized or unavailable: ' + ', '.join(pending))
           print('PAGES_JSON_MATCH_ALL; browser/device rendering not verified')
+          PY
+  official-profile-readonly:
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == 'umeume6162-ui' &&
+      ((github.event_name == 'push' && contains(github.event.head_commit.message, 'KI-Read-Official-Profile:')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.official_profile != '' && inputs.preview_volume != true))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read one explicitly identified official profile
+        env:
+          KI_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          KI_EVENT_NAME: ${{ github.event_name }}
+          KI_MANUAL_PROFILE: ${{ inputs.official_profile }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          prefix = 'KI-Read-Official-Profile:'
+          if os.environ['KI_EVENT_NAME'] == 'workflow_dispatch':
+              request = os.environ['KI_MANUAL_PROFILE'].strip()
+              if len(request.splitlines()) != 1:
+                  raise SystemExit('Exactly one profile request required')
+              items = [request.split('|')]
+          else:
+              items = [line[len(prefix):].strip().split('|') for line in os.environ['KI_COMMIT_MESSAGE'].splitlines() if line.startswith(prefix)]
+          if len(items) != 1 or len(items[0]) != 4:
+              raise SystemExit('Exactly one explicit profile URL, name, prefecture and period required')
+          url, name, prefecture, period = [v.strip() for v in items[0]]
+          if not name or not prefecture or not re.fullmatch(r'[0-9]{1,3}', period):
+              raise SystemExit('Invalid identity arguments')
+          subprocess.run([sys.executable, 'tools/read_official_rider_profile.py', '--url', url, '--name', name, '--prefecture', prefecture, '--period', period], check=True)
           PY

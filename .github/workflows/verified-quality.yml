@@ -3,11 +3,19 @@ on:
   push:
     paths:
       - 'tools/**'
+      - 'v2/**'
+      - 'jra-research.html'
+      - 'prediction-log.*'
+      - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
       - '.github/workflows/verified-quality.yml'
   pull_request:
     paths:
       - 'tools/**'
+      - 'v2/**'
+      - 'jra-research.html'
+      - 'prediction-log.*'
+      - 'prediction-workbench.js'
       - 'verified-*-feed-v1.json'
       - '.github/workflows/verified-quality.yml'
   workflow_dispatch:
@@ -22,6 +30,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test V2 offline common contract (no connected access)
+        run: python v2/intake_contract.py --self-test
+      - name: Test V2 sport adapter on supplied synthetic data
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python -m pip install requests beautifulsoup4
+          python v2/sport_adapter.py
       - name: Test missing-line candidate queue
         run: python tools/plan_missing_lines.py --self-test
       - name: Check full-roster prediction input guards
@@ -35,5 +51,35 @@ jobs:
           node --check tools/test_fallback_publication.cjs
       - name: Test real-data fallback schema and rejection cases
         run: node tools/test_fallback_publication.cjs
+      - name: Test prediction worksheet and official result comparison
+        run: |
+          node --check prediction-log.js
+          node tools/test_prediction_workbench.cjs
       - name: Run isolated synthetic regression tests
         run: python -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Replay one saved KEIRIN race with V2 (owner main explicit, read only)
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          github.actor == github.repository_owner &&
+          contains(github.event.head_commit.message, 'V2-Keirin-Replay:') &&
+          !contains(github.event.head_commit.message, '[collect-daily-results]') &&
+          !contains(github.event.head_commit.message, '[refresh-daily-feed]') &&
+          !contains(github.event.head_commit.message, '[verify-sheets-writer]') &&
+          !contains(github.event.head_commit.message, '[refresh-historical-proof]') &&
+          !contains(github.event.head_commit.message, '[audit-v99-readonly]')
+        env:
+          PYTHONPATH: scripts
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          V2_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          python -m pip install 'google-auth==2.38.0' 'requests==2.32.3' 'beautifulsoup4==4.14.2'
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          prefix = "V2-Keirin-Replay:"
+          lines = [line[len(prefix):].strip() for line in os.environ["V2_COMMIT_MESSAGE"].splitlines() if line.startswith(prefix)]
+          if len(lines) != 1 or not lines[0]:
+              raise SystemExit("One exact V2 replay key required")
+          subprocess.run([sys.executable, "v2/sport_adapter.py", "--replay-key", lines[0]], check=True)
+          PY

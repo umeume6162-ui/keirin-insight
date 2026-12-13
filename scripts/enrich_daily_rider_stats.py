@@ -23,7 +23,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discover_tospo_races import VENUE_CODES
-from auto_daily_results import canonical_rider_name, canonical_prefecture
+from auto_daily_results import RIDER_NAME_ALIASES, canonical_rider_name, canonical_prefecture
 
 JST=ZoneInfo("Asia/Tokyo")
 SCHEMA="ki-daily-rider-statistics-v1"
@@ -246,12 +246,41 @@ def hold_reason(exc):
         return "source_transport"
     return "unclassified_source_error"
 
+def enrichment_priority(race, now):
+    """Ordering only: does not prove a pre-race observation or permit writes."""
+    today = now.astimezone(JST).date()
+    day = datetime.strptime(race["date"], "%Y-%m-%d").date()
+    start = race.get("startTime")
+    clock = None
+    if isinstance(start, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", start) and race.get("startTimeSourceUrl"):
+        clock = datetime.fromisoformat(f"{day.isoformat()}T{start}:00").replace(tzinfo=JST)
+    fallback = (abs((day-today).days), day>today, race["track"], race["race"])
+    if day == today and clock is not None and clock > now:
+        return (0, clock, *fallback)
+    if day == today and clock is None:
+        return (1, now, *fallback)
+    return (2, now, *fallback)
+
+
+def identity_alias_revision(race):
+    """Track explicit alias pairs relevant to either spelling on this card."""
+    names = {compare_name(e["name"]) for e in race.get("entries", [])}
+    return sorted([[original, published]
+                   for original, published in RIDER_NAME_ALIASES.items()
+                   if original in names or published in names])
+
+
+def identity_rule_changed(race, hold):
+    return (hold.get("reasonCode") == "rider_identity_conflict"
+            and identity_alias_revision(race) != hold.get("identityAliasRevision", []))
+
+
 def enrich(board,cache,loader=fetch,limit=16):
     if board.get("schema")!="ki-daily-board-v1" or not isinstance(board.get("races"),list):
         raise ValueError("Unknown daily feed schema")
     if cache.get("schema")!=SCHEMA or not isinstance(cache.get("races"),dict):
         raise ValueError("Unknown stats cache schema")
-    if not 1<=limit<=30:raise ValueError("Invalid per-run limit")
+    if not 0<=limit<=30:raise ValueError("Invalid per-run limit")
     old=cache["races"]
     # Failed source rows are retried after a bounded cooldown; entry changes
     # invalidate holds immediately. This cache never represents a "no race".
@@ -288,18 +317,16 @@ def enrich(board,cache,loader=fetch,limit=16):
             if (isinstance(blocked,dict) and blocked.get("sourceUrl")==url and
                 blocked.get("signature")==sig and isinstance(blocked.get("nextRetryAt"),str)):
                 try:
-                    if datetime.fromisoformat(blocked["nextRetryAt"])>now:
+                    if datetime.fromisoformat(blocked["nextRetryAt"])>now and not identity_rule_changed(race, blocked):
                         next_holds[race["key"]]=blocked
                         counts["cooldown"]+=1
                         continue
                 except (ValueError,TypeError):
                     pass
             pending.append((race,url,sig))
-    # Prefer the current meeting over future cards that may not yet contain
-    # rider statistics. Never let tomorrow repeatedly starve todays races.
-    today=datetime.now(JST).date()
-    pending.sort(key=lambda x:(abs((datetime.strptime(x[0]["date"],"%Y-%m-%d").date()-today).days),
-                               x[0]["date"]>today.isoformat(),x[0]["track"],x[0]["race"]))
+    # Prefer upcoming races with a source-grounded start time, then current-day
+    # unknown times. Keep the existing date/venue order for remaining cards.
+    pending.sort(key=lambda x: enrichment_priority(x[0], now))
     for race,url,sig in pending[:limit]:
         try:
             rows,groups=extract(loader(url),race,url,with_groups=True)
@@ -319,6 +346,8 @@ def enrich(board,cache,loader=fetch,limit=16):
                "nextRetryAt":(now+timedelta(hours=hours)).isoformat(timespec="seconds"),
                "reasonType":type(exc).__name__,
                "reasonCode":hold_reason(exc)}
+            if next_holds[race["key"]]["reasonCode"] == "rider_identity_conflict":
+                next_holds[race["key"]]["identityAliasRevision"] = identity_alias_revision(race)
             if isinstance(exc, SourceShapeError):
                 next_holds[race["key"]]["reasonDetails"] = list(exc.details)
     counts["deferred"]=max(0,len(pending)-limit)
@@ -347,6 +376,39 @@ def attach(race,record):
                               "period":record["period"],"status":"single_source_unverified"}
 
 def self_test():
+    alias_card={"entries":[{"name":"斎藤 登志信"}]}
+    reverse_card={"entries":[{"name":"齋藤 登志信"}]}
+    expected_revision=[["斎藤登志信","齋藤登志信"]]
+    for card in (alias_card, reverse_card):
+        assert identity_alias_revision(card)==expected_revision
+        assert identity_rule_changed(card, {"reasonCode":"rider_identity_conflict"})
+        assert not identity_rule_changed(card, {"reasonCode":"rider_identity_conflict","identityAliasRevision":expected_revision})
+        assert not identity_rule_changed(card, {"reasonCode":"source_access_policy"})
+        assert not identity_rule_changed(card, {"reasonCode":"source_transport"})
+    assert identity_alias_revision({"entries":[{"name":"別選手"}]})==[]
+    assert not identity_rule_changed({"entries":[{"name":"別選手"}]}, {"reasonCode":"rider_identity_conflict"})
+    assert identity_alias_revision({"entries":alias_card["entries"]+reverse_card["entries"]})==expected_revision
+    assert canonical_rider_name("斎藤登志信")==canonical_rider_name("齋藤登志信")
+    assert canonical_rider_name("白浜蓮")==canonical_rider_name("白濱蓮")
+    assert canonical_rider_name("広田樹里")==canonical_rider_name("廣田樹里")
+    assert canonical_rider_name("斎藤昌太")==canonical_rider_name("齋藤昌太")
+    assert canonical_rider_name("国武耕二")==canonical_rider_name("國武耕二")
+    assert canonical_rider_name("斎木翔多")==canonical_rider_name("齋木翔多")
+    assert canonical_rider_name("桜木雄太")==canonical_rider_name("櫻木雄太")
+    assert identity_alias_revision({"entries":[{"name":"斎木 翔多"}]}) == [["斎木翔多","齋木翔多"]]
+    assert identity_alias_revision({"entries":[{"name":"櫻木 雄太"}]}) == [["桜木雄太","櫻木雄太"]]
+    assert canonical_rider_name("斎木別人") != canonical_rider_name("齋木別人")
+    assert canonical_rider_name("桜木別人") != canonical_rider_name("櫻木別人")
+    assert canonical_rider_name("斎藤別人")!=canonical_rider_name("齋藤別人")
+    fixed_now=datetime(2026,12,12,10,0,tzinfo=JST)
+    def priority_card(track, start, day="2026-12-12", source="https://example.test/card"):
+        return {"track":track,"race":1,"date":day,"startTime":start,"startTimeSourceUrl":source}
+    upcoming=[priority_card("Z","10:05"),priority_card("A","11:00")]
+    unknown=priority_card("A","25:00")
+    no_proof=priority_card("B","10:01",source="")
+    elapsed=priority_card("A","10:00")
+    future=priority_card("A","10:02","2026-12-13")
+    assert sorted([future,elapsed,unknown,no_proof,*reversed(upcoming)],key=lambda r:enrichment_priority(r,fixed_now)) == [*upcoming,unknown,no_proof,elapsed,future]
     url="https://keirin.netkeiba.com/race/entry/?race_id=202611233403"
     race={"key":"2026-11-23|川崎|3","date":"2026-11-23","track":"川崎","race":3,
           "entries":[{"number":n,"name":f"テスト太郎{n}","prefecture":"宮城","period":"98"} for n in range(1,8)]}
@@ -383,7 +445,7 @@ def self_test():
     assert canonical_rider_name("斎藤別人")!=canonical_rider_name("齋藤別人")
     assert canonical_prefecture("和歌")!=canonical_prefecture("大阪")
     assert race["entries"][0]["riderStats"]["winRate"]=="25.9%"
-    assert enrich(board,cache,lambda _:(_ for _ in ()).throw(AssertionError("no fetch")),1)["cached"]==1
+    assert enrich(board,cache,lambda _:(_ for _ in ()).throw(AssertionError("no fetch")),0)["cached"]==1
     race["entries"][0]["name"]="別選手"
     hold=enrich(board,cache,lambda _:html,1)
     assert hold["held"]==1 and all("riderStats" not in x for x in race["entries"])
@@ -426,6 +488,7 @@ def self_test():
         assert first==second=="<html>racecard</html>"
         assert sum(url.endswith("robots.txt") for url in calls)==1 and len(calls)==3
     robots_policy.cache_clear()
+    test_line_write_verification()
     print("SELF_TEST_OK: full 7-car stats, identity-binding, bounded cooldown, robots batch cache")
 
 def plan_line_cells(board,cache,values):
@@ -472,6 +535,56 @@ def plan_line_cells(board,cache,values):
             planned.extend(candidate)
     return planned
 
+class LineWriteUnconfirmed(RuntimeError):
+    """A line update was attempted but its persistence could not be confirmed."""
+
+
+def apply_and_verify_line_values(before, planned, write, read):
+    # Keep the original rows and compare the entire value snapshot. An unrelated
+    # change is also unconfirmed, not evidence that the append failed.
+    expected = [list(row) for row in before]
+    for i, line, _ in planned:
+        if i <= 0 or i >= len(expected) or len(expected[i]) <= 9 or expected[i][9]:
+            raise ValueError("Invalid blank line update plan")
+        expected[i][9] = line
+    try:
+        write()
+        after = read()
+        if after != expected:
+            raise ValueError("Daily line value snapshot mismatch")
+    except Exception:
+        raise LineWriteUnconfirmed("Inspect daily entry values and notes before retrying") from None
+    return len(planned)
+
+
+def test_line_write_verification():
+    from unittest.mock import Mock
+    before = [["header"], [""] * 15, [""] * 15]
+    planned = [(1, "1-2", "note")]
+    expected = [list(row) for row in before]
+    expected[1][9] = "1-2"
+    write = Mock()
+    assert apply_and_verify_line_values(before, planned, write, lambda: expected) == 1
+    write.assert_called_once()
+    assert before[1][9] == ""
+    changed = [list(row) for row in expected]
+    changed[2][6] = "unrelated change"
+    for outcome, after in ((None, before), (None, changed), (None, expected[:2]),
+                           (None, TimeoutError()), (TimeoutError(), expected)):
+        write = Mock(side_effect=outcome)
+        read = Mock(side_effect=after if isinstance(after, Exception) else None,
+                    return_value=after)
+        try:
+            apply_and_verify_line_values(before, planned, write, read)
+        except LineWriteUnconfirmed:
+            pass
+        else:
+            raise AssertionError("Unconfirmed line write accepted")
+        write.assert_called_once()
+        assert read.call_count == (0 if outcome else 1)
+    print("SELF_TEST_OK: line write uncertainty and whole-value snapshot verification")
+
+
 def save_line_cells(board,cache):
     from auto_daily_tospo_intake import verify_approved_editor
     from upsert_daily_sheets import remote_client,SHEET_ID,ensure_write_allowed
@@ -496,12 +609,10 @@ def save_line_cells(board,cache):
     payload=[{"updateCells":{"range":{"sheetId":matches[0],"startRowIndex":i,"endRowIndex":i+1,
         "startColumnIndex":9,"endColumnIndex":10},"rows":[{"values":[{"userEnteredValue":{"stringValue":line},"note":note}]}],
         "fields":"userEnteredValue,note"}} for i,line,note in planned]
-    response=session.post(base+":batchUpdate",headers=headers,json={"requests":payload},timeout=45)
-    ensure_write_allowed(response)
-    after=read()
-    if any(after[i][9]!=line or after[i][:9]!=before[i][:9] or after[i][10:]!=before[i][10:] for i,line,_ in planned):
-        raise ValueError("Daily line reread mismatch")
-    return len(planned)
+    def write():
+        response=session.post(base+":batchUpdate",headers=headers,json={"requests":payload},timeout=45)
+        ensure_write_allowed(response)
+    return apply_and_verify_line_values(before, planned, write, read)
 
 
 def audit_stats_cache(board, cache, race_date, *, details=False):
@@ -550,7 +661,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--feed",default="daily-board-feed-v1.json")
     p.add_argument("--cache",default="daily-rider-stats-v1.json")
-    p.add_argument("--limit",type=int,default=16)
+    p.add_argument("--limit",type=int,default=16,help="Maximum fresh requests; 0 uses cache only")
     p.add_argument("--save-lines",action="store_true",help="Fill only validated blank daily line cells with source notes")
     p.add_argument("--audit-cache-date", help="Read-only cache diagnostics for YYYY-MM-DD")
     p.add_argument("--audit-cache-details", action="store_true", help="Include each race and retained retry evidence")
@@ -574,7 +685,7 @@ def main():
     new_cache=json.dumps(cache,ensure_ascii=False,indent=2)+"\n"
     if board_path.read_text(encoding="utf-8")!=new_board:
         board_path.write_text(new_board,encoding="utf-8")
-    if not cache_path.exists() or cache_path.read_text(encoding="utf-8")!=new_cache:
+    if a.limit and (not cache_path.exists() or cache_path.read_text(encoding="utf-8")!=new_cache):
         cache_path.write_text(new_cache,encoding="utf-8")
     print("DAILY_RIDER_STATS",json.dumps(stats,ensure_ascii=False))
 

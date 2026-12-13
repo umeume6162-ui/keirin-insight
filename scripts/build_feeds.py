@@ -207,24 +207,90 @@ def id_key(r):
     p={'神奈川':'神奈','北海道':'北海','和歌山':'和歌'}.get(p,p)
     return (norm(r['name']), p, re.sub(r'期$', '', norm(r['period'])))
 
-def construct_ids(values,date):
+def research_id_official_source(source, rid):
+    """Extract the single exact official URL from legacy two-source ledger cells."""
+    parts = [part.strip() for part in source.split(';')]
+    if len(parts) not in (1, 2) or len(set(parts)) != len(parts):
+        raise ValueError('Invalid research ID source list')
+    official = []
+    for part in parts:
+        match = re.fullmatch(r'https://([A-Za-z0-9.-]+)/[^\s]+', part)
+        if not match:
+            raise ValueError('Invalid research ID source URL')
+        host = match.group(1).lower()
+        if host in ('keirin.jp', 'www.keirin.jp'):
+            if not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid, part):
+                raise ValueError('Mismatched official research ID URL')
+            official.append(part)
+    if len(official) != 1:
+        raise ValueError('Exactly one matching official research ID URL required')
+    return official[0]
+
+
+def legacy_research_id_hold(record, source, formal):
+    """Hold only already-published legacy identities; never invent official URLs."""
+    parts = [part.strip() for part in source.split(';')]
+    if len(parts) != 2 or len(set(parts)) != 2:
+        return False
+    hosts = []
+    for part in parts:
+        match = re.fullmatch(r'https://([A-Za-z0-9.-]+)/[^\s]+', part)
+        if not match:
+            return False
+        host = match.group(1).lower().removeprefix('www.')
+        if host == 'keirin.jp' or host.endswith('.keirin.jp'):
+            return False
+        hosts.append(host)
+    if len(set(hosts)) != 2 or not formal:
+        return False
+    proof = formal.get('officialVerification', {})
+    return (formal.get('id') == record['id']
+            and id_key(formal) == id_key(record)
+            and formal.get('verifiedDate') == record['verifiedDate']
+            and proof.get('status') == 'verified'
+            and proof.get('method') == 'two_distinct_sites_agree'
+            and set(proof.get('fields', [])) == {'name','prefecture','period','id'}
+            and sorted(proof.get('matchingSources', [])) == sorted(parts)
+            and formal.get('source') == proof.get('source')
+            and formal.get('source') in parts)
+
+
+def construct_ids(values,date,formal_ids=None):
     if not values or [cleaned(x) for x in values[0]]!=ID_HEADERS:
         raise ValueError('ID ledger header mismatch')
     records=[]; ids=set(); keys=set()
+    held=[]
+    formal_by_id={}
+    for formal in (formal_ids or []):
+        if formal['id'] in formal_by_id:
+            raise ValueError('Duplicate formal ID baseline')
+        formal_by_id[formal['id']]=formal
     for raw in values[1:]:
         v=[cleaned(x) for x in raw]+['']*max(0,11-len(raw))
         if v[7]!='公式照合済': continue
         if len(v)!=11: raise ValueError('Unexpected ID ledger columns')
         name,pref,period,_,_,_,rid,status,source,verified,_=v
-        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid) or not re.fullmatch(r'https://(?:www\.)?keirin\.jp/(?:pc|sp)/racerprofile\?snum='+rid,source):
+        if not name or not pref or not re.fullmatch(r'\d+期?',period) or not re.fullmatch(r'\d{6}',rid):
             raise ValueError('Invalid official ID row: '+name)
         if not re.fullmatch(r'20\d\d-\d\d-\d\d',verified): raise ValueError('Invalid ID verification date: '+name)
         r=dict(name=name,prefecture=pref,period=period,id=rid,source=source,verifiedDate=verified)
         key=id_key(r)
         if rid in ids or key in keys: raise ValueError('Duplicate official ID or identity: '+name)
-        ids.add(rid);keys.add(key);records.append(r)
+        ids.add(rid);keys.add(key)
+        try:
+            r['source'] = research_id_official_source(source, rid)
+        except ValueError as exc:
+            if legacy_research_id_hold(r, source, formal_by_id.get(rid)):
+                held.append(rid)
+                continue
+            raise ValueError('Invalid official ID row: '+name+': '+str(exc)) from exc
+        records.append(r)
     if not records: raise ValueError('Empty official ID feed')
-    return dict(schema='ki-official-rider-ids-v1',snapshotDate=date,sourceTab='選手ID照合台帳',verificationNote='台帳記録で公式照合済の行のみ。プロフィールの独立再照合は今回未実施。',summary=dict(rows=len(records)),riders=records)
+    note='台帳記録で公式照合済の行のみ。プロフィールの独立再照合は今回未実施。'
+    if held:
+        note += ' 旧2媒体の正式IDは保持し、公式URL未記載の'+str(len(held))+'件は研究用配信から保留。'
+        print('RESEARCH_ID_LEGACY_HOLD '+','.join(held))
+    return dict(schema='ki-official-rider-ids-v1',snapshotDate=date,sourceTab='選手ID照合台帳',verificationNote=note,summary=dict(rows=len(records)),riders=records)
 
 def validate_id_baseline(old,new):
     current={r['id']:id_key(r) for r in new['riders']}
@@ -313,14 +379,589 @@ def refresh_status_snapshots(secret, root):
     print('STATUS_CHANGED_FILES', len(staged))
 
 
+
+def jra_master_status_counts(horses):
+    """Classify recorded evidence status, not independently verified truth."""
+    counts = dict(officialRecorded=0, workRecorded=0, hold=0, unknown=0)
+    official = {
+        'JRA競走馬情報確認・父母母父照合済み',
+        'JRA競走馬情報・出馬表照合済み',
+        'JRA公式競走馬情報・公式ID・父母母父確認済み／生産者ID・調教師ID未取得',
+    }
+    work = {
+        'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み',
+        'Work照合記録：JRA公式出馬表・プロフィール照合済み／近走原本ID・馬名再照合済み。独立再取得なし。',
+    }
+    for row in horses:
+        status = row.get('検証状態', '')
+        if status.startswith('再照合保留'):
+            key = 'hold'
+        elif status in official:
+            key = 'officialRecorded'
+        elif status in work:
+            key = 'workRecorded'
+        else:
+            key = 'unknown'
+        counts[key] += 1
+    return dict(counts, total=len(horses), independentlyVerified=None)
+
+
+def preview_jra_volume(secret):
+    """Read-only aggregate preview; never writes a file or logs source rows."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    specs = [
+        ('全レース台帳', 'Z', ['レースID','開催日','競馬場','開催回','日次','R','レース名','競走区分','年齢条件','クラス','芝ダート障害','距離m','コース','馬場状態','天候','頭数','ペース','前半3F','後半3F','勝ち時計','1着馬ID','2着馬ID','3着馬ID','取得日','出典URL','検証状態']),
+        ('全出走馬成績', 'AA', ['レースID','馬ID','馬番','枠番','馬名','年齢','性別','斤量','騎手','調教師','着順','走破時計','着差','1角','2角','3角','4角','上がり3F','人気','馬体重','増減','父','母','母父','取得日','出典URL','検証状態']),
+        ('馬マスター', 'M', ['公式馬ID','馬名','性別','生年月日','父','母','母父','生産者ID','調教師ID','現役状態','出典URL','取得日','検証状態']),
+        ('コースマスター', 'O', ['コースID','競馬場','コース','種別','回り','一周m','直線m','高低差m','幅最小m','幅最大m','距離原文','諸元原文','出典URL','取得日','検証状態'])
+    ]
+    creds = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+    with AuthorizedSession(creds) as session:
+        response = session.get('https://sheets.googleapis.com/v4/spreadsheets/1pOure7IU_kS9EL1wmg4yDQaJGBw40YBagO3yfsxpcq4/values:batchGet',
+            params=[('ranges', "'" + name + "'!A1:" + end) for name,end,_ in specs], timeout=60)
+        if response.status_code != 200:
+            raise ValueError('JRA preview HTTP ' + str(response.status_code))
+        ranges = response.json()['valueRanges']
+    if len(ranges) != len(specs):
+        raise ValueError('JRA preview missing range')
+    tables = []
+    for (name, _, headers), item in zip(specs, ranges):
+        values = item.get('values', [])
+        if not values or values[0] != headers:
+            raise ValueError('JRA preview header mismatch: ' + name)
+        tables.append([dict(zip(headers, [cleaned(x) for x in row] + [''] * (len(headers)-len(row))))
+                       for row in values[1:] if any(cleaned(x) for x in row)])
+    race_ledger, results, horses, tracks = tables
+    def unique(rows, fields):
+        keys = [tuple(row[k] for k in fields) for row in rows]
+        if any(not all(k) for k in keys) or len(keys) != len(set(keys)):
+            raise ValueError('JRA preview missing or duplicate key')
+        return len(keys)
+    totals = dict(results=unique(results, ['レースID','馬番']),
+                  horses=unique(horses, ['公式馬ID']),
+                  tracks=unique(tracks, ['コースID']))
+    unique(race_ledger, ['レースID'])
+    race_counts = Counter(row['レースID'] for row in results)
+    if any(not row['頭数'].isdigit() for row in race_ledger):
+        raise ValueError('JRA race headcount missing or invalid')
+    simple = sum(race_counts[row['レースID']] == int(row['頭数']) for row in race_ledger)
+    print('JRA_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=simple,denominator=len(race_ledger)),ensure_ascii=False))
+    # Only explicit non-starters, never race interruptions or disqualifications.
+    nonstarters = Counter(row['レースID'] for row in results if row['着順'] in ('取消','除外'))
+    adjusted = sum(race_counts[row['レースID']] - nonstarters[row['レースID']] == int(row['頭数']) for row in race_ledger)
+    print('JRA_ADJUSTED_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=adjusted,denominator=len(race_ledger),explicitNonstarters=sum(nonstarters.values())),ensure_ascii=False))
+
+    master_status = jra_master_status_counts(horses)
+    print('JRA_MASTER_STATUS_PREVIEW', json.dumps(master_status, ensure_ascii=False))
+    totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
+    race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
+    if any(row['レースID'] not in race_dates for row in results):
+        raise ValueError('JRA result missing race ledger key')
+    from datetime import date
+    days = {date.fromisoformat(race_dates[row['レースID']]).isoformat() for row in results}
+    period = dict(first=min(days) if days else None, last=max(days) if days else None, days=len(days))
+    print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
+    master = {row['公式馬ID']: row for row in horses}
+    denominator = len(results)
+    quality = {field: {'numerator': sum(bool(row[field]) for row in results), 'denominator': denominator}
+               for field in ('騎手','調教師','走破時計','上がり3F','馬ID')}
+    matched = [row for row in results if row['馬ID'] and row['馬ID'] in master]
+    quality['馬マスター結合'] = {'numerator': len(matched), 'denominator': denominator}
+    quality['血統充足'] = {'numerator': sum(all(row[k] for k in ('父','母','母父')) for row in results), 'denominator': denominator}
+    print('JRA_QUALITY_PREVIEW', json.dumps(quality, ensure_ascii=False))
+
+    print('JRA_VOLUME_PREVIEW_ONLY; no files written; full quality and save-date definitions pending')
+    return dict(totals=totals,quality=quality,masterStatus=master_status,period=period,headcount=dict(numerator=simple,denominator=len(race_ledger)),adjusted=dict(numerator=adjusted,denominator=len(race_ledger)))
+
+
+
+def formal_event_day(key):
+    from datetime import date
+    parts = key.split('|')
+    if len(parts) != 3 or not re.fullmatch(r'\d{2}', parts[1]) or not re.fullmatch(r'[1-9]|1[0-2]', parts[2]):
+        raise ValueError('invalid formal race key format')
+    return date.fromisoformat(parts[0]).isoformat()
+
+
+def preview_ki_verified_volume(root):
+    """Count actual formal feed arrays independently; no publication."""
+    def load(name):
+        return json.loads((root / name).read_text(encoding='utf-8'))
+    races = load('verified-results-feed-v1.json')
+    lines = load('verified-line-snapshots-feed-v1.json')
+    ids = load('verified-rider-ids-feed-v1.json')
+    riders = load('verified-rider-results-feed-v1.json')
+    def unique(records, field):
+        keys = [r[field] for r in records]
+        if not all(keys) or len(keys) != len(set(keys)):
+            raise ValueError('Formal feed key missing or duplicated')
+        return set(keys)
+    rk = unique(races['races'], 'key')
+    lk = unique(lines['races'], 'key')
+    ik = unique(ids['riders'], 'id')
+    columns = riders['columns']
+    if len(columns) != len(set(columns)) or any(len(row) != len(columns) for row in riders['rows']):
+        raise ValueError('Formal rider column mismatch')
+    rr = [dict(zip(columns,row)) for row in riders['rows']]
+    keys = [(r['date'],r['trackCode'],r['race'],r['number']) for r in rr]
+    if len(keys) != len(set(keys)) or any(not all(k) for k in keys):
+        raise ValueError('Formal rider key missing or duplicated')
+    # Preserve the published quantity metric: whitespace only, no prefecture aliases.
+    def volume_identity(r):
+        return tuple(re.sub(r'\s+', '', str(r[k])) for k in ('name','prefecture','period'))
+    identity = {volume_identity(r) for r in ids['riders']}
+    if len(identity) != len(ik):
+        raise ValueError('Formal ID identity duplicate')
+    people = {volume_identity(r) for r in rr}
+    counts = dict(races=len(rk), lines=len(lk), identity=len(ik), riderRows=len(rr),
+                  lineJoin={'numerator':len(rk & lk),'denominator':len(rk)},
+                  idRowJoin={'numerator':sum(volume_identity(r) in identity for r in rr),'denominator':len(rr)},
+                  idPersonJoin={'numerator':len(people & identity),'denominator':len(people)})
+    if (len(rk),len(lk),len(ik),len(rr)) != (races['summary']['races'],lines['summary']['races'],ids['summary']['rows'],riders['summary']['rows']):
+        raise ValueError('Formal feed summary mismatch')
+    from datetime import date
+    days = {formal_event_day(key) for key in rk}
+    counts['period'] = dict(first=min(days) if days else None,
+                            last=max(days) if days else None, days=len(days))
+    print('KI_VERIFIED_VOLUME_PREVIEW', json.dumps(counts, ensure_ascii=False))
+    return counts
+
+
+
+def preview_ki_ledger_volume(secret):
+    """Read complete existing daily/V99 ledgers; report counts separately."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    names = ['KI｜日次出走表','KI｜日次結果','V99選手結果蓄積']
+    creds = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+    with AuthorizedSession(creds) as session:
+        response = session.get('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+'/values:batchGet',
+            params=[('ranges', "'"+name+"'!A1:AZ") for name in names], timeout=60)
+        if response.status_code != 200:
+            raise ValueError('KI ledger preview HTTP '+str(response.status_code))
+        ranges = response.json()['valueRanges']
+    if len(ranges) != len(names):
+        raise ValueError('KI ledger preview missing range')
+    identities = {}
+    summaries = {}
+    line_count = 0
+    for name,item in zip(names,ranges):
+        values = item.get('values',[])
+        if not values or not any(values[0]):
+            raise ValueError('KI ledger missing header')
+        rows = [r for r in values[1:] if any(cleaned(x) for x in r)]
+        print('KI_LEDGER_RAW_PREVIEW', json.dumps({'tab':name,'nonblankRows':len(rows)},ensure_ascii=False))
+        headers = values[0]
+        expected = {
+            'KI｜日次出走表': ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','発走前ライン','元URL','取得日時JST','収集状態','レースキー','ソースID'],
+            'KI｜日次結果': ['開催日','場コード','競輪場','R','級班','車番','選手名','府県','期別','着順原文','決まり手','個人状況・例外','元URL','取得日時JST','レースキー'],
+            'V99選手結果蓄積': HEADERS
+        }[name]
+        if headers != expected:
+            raise ValueError('KI ledger header mismatch: '+name)
+        keys = Counter()
+        invalid = 0
+        identity_rows = {}
+        dates = set()
+        for row in rows:
+            d = dict(zip(headers,[cleaned(x) for x in row]+['']*max(0,len(headers)-len(row))))
+            day,code,race,num = (d[k] for k in ('開催日','場コード','R','車番'))
+            if not (re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}',day) and code.isdigit() and race.isdigit() and num.isdigit() and 1<=int(race)<=12 and 1<=int(num)<=9 and d['選手名']):
+                invalid += 1
+                continue
+            key = (day,int(code),int(race),int(num))
+            keys[key] += 1
+            dates.add(day)
+            identity_rows[key] = tuple(re.sub(r'\s+', '', d[k]) for k in ('選手名','府県','期別'))
+            if name == names[0] and d['発走前ライン']:
+                line_count += 1
+        if rows and not keys:
+            raise ValueError('KI ledger has no valid keys: '+name)
+        print('KI_LEDGER_KEY_PREVIEW',json.dumps(dict(tab=name,uniqueKeys=len(keys),duplicateRows=sum(keys.values())-len(keys),invalidRows=invalid,races=len({k[:3] for k in keys})),ensure_ascii=False))
+
+        if invalid or sum(keys.values()) != len(keys):
+            raise ValueError('KI ledger invalid or duplicate keys: '+name)
+        if name == names[2]:
+            legacy = normalize(values)
+            legacy_keys = {(d['開催日'], int(d['場コード']), int(d['R']), int(d['車番'])) for d in legacy}
+            print('V99_SAME_SNAPSHOT_COMPARISON', json.dumps(dict(
+                legacyRows=len(legacy), keyValidRows=len(keys),
+                legacyOnly=len(legacy_keys-set(keys)), keyValidOnly=len(set(keys)-legacy_keys),
+                normalizedLegacyDuplicates=len(legacy)-len(legacy_keys),
+                historicalBaselineComparable=False), ensure_ascii=False))
+        identities[name] = identity_rows
+        summaries[name] = dict(rows=len(keys),races=len({k[:3] for k in keys}),first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates))
+        print('KI_LEDGER_PERIOD_PREVIEW',json.dumps(dict(tab=name,first=min(dates) if dates else None,last=max(dates) if dates else None,days=len(dates)),ensure_ascii=False))
+    entries, results = identities[names[0]], identities[names[1]]
+    joined = sum(1 for k,v in results.items() if all(v) and entries.get(k)==v)
+    print('KI_DAILY_QUALITY_PREVIEW',json.dumps(dict(lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results))),ensure_ascii=False))
+    print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
+    return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results)))
+
+
+def validate_integrated_sources(old, candidate, ledger, formal, jra):
+    entries = ledger['ledgers']['KI｜日次出走表']
+    results = ledger['ledgers']['KI｜日次結果']
+    ki = candidate['ki']
+    jr = candidate['jra']['results']
+    expected = {'ki': {'cards': entries['races'], 'results': results['rows'],
+                       **{name: formal[name] for name in ('races','lines','identity')},
+                       'verifiedRiderResults': formal['riderRows']},
+                'jra': jra['totals']}
+    for sport, fields in expected.items():
+        for name, value in fields.items():
+            if candidate[sport][name]['total'] != value:
+                raise ValueError('source total mismatch: '+sport+'/'+name)
+    for item, source in ((ki['cards']['coverage'][0], ledger['lineField']),
+                         (ki['results']['joinRate'][0], ledger['identityJoin']),
+                         (ki['races']['joinRate'][0], formal['lineJoin']),
+                         (ki['identity']['joinRate'][0], formal['idRowJoin']),
+                         (ki['identity']['joinRate'][1], formal['idPersonJoin'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('source ratio mismatch: '+item['label'])
+    for item, field in zip(jr['coverage'], ('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'), strict=True):
+        if any(item[k] != jra['quality'][field][k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    for item, source in ((jr['joinRate'][0], jra['quality']['馬マスター結合']),
+                         (candidate['quality']['jra'][0], jra['headcount']),
+                         (candidate['quality']['jra'][1], jra['adjusted'])):
+        if any(item[k] != source[k] for k in ('numerator','denominator')):
+            raise ValueError('JRA source ratio mismatch: '+item['label'])
+    if candidate['ki']['form'] != old['ki']['form']:
+        raise ValueError('unresolved V99 baseline changed')
+
+
+def v99_baseline_diagnostic(published, observed):
+    if any(type(n) is not int or n < 0 for n in (published, observed)):
+        raise ValueError('invalid V99 count')
+    return dict(publishedRows=published, keyValidRows=observed,
+                definitionGap=observed-published, dailyNewSaved=None,
+                comparable=False, status='DEFINITION_UNRESOLVED')
+
+
+def volume_summary_rate(n, d):
+    """Format aggregate coverage without interpreting unknown as zero."""
+    for value in (n, d):
+        if value is not None and (type(value) is not int or value < 0):
+            raise ValueError('invalid summary count')
+    if n is not None and d is not None and n > d:
+        raise ValueError('summary numerator exceeds denominator')
+    return f'{100*n/d:.2f}%' if n is not None and d else '不明'
+
+
+def jra_master_status_summary(status):
+    labels = (('officialRecorded', '公式照合記載あり'), ('workRecorded', 'Work照合記録あり'),
+              ('hold', '再照合保留'), ('unknown', 'その他・不明'))
+    total = status['total']
+    if any(type(status[k]) is not int or status[k] < 0 for k, _ in labels) or type(total) is not int or total < 0 or sum(status[k] for k, _ in labels) != total:
+        raise ValueError('JRA master status partition mismatch')
+    if status['independentlyVerified'] is not None:
+        raise ValueError('independent verification count not established')
+    lines = ['\n### JRA馬マスター検証記録（独立原典照合率ではない）\n',
+             '| 区分 | 頭数 / 総数 | 割合 |', '|---|---:|---:|']
+    for key, label in labels:
+        count = status[key]
+        lines.append(f'| {label} | {count} / {total} | {volume_summary_rate(count, total)} |')
+    lines.append('| 独立原典照合済み | 不明 | 不明 |')
+    return '\n'.join(lines) + '\n\n'
+
+
+def preview_integrated_volume(secret, root):
+    """Read-only integration preview. Never replace the published quantity JSON."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+    from data_volume_history_guard import daily_quality_candidate, preserve
+    from datetime import timedelta
+    old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
+    if old.get('schema') != 'race-data-volume-v1':
+        raise ValueError('unexpected quantity schema')
+    ledger = preview_ki_ledger_volume(secret)
+    formal = preview_ki_verified_volume(root)
+    jra = preview_jra_volume(secret)
+    entries = ledger['ledgers']['KI｜日次出走表']
+    results = ledger['ledgers']['KI｜日次結果']
+    if ledger['lineField']['denominator'] != entries['rows'] or ledger['identityJoin']['denominator'] != results['rows']:
+        raise ValueError('daily denominator mismatch')
+    day = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    candidate = daily_quality_candidate(old, day, entries['rows'], entries['races'],
+                                        results['rows'], results['races'],
+                                        ledger['lineField']['numerator'], ledger['identityJoin']['numerator'])
+    from data_volume_history_guard import append_observation
+    def total(item, value):
+        if type(value) is not int or value < 0:
+            raise ValueError('invalid aggregate total')
+        if item['total'] != value:
+            item['change'] = value - item['total']
+        item['total'] = value
+        item['daily'] = None
+        item['acquiredToday'] = None
+        item['period'] = None
+        item['history'] = append_observation(item['history'], day, {'total': value})
+        item['measuredOn'] = day
+    def ratio(items, label, value):
+        matches = [item for item in items if item['label'] == label]
+        if len(matches) != 1:
+            raise ValueError('metric label mismatch: ' + label)
+        item = matches[0]
+        if set(value) != {'numerator', 'denominator'}:
+            raise ValueError('invalid ratio fields')
+        item['history'] = append_observation(item.get('history', []), day, value)
+        item.update(value)
+    ki = candidate['ki']
+    for name in ('races', 'lines', 'identity'):
+        total(ki[name], formal[name])
+    total(ki['verifiedRiderResults'], formal['riderRows'])
+    # Daily metrics were independently read above; do not date the retained V99 baseline.
+    for name in ('cards', 'results'):
+        ki[name]['measuredOn'] = day
+    ratio(ki['races']['joinRate'], '正式結果とラインのレースキー結合率', formal['lineJoin'])
+    ratio(ki['identity']['joinRate'], '正式選手IDと正式出走結果の行単位結合率', formal['idRowJoin'])
+    ratio(ki['identity']['joinRate'], '正式結果収録選手のID結合率', formal['idPersonJoin'])
+    ki['races']['notes'] = '正式選手結果{}行。日次・V99とは合算禁止。'.format(formal['riderRows'])
+    ki['lines']['notes'] = '結果のみ{}R、ラインのみ{}R。'.format(formal['races']-formal['lineJoin']['numerator'], formal['lines']-formal['lineJoin']['numerator'])
+    for name in ('results', 'horses', 'pedigree', 'tracks'):
+        total(candidate['jra'][name], jra['totals'][name])
+    jr = candidate['jra']['results']
+    for field, label in [('騎手','騎手名記載率'), ('調教師','調教師名記載率'), ('走破時計','走破時計記載率'), ('上がり3F','上がり3F記載率'), ('馬ID','馬ID記載率'), ('血統充足','血統充足率')]:
+        ratio(jr['coverage'], label, jra['quality'][field])
+    ratio(jr['joinRate'], '馬マスター結合率', jra['quality']['馬マスター結合'])
+    ratio(candidate['quality']['jra'], 'レース収録頭数一致率（正式照合とは別）', jra['headcount'])
+    ratio(candidate['quality']['jra'], '取消・除外考慮後の頭数整合率（正式照合とは別）', jra['adjusted'])
+    jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数・収録期間は未確認。'
+    # Daily ledger dates are event dates, not acquisition or save dates.
+    def event_period(summary):
+        first, last = summary['first'], summary['last']
+        return '{}～{}（{}開催日）'.format(first, last, summary['days']) if first and last else None
+    jr['period'] = event_period(jra['period'])
+    ki['races']['period'] = event_period(formal['period'])
+    jr['notes'] = '頭数整合は正式照合率とは別。当日取得件数は未確認。'
+    ki['cards']['period'] = event_period(entries)
+    ki['results']['period'] = event_period(results)
+    # V99 definition remains unresolved; retain its published section unchanged.
+    v99_diagnostic = v99_baseline_diagnostic(old['ki']['form']['total'], ledger['ledgers']['V99選手結果蓄積']['rows'])
+    print('V99_BASELINE_DIAGNOSTIC', json.dumps(v99_diagnostic, ensure_ascii=False))
+    # A repeated observation must not invent a new delta.
+    for sport, names in [('ki', ('cards','results','races','lines','identity','verifiedRiderResults')), ('jra', ('results','horses','pedigree','tracks'))]:
+        for name in names:
+            item = candidate[sport][name]
+            previous = old[sport][name]
+            if item['total'] == previous['total'] and item['history'] != previous['history']:
+                item['change'] = 0
+    from data_volume_history_guard import validate_candidate
+    validate_candidate(old, candidate)
+    validate_integrated_sources(old, candidate, ledger, formal, jra)
+    # Other sections remain provisional until their full metric mapping is validated.
+    print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
+        dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
+        v99KeyValid=ledger['ledgers']['V99選手結果蓄積'],
+        publishable=False), ensure_ascii=False))
+    # GitHub job summary contains aggregate counts only, never source rows.
+    summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary_path:
+        rows = [
+            ('競輪日次出走表', entries['races'], 'R'),
+            ('競輪日次結果', results['rows'], '行'),
+            ('競輪正式選手結果', formal['riderRows'], '行'),
+            ('競輪正式結果', formal['races'], 'R'),
+            ('競輪正式ライン', formal['lines'], 'R'),
+            ('競輪正式選手ID', formal['identity'], '人'),
+            ('競馬出走馬成績', jra['totals']['results'], '行'),
+            ('競馬馬マスター', jra['totals']['horses'], '頭'),
+            ('競馬血統', jra['totals']['pedigree'], '頭'),
+            ('競馬コースマスター', jra['totals']['tracks'], '件'),
+            ('V99公開基準', v99_diagnostic['publishedRows'], '行'),
+            ('V99原本有効', ledger['ledgers']['V99選手結果蓄積']['rows'], '行'),
+            ('V99基準差（当日増分ではない）', v99_diagnostic['definitionGap'], '行'),
+        ]
+        with open(summary_path, 'a', encoding='utf-8') as out:
+            out.write('## 競輪・競馬 数量ドライラン\\n\\n'.replace('\\n', '\n'))
+            out.write(f'観測日（日本時間）：{day}／原本読取時点の累計。取得日・保存日とは別。\n\n')
+            out.write('| 項目 | 件数 | 単位 |\n|---|---:|---|\n')
+            for label, value, unit in rows:
+                out.write(f'| {label} | {value:,} | {unit} |\n')
+            out.write('\n### 収録開催期間（取得・保存期間ではない）\n\n')
+            out.write('| 対象 | 開催期間 |\n|---|---|\n')
+            for label, period in [('競輪日次出走表', ki['cards']['period']),
+                                  ('競輪日次結果', ki['results']['period']),
+                                  ('競輪正式結果', ki['races']['period']),
+                                  ('V99原本有効', event_period(ledger['ledgers']['V99選手結果蓄積'])),
+                                  ('競馬出走馬成績', jr['period'])]:
+                out.write(f"| {label} | {period or '不明'} |\n")
+            out.write('\n各集計は重複する可能性があり、合算不可。\n')
+            out.write('\n### データ品質（正式照合率とは別）\n\n')
+            out.write('| 指標 | 分子 / 分母 | 割合 |\n|---|---:|---:|\n')
+            metrics = [
+                *ki['cards']['coverage'], *ki['results']['joinRate'],
+                *ki['races']['joinRate'], *ki['identity']['joinRate'],
+                *jr['coverage'], *jr['joinRate'], *candidate['quality']['jra'],
+            ]
+            for metric in metrics:
+                n, d = metric['numerator'], metric['denominator']
+                rate = volume_summary_rate(n, d)
+                out.write(f"| {metric['label']} | {n if n is not None else '不明'} / {d if d is not None else '不明'} | {rate} |\n")
+            out.write(jra_master_status_summary(jra['masterStatus']))
+            out.write('\n- 保存前構造・原本照合検査：合格\n')
+            out.write('- V99過去基準：未確定／当日新規保存数：不明\n')
+            out.write('- 正式公開書込：無効（読み取り専用）\n')
+    return candidate
+
+
+def integrated_source_self_test(root):
+    official = 'https://keirin.jp/sp/racerprofile?snum=013705'
+    secondary = 'https://www.chariloto.com/keirin_athletes/13705'
+    assert research_id_official_source(official, '013705') == official
+    assert research_id_official_source(official+' ; '+secondary, '013705') == official
+    assert research_id_official_source(secondary+' ; '+official, '013705') == official
+    for invalid in (secondary, secondary+' ; https://www.winticket.jp/keirin/cyclist/013705',
+                    official+' ; '+official, official+' ; https://keirin.jp/pc/racerprofile?snum=000001',
+                    official+' ; ', official+' ; http://example.com/profile',
+                    'https://keirin.jp.evil.example/sp/racerprofile?snum=013705',
+                    'https://keirin.jp/sp/racerprofile?snum=000001'):
+        try:
+            research_id_official_source(invalid, '013705')
+        except ValueError:
+            continue
+        raise AssertionError('Invalid research ID source accepted')
+    row = ['佐藤 有輝','神奈','85','1','2026-11-01','2026-11-01','013705','公式照合済',official+' ; '+secondary,'2026-11-24','fixture']
+    fixture = construct_ids([ID_HEADERS, row], '2026-12-10')
+    assert fixture['riders'][0]['source'] == official
+    validate_id_baseline(fixture, fixture)
+    try:
+        validate_id_baseline(fixture, {'riders': []})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Missing published research ID accepted')
+    legacy_sources=['https://www.chariloto.com/keirin_athletes/14261','https://www.winticket.jp/keirin/cyclist/014261']
+    legacy=['作田 悦章','徳島','92','1','2026-11-04','2026-11-04','014261','公式照合済',' ; '.join(legacy_sources),'2026-11-24','fixture']
+    proof=dict(status='verified',method='two_distinct_sites_agree',fields=['name','prefecture','period','id'],source=legacy_sources[0],matchingSources=legacy_sources)
+    formal=dict(id='014261',name='作田 悦章',prefecture='徳島',period='92',source=legacy_sources[0],verifiedDate='2026-11-24',officialVerification=proof)
+    assert construct_ids([ID_HEADERS,row,legacy], '2026-12-10', [formal])['riders'] == fixture['riders']
+    for wrong in ([], [dict(formal,period='93')], [dict(formal,officialVerification=dict(proof,matchingSources=[legacy_sources[0]]))], [dict(formal,officialVerification=dict(proof,method='keirin_jp_direct_verified'))]):
+        try:
+            construct_ids([ID_HEADERS,row,legacy], '2026-12-10', wrong)
+        except ValueError:
+            continue
+        raise AssertionError('Unproven legacy exclusion accepted')
+    try:
+        construct_ids([ID_HEADERS,row,legacy,legacy], '2026-12-10', [formal])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Duplicate held ID accepted')
+    try:
+        validate_id_baseline({'riders':[formal]}, construct_ids([ID_HEADERS,row,legacy], '2026-12-10', [formal]))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Previously published held research ID lost')
+    statuses = ['JRA競走馬情報確認・父母母父照合済み', 'Work照合記録：JRA公式結果・プロフィール照合済み／原本ID・馬名再照合済み', '再照合保留：旧記載：確認済み', '', '確認済み']
+    assert jra_master_status_counts([{'検証状態': x} for x in statuses]) == dict(officialRecorded=1, workRecorded=1, hold=1, unknown=2, total=5, independentlyVerified=None)
+    assert jra_master_status_counts([])['total'] == 0
+    status = jra_master_status_counts([{'検証状態': x} for x in statuses])
+    assert '| 再照合保留 | 1 / 5 | 20.00% |' in jra_master_status_summary(status)
+    assert '| 独立原典照合済み | 不明 | 不明 |' in jra_master_status_summary(status)
+    assert '0 / 0 | 不明' in jra_master_status_summary(jra_master_status_counts([]))
+    for bad in (dict(status, total=6), dict(status, hold=-1), dict(status, independentlyVerified=1)):
+        try:
+            jra_master_status_summary(bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid master status accepted')
+    for n, d, expected in ((0, 10, '0.00%'), (10, 10, '100.00%'),
+                           (1, 3, '33.33%'), (None, 10, '不明'),
+                           (0, 0, '不明'), (None, None, '不明'),
+                           (1, None, '不明')):
+        assert volume_summary_rate(n, d) == expected
+    for n, d in ((2, 1), (-1, 10), (1, -1), (True, 10), (1.5, 10)):
+        try:
+            volume_summary_rate(n, d)
+        except ValueError:
+            continue
+        raise AssertionError('invalid summary ratio accepted')
+
+    gap = v99_baseline_diagnostic(20244, 20929)
+    assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
+    assert v99_baseline_diagnostic(10, 8)['definitionGap'] == -2
+    assert formal_event_day('2026-11-01|31|4') == '2026-11-01'
+    for key in ('2026-11-01｜31｜4','2026-02-30|31|4','2026-11-01|31|13'):
+        try:
+            formal_event_day(key)
+        except ValueError:
+            continue
+        raise AssertionError('invalid formal race key accepted')
+    from copy import deepcopy
+    old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
+    ki, jra = old['ki'], old['jra']
+    def ratio(item):
+        return {k: item[k] for k in ('numerator','denominator')}
+    ledger = {'ledgers': {'KI｜日次出走表': {'races': ki['cards']['total']},
+                          'KI｜日次結果': {'rows': ki['results']['total']}},
+              'lineField': ratio(ki['cards']['coverage'][0]),
+              'identityJoin': ratio(ki['results']['joinRate'][0])}
+    formal = {name: ki[name]['total'] for name in ('races','lines','identity')}
+    formal.update(riderRows=ki['verifiedRiderResults']['total'],
+                  lineJoin=ratio(ki['races']['joinRate'][0]),
+                  idRowJoin=ratio(ki['identity']['joinRate'][0]),
+                  idPersonJoin=ratio(ki['identity']['joinRate'][1]))
+    jr = jra['results']
+    source = {'totals': {name: jra[name]['total'] for name in ('results','horses','pedigree','tracks')},
+              'quality': {field: ratio(item) for field,item in zip(('騎手','調教師','走破時計','上がり3F','馬ID','血統充足'),jr['coverage'],strict=True)},
+              'headcount': ratio(old['quality']['jra'][0]),
+              'adjusted': ratio(old['quality']['jra'][1])}
+    source['quality']['馬マスター結合'] = ratio(jr['joinRate'][0])
+    validate_integrated_sources(old, old, ledger, formal, source)
+    for kind in ('ki','riderRows','jra','ratio','v99'):
+        bad = deepcopy(old)
+        if kind == 'ki':
+            bad['ki']['races']['total'] += 1
+        elif kind == 'riderRows':
+            bad['ki']['verifiedRiderResults']['total'] += 1
+        elif kind == 'jra':
+            bad['jra']['horses']['total'] += 1
+        elif kind == 'ratio':
+            bad['jra']['results']['coverage'][0]['numerator'] += 1
+        else:
+            bad['ki']['form']['total'] += 1
+        try:
+            validate_integrated_sources(old, bad, ledger, formal, source)
+        except ValueError:
+            continue
+        raise AssertionError('source mismatch accepted: '+kind)
+    print('INTEGRATED_SOURCE_SELF_TEST_OK')
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
     parser.add_argument('--root',default='.')
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
     parser.add_argument('--allow-rebuild',action='store_true',help='Manual repair only, not used by automation')
+    parser.add_argument('--jra-volume-preview', action='store_true', help='Read-only JRA aggregate preview; no file writes')
+    parser.add_argument('--ki-verified-volume-preview', action='store_true', help='Read-only formal feed aggregate preview')
+    parser.add_argument('--ki-ledger-volume-preview', action='store_true', help='Read-only daily and V99 ledger row preview')
+    parser.add_argument('--integrated-volume-preview', action='store_true', help='Read-only integrated quantity preview; never publishes')
+    parser.add_argument('--integrated-source-self-test', action='store_true')
     args=parser.parse_args()
+    if args.integrated_source_self_test:
+        integrated_source_self_test(Path(args.root))
+        return
+    if args.integrated_volume_preview:
+        preview_integrated_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root))
+        return
+    if args.ki_ledger_volume_preview:
+        preview_ki_ledger_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+        return
+    if args.jra_volume_preview:
+        preview_jra_volume(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+        return
     root=Path(args.root)
+    if args.ki_verified_volume_preview:
+        preview_ki_verified_volume(root)
+        return
     if args.status_only:
         refresh_status_snapshots(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], root)
         return
@@ -366,7 +1007,8 @@ def main():
             print(f'WARNING: Line feed unchanged: {e}',file=sys.stderr)
     if not args.fixtures:
         try:
-            id_feed=construct_ids(fetch_id_sheet(secret),stamp)
+            formal_ids=json.loads((root/'verified-rider-ids-feed-v1.json').read_text(encoding='utf-8'))['riders']
+            id_feed=construct_ids(fetch_id_sheet(secret),stamp,formal_ids)
             baseline=root/'rider-ids-feed-v1.json'
             if baseline.exists(): validate_id_baseline(json.loads(baseline.read_text(encoding='utf-8')),id_feed)
             write_atomic(baseline,id_feed)

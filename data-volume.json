@@ -16,38 +16,66 @@
           "total": 301
         }
       ],
-      "notes": "出走表2,107行。当日取得日付0行、前回比0行（行単位）。",
+      "notes": "出走表2,107行。ライン記載1,057行（前回987行、+70行）。",
       "coverage": [
         {
           "label": "ライン項目記載率",
-          "numerator": 987,
-          "denominator": 2107
+          "numerator": 1057,
+          "denominator": 2107,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "sequence": 1,
+              "numerator": 987,
+              "denominator": 2107
+            },
+            {
+              "date": "2026-11-29",
+              "sequence": 2,
+              "numerator": 1057,
+              "denominator": 2107
+            }
+          ]
         }
       ],
       "missing": [
         {
           "label": "ライン空欄（ライン不要競走を含む可能性あり）",
-          "count": 1120,
+          "count": 1050,
           "unit": "行"
         }
-      ]
+      ],
+      "acquiredToday": null
     },
     "results": {
-      "total": 1001,
+      "total": 1057,
       "unit": "行",
       "countBasis": "日次結果保存行数",
       "daily": null,
-      "change": 0,
+      "change": 56,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
         {
           "date": "2026-11-29",
-          "total": 1001
+          "total": 1001,
+          "sequence": 1
+        },
+        {
+          "date": "2026-11-29",
+          "sequence": 2,
+          "total": 1057
         }
       ],
-      "acquiredToday": 63,
-      "notes": "143R。V99と合算しない。"
+      "acquiredToday": null,
+      "notes": "151R（前回143R、+8R）。V99と合算しない。当日取得日付件数は今回未確認。",
+      "joinRate": [
+        {
+          "label": "出走表・結果の本人情報結合率",
+          "numerator": 1057,
+          "denominator": 1057
+        }
+      ]
     },
     "form": {
       "total": 20244,
@@ -64,24 +92,156 @@
         }
       ],
       "notes": "日次結果と重複範囲未確認。"
+    },
+    "races": {
+      "total": 345,
+      "unit": "R",
+      "countBasis": "正式公開レース結果",
+      "daily": null,
+      "change": 109,
+      "period": null,
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 236
+        },
+        {
+          "date": "2026-12-05",
+          "total": 345
+        }
+      ],
+      "notes": "",
+      "joinRate": [
+        {
+          "label": "正式結果とラインのレースキー結合率",
+          "numerator": 235,
+          "denominator": 236,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 235,
+              "denominator": 236
+            }
+          ]
+        }
+      ],
+      "measuredOn": "2026-12-05",
+      "acquiredToday": null
+    },
+    "lines": {
+      "total": 272,
+      "unit": "R",
+      "countBasis": "正式公開ライン",
+      "daily": null,
+      "change": 27,
+      "period": null,
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 245
+        },
+        {
+          "date": "2026-12-05",
+          "total": 272
+        }
+      ],
+      "notes": "",
+      "measuredOn": "2026-12-05",
+      "acquiredToday": null
+    },
+    "identity": {
+      "total": 377,
+      "unit": "人",
+      "countBasis": "正式公開選手ID",
+      "daily": null,
+      "change": 90,
+      "period": null,
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 287
+        },
+        {
+          "date": "2026-12-05",
+          "total": 377
+        }
+      ],
+      "notes": "",
+      "joinRate": [
+        {
+          "label": "正式選手IDと正式出走結果の行単位結合率",
+          "numerator": 249,
+          "denominator": 1652,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 249,
+              "denominator": 1652
+            }
+          ]
+        },
+        {
+          "label": "正式結果収録選手のID結合率",
+          "numerator": 165,
+          "denominator": 1086,
+          "history": [
+            {
+              "date": "2026-11-29",
+              "numerator": 165,
+              "denominator": 1086
+            }
+          ]
+        }
+      ],
+      "measuredOn": "2026-12-05",
+      "acquiredToday": null
+    },
+    "verifiedRiderResults": {
+      "history": [
+        {
+          "date": "2026-11-29",
+          "total": 1652
+        },
+        {
+          "date": "2026-12-05",
+          "total": 2417
+        }
+      ],
+      "measuredOn": "2026-12-05",
+      "total": 2417,
+      "unit": "件",
+      "countBasis": "開催日・場コード・R・車番、重複0",
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
+      "daily": null,
+      "acquiredToday": null,
+      "change": 765,
+      "period": null,
+      "notes": "正式公開のみ。日次・V99とは合算しない。"
     }
   },
   "jra": {
     "results": {
-      "total": 2654,
+      "total": 3032,
       "unit": "行",
       "countBasis": "全出走馬成績",
       "daily": null,
-      "change": 0,
-      "period": "2026-11-07～2026-11-28（8開催日）",
-      "status": "確認済み集計（正式照合合格数とは別）",
+      "change": 378,
+      "period": null,
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
         {
           "date": "2026-11-29",
           "total": 2654
+        },
+        {
+          "date": "2026-12-05",
+          "total": 3032
         }
       ],
-      "acquiredToday": 24,
+      "acquiredToday": null,
       "coverage": [
         {
           "label": "騎手名記載率",
@@ -120,37 +280,58 @@
           "numerator": 42,
           "denominator": 2654
         }
-      ]
+      ],
+      "notes": "",
+      "measuredOn": "2026-12-05"
     },
     "horses": {
-      "total": 43,
+      "total": 491,
       "unit": "頭",
       "countBasis": "馬マスター保存数",
       "daily": null,
-      "change": null,
+      "change": 47,
       "period": null,
-      "status": "確認済み集計（正式照合合格数とは別）",
+      "status": "対応する保存先から、同じキーの重複を除いて再集計",
       "history": [
         {
           "date": "2026-11-29",
           "total": 43
+        },
+        {
+          "date": "2026-12-05",
+          "total": 444
+        },
+        {
+          "date": "2026-12-07",
+          "sequence": 1,
+          "total": 491
         }
-      ]
+      ],
+      "measuredOn": "2026-12-07",
+      "acquiredToday": null,
+      "notes": "馬マスターの登録数。血統の確認済み頭数とは別。"
     },
     "pedigree": {
-      "total": 43,
+      "total": 490,
       "unit": "頭",
       "countBasis": "父・母・母父記載済み馬マスター",
       "daily": null,
-      "change": null,
+      "change": 447,
       "period": null,
       "status": "確認済み集計（正式照合合格数とは別）",
       "history": [
         {
           "date": "2026-11-29",
           "total": 43
+        },
+        {
+          "date": "2026-12-07",
+          "sequence": 1,
+          "total": 490
         }
-      ]
+      ],
+      "measuredOn": "2026-12-07",
+      "notes": "馬マスターで父・母・母父の3項目すべてに記載がある馬を、公式馬IDごとに集計。公式照合の合格数とは別。"
     },
     "tracks": {
       "total": 60,
@@ -166,7 +347,16 @@
           "total": 60
         }
       ]
-    }
+    },
+    "qualityHistory": [
+      {
+        "date": "2026-11-29",
+        "sequence": 1,
+        "label": "単純頭数一致率",
+        "numerator": 178,
+        "denominator": 187
+      }
+    ]
   },
   "asOfPrecision": "date",
   "quality": {
@@ -187,12 +377,23 @@
         "label": "レース収録頭数一致率（正式照合とは別）",
         "numerator": 178,
         "denominator": 187
+      },
+      {
+        "label": "取消・除外考慮後の頭数整合率（正式照合とは別）",
+        "numerator": 187,
+        "denominator": 187
       }
     ]
   },
   "notes": [
+    "件数を再集計した項目だけに「確認日：2026-12-05」を表示しています。日付のない項目と品質指標は2026-11-29基準です。",
+    "新規保存や当日取得を確認していない項目は「未確認」としています。",
     "集計基準日は日本時間。正確な時刻は未記録。",
     "当日取得日付件数と新規保存件数は別。",
-    "未確認値はnullまたは未掲載。"
-  ]
+    "未確認値はnullまたは未掲載。",
+    "同日内の履歴はsequenceで観測順を保持。時刻は未確認。",
+    "競輪日次出走表・結果のキー重複は各0件。",
+    "正式公開フィード・日次保存・V99蓄積は重複範囲があるため合算禁止。正式フィード結合率は研究利用可能数・外部原典再照合合格数とは別。"
+  ],
+  "latestVerifiedAt": "2026-12-05"
 }
