@@ -85,3 +85,10 @@ button:hover{border-color:var(--mint)}
   .sport-page .main-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sport-page .main-nav a{display:grid;place-items:center;min-height:44px}
 }
+
+/* V2 phase 1: shared home navigation; no changes to other legacy headers. */
+.sport-home .v2-sport-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:144px}
+.sport-home .v2-sport-switch a,.sport-home .v2-section-nav a{display:grid;place-items:center;min-height:44px;white-space:normal;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.sport-home .v2-section-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1120px;margin:auto;padding:0 16px 8px;gap:5px}
+@media(max-width:760px){.sport-home .v2-section-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding:0 8px 8px}.sport-home .v2-section-nav a{font-size:12px;padding:6px 2px}.sport-home .v2-sport-switch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:320px){.sport-home .v2-section-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}

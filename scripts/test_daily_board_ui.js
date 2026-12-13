@@ -36,3 +36,17 @@ for(const label of ['出走表｜選手・競走データ','2連対率','3連対
 assert.ok(html.includes('entry-stats-wrap')&&html.includes('position:sticky'),'mobile table must be horizontally scrollable with frozen identities');
 assert.ok(html.includes('hasStats&&e.riderStats'),'do not fabricate missing statistics');
 console.log("DAILY_BOARD_UI_TEST_OK: 7/9-car groups, singleton, unknown, conflict, ranked result");
+
+// V2 phase 1: both existing home URLs share ordered, sport-specific routes.
+for (const [sport,home,research] of [["ki","index.html","keirin-research.html"],["jra","jra-coverage.html","jra-research.html"]]) {
+  const page=fs.readFileSync(home,"utf8");
+  const menu=page.match(/<nav class="main-nav v2-section-nav"[^>]*>(.*?)<\/nav>/)?.[1];
+  assert.ok(menu,"V2 primary navigation missing: "+home);
+  const links=[...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]);
+  assert.deepEqual(links,[["./"+home,"開催・レース"],["./saved-predictions.html?sport="+sport,"予想"],["./prediction-log.html?sport="+sport,"検証"],["./"+research,"研究"],["./data-volume.html?sport="+sport,"データ"]]);
+  for(const [url] of links) assert.ok(fs.existsSync(url.split("?")[0]),"missing route: "+url);
+  assert.ok(page.includes('class="main-nav v2-sport-switch"')&&page.includes('href="./research-hub.html"'));
+  assert.ok(page.includes('id="one-race"')&&page.includes('id="prediction-log-link"'));
+}
+assert.ok(fs.readFileSync("site-ui.css","utf8").includes(".sport-home .v2-section-nav"));
+console.log("V2_HOME_NAV_ROUTE_CONTRACT_OK: both sports, five ordered routes, legacy management preserved");
