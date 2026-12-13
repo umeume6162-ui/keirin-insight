@@ -217,6 +217,53 @@ def compare(payload):
     }
 
 
+def compare_result_metrics(payload):
+    """Offline candidate evidence only: retain source-separated raw values."""
+    comparison = compare(payload)
+    observations = payload["observations"]
+    fields = ("lastLapRaw", "startBackRaw")
+    sources = []
+    for observation in observations:
+        url, _ = require_source(observation)
+        rows = {}
+        for row in observation["results"]:
+            raw = row.get("resultMetricsRaw")
+            if "resultMetricsRaw" in row:
+                if not isinstance(raw, dict) or set(raw) != set(fields):
+                    raise ValueError("Invalid optional result metric structure")
+                if any(value is not None and not isinstance(value, str)
+                       for value in raw.values()):
+                    raise ValueError("Optional metric must be raw text or null")
+            rows[int(row["number"])] = ({key: raw[key] for key in fields}
+                                        if raw is not None else {key: None for key in fields})
+        sources.append({"sourceUrl": url, "sourceId": observation["sourceId"], "rows": rows})
+    result_rows = []
+    counts = {field: dict(exact=0, different=0, bothBlank=0, oneBlank=0, unobserved=0)
+              for field in fields}
+    for number in sorted(sources[0]["rows"]):
+        values = [source["rows"][number] for source in sources]
+        states = {}
+        for field in fields:
+            left, right = (value[field] for value in values)
+            if left is None or right is None:
+                state = "unobserved"
+            elif left == right == "":
+                state = "bothBlank"
+            elif left == "" or right == "":
+                state = "oneBlank"
+            else:
+                state = "exact" if left == right else "different"
+            states[field] = state
+            counts[field][state] += 1
+        result_rows.append({"number": number, "sourceValues": values, "states": states})
+    return {**comparison, "resultMetricsEvidence": {
+        "status": "PREVIEW_ONLY_NOT_APPROVED",
+        "sources": [{key: source[key] for key in ("sourceUrl", "sourceId")}
+                    for source in sources],
+        "rows": result_rows, "counts": counts,
+        "formalPass": False, "saveAuthorized": False}}
+
+
 def self_test():
     assert normalized_name("国井 裕樹") == normalized_name("國井裕樹")
     assert normalized_name("国井裕樹") != normalized_name("國村洋")
@@ -307,6 +354,31 @@ def self_test():
     pair_b["results"][0]["name"] = "國井裕樹"
     pair_b["results"][0]["prefecture"] = "東京"
     assert compare({"observations": [pair_a, pair_b]})["status"] == "SOURCE_CONFLICT_REVIEW_REQUIRED"
+    left, right = copy.deepcopy(observed_a), copy.deepcopy(observed_b)
+    for item in (left, right):
+        item["results"][0]["resultMetricsRaw"] = {"lastLapRaw": "12.0", "startBackRaw": ""}
+        item["results"][1]["resultMetricsRaw"] = {"lastLapRaw": "", "startBackRaw": "B"}
+    right["results"][1]["resultMetricsRaw"]["lastLapRaw"] = "12.1"
+    right["results"][1]["resultMetricsRaw"]["startBackRaw"] = "S"
+    right["results"].reverse()
+    preview = compare_result_metrics({"observations": [left, right]})
+    evidence = preview["resultMetricsEvidence"]
+    assert evidence["counts"]["lastLapRaw"] == dict(exact=1, different=0, bothBlank=0, oneBlank=1, unobserved=5)
+    assert evidence["counts"]["startBackRaw"] == dict(exact=0, different=1, bothBlank=1, oneBlank=0, unobserved=5)
+    assert not evidence["saveAuthorized"] and not evidence["formalPass"]
+    assert {key: value for key, value in preview.items() if key != "resultMetricsEvidence"} == compare({"observations": [left, right]})
+    assert "resultMetricsEvidence" not in compare({"observations": [left, right]})
+    assert evidence["rows"][0]["number"] == 1
+    for invalid in ({"lastLapRaw": 12.0, "startBackRaw": ""}, {"lastLapRaw": "12.0"}, None):
+        broken = copy.deepcopy(left)
+        broken["results"][0]["resultMetricsRaw"] = invalid
+        try:
+            compare_result_metrics({"observations": [broken, right]})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid metric evidence accepted")
+    print("P0_RESULT_METRIC_EVIDENCE_PREVIEW_OK")
     print("SELF_TEST_OK: full-field match/conflict, missing car and same-domain guards")
 
 
@@ -316,6 +388,7 @@ def main():
     p.add_argument("--left", help="One collected source observation JSON")
     p.add_argument("--right", help="Different collected source observation JSON")
     p.add_argument("--out")
+    p.add_argument("--include-result-metrics", action="store_true", help="Offline raw metric evidence preview only")
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
     if args.self_test:
@@ -331,7 +404,7 @@ def main():
             json.loads(Path(args.right).read_text(encoding="utf-8"))]}
     else:
         p.error("--input or both --left and --right required")
-    result = compare(payload)
+    result = compare_result_metrics(payload) if args.include_result_metrics else compare(payload)
     serialized = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(serialized, encoding="utf-8")
