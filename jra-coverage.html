@@ -30,8 +30,8 @@ function options(el,placeholder,items){el.replaceChildren(new Option(placeholder
 const one=document.getElementById("one-race");
 const savedDay=document.getElementById("saved-day");savedDay.addEventListener("change",()=>{if(savedDay.value){day.value=savedDay.value;refreshDay();}});
 function validDay(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;}
-function refreshDay(){savedDay.value=day.value;const keys=[...reports.keys()].filter(k=>k.startsWith(day.value+"-")).sort();options(one,"レースを選択",keys.map(k=>[k,labelRace(k).slice(11)]));const codes=validDay(day.value)?Object.keys(venues):[];options(venue,"競馬場を選択",codes.map(v=>[v,venues[v]]));if(codes.length===1)venue.value=codes[0];refreshVenue();}
-function refreshVenue(){const keys=validDay(day.value)&&Object.hasOwn(venues,venue.value)?Array.from({length:12},(_,i)=>day.value+"-"+venue.value+"-"+String(i+1).padStart(2,"0")):[];options(race,"Rを選択",keys.map(k=>[k,Number(k.slice(-2))+"R"]));render();}
+function refreshDay(preferredCode,preferredKey){savedDay.value=day.value;const keys=[...reports.keys()].filter(k=>k.startsWith(day.value+"-")).sort();options(one,"レースを選択",keys.map(k=>[k,labelRace(k).slice(11)]));const codes=validDay(day.value)?Object.keys(venues):[];options(venue,"競馬場を選択",codes.map(v=>[v,venues[v]]));if(codes.includes(preferredCode))venue.value=preferredCode;else if(codes.length===1)venue.value=codes[0];refreshVenue(preferredKey);}
+function refreshVenue(preferredKey){const keys=validDay(day.value)&&Object.hasOwn(venues,venue.value)?Array.from({length:12},(_,i)=>day.value+"-"+venue.value+"-"+String(i+1).padStart(2,"0")):[];options(race,"Rを選択",keys.map(k=>[k,Number(k.slice(-2))+"R"]));if(keys.includes(preferredKey))race.value=preferredKey;render();}
 day.addEventListener("change",refreshDay);venue.addEventListener("change",refreshVenue);for(const [id,offset] of [["today",0],["tomorrow",1]])document.getElementById(id).addEventListener("click",()=>{day.value=new Date(Date.now()+offset*86400000).toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay();});
 
 function labelRace(key) {
@@ -79,13 +79,12 @@ function render() {
 }
 
 function syncUrl(){const url=new URL(location.href);if(validDay(day.value))url.searchParams.set("day",day.value);else url.searchParams.delete("day");if(race.value){url.searchParams.set("venue",venue.value);url.searchParams.set("race",race.value);}else{url.searchParams.delete("venue");url.searchParams.delete("race");}history.replaceState(null,"",url);}
-function restoreSelection(code,key){if([...venue.options].some(o=>o.value===code)){venue.value=code;refreshVenue();if([...race.options].some(o=>o.value===key)){race.value=key;render();}}}
-one.addEventListener("change",()=>{const key=one.value;venue.value=key?key.split("-")[3]:"";refreshVenue();race.value=key;render();syncUrl();});
+one.addEventListener("change",()=>{const key=one.value;venue.value=key?key.split("-")[3]:"";refreshVenue(key);syncUrl();});
 race.addEventListener("change",()=>{render();syncUrl();});
 for(const id of ["day","venue","saved-day"])document.getElementById(id).addEventListener("change",syncUrl);
 for(const id of ["today","tomorrow"])document.getElementById(id).addEventListener("click",syncUrl);
 document.getElementById("copy-request").addEventListener("click",async()=>{const t=document.getElementById("request-text");try{await navigator.clipboard.writeText(t.value);document.getElementById("copy-status").textContent="コピーしました。";}catch{document.getElementById("request").open=true;t.focus();t.select();document.getElementById("copy-status").textContent="選択した文章をコピーしてください。";}});
-const initialQuery=new URLSearchParams(location.search);day.value=validDay(initialQuery.get("day"))?initialQuery.get("day"):new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay();restoreSelection(initialQuery.get("venue"),initialQuery.get("race"));
+const initialQuery=new URLSearchParams(location.search);day.value=validDay(initialQuery.get("day"))?initialQuery.get("day"):new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});refreshDay(initialQuery.get("venue"),initialQuery.get("race"));
 fetch(feed).then(response => {
   if (!response.ok) throw new Error("Public coverage unavailable");
   return response.json();
@@ -97,7 +96,7 @@ fetch(feed).then(response => {
   reports = new Map(entries);
   document.getElementById("picker").hidden = false;
   const dates=[...new Set(entries.map(([k])=>k.slice(0,10)))];options(savedDay,"収録済み開催日を選択",dates.map(d=>[d,d]));
-  refreshDay();restoreSelection(code,key);
+  refreshDay(code,key);
 }).catch(() => {
   render();status.textContent += " 公開用の検査集計を読み込めませんでした。";
 
