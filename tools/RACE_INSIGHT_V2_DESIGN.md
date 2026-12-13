@@ -114,3 +114,6 @@ Google Sheetsは正式原本（競輪: 現行正式証拠と日次台帳の区�
 
 ## 12. P0 公開数量の旧GAS読取分離（2026-12-13）
 既存 daily board の本番入力は KI｜日次出走表・KI｜日次結果のみ（build_daily_board.py の fetch_sheets）。旧 build 関数は合成試験・旧fixture用であり、本番のGAS読取ではない。一方 build_feeds.py の旧公開結果はV96–V99、旧集計はV100/AI品質・ライン監査に依存。既存数量候補もV99の診断読取失敗で全体停止し得る。新しい `--independent-volume-preview` では日次2台帳・既存正式JSON・JRA既存原本から同一指標を計算し、旧V99の公開基準（ki.form）は値・履歴・観測日を変更せず保持。V99未読取はnull/RETAINED_NOT_READで、0件・当日増分・移行合格とみなさない。既存check-publication-feeds.ymlの所有者main明示タグ [preview-v2-volume-independent] で読取専用実証、公開書込なし・原典新規取得なし・Git差分なし。旧統合プレビューと旧公開処理は並行受入まで保全する。次段階は独立候補の実計測と既存指標/履歴一致、旧ページ読み手の対応付け。旧GAS停止許可・数量公開許可・正式PASSは変更しない。JRA定時制限PR49 main dc171f4、統合後CI49108517377成功。競輪定時制限PR167 main315e588、統合後CI49108447457/49108447480とPages49108446663成功。実定時受入は別。
+
+## 13. P0 サイト旧公開参照の分離（2026-12-13）
+PR168 main e0274cf、独立集計run49109118060/job151064547667成功（legacyRead=false、RETAINED_NOT_READ、公開書込なし）。main品質・Pagesも成功。管理系10ページを固定コミットで実読した範囲では data-feed.html が旧結果JSON、publication-audit.html が旧収集/ID集計JSONを直接参照。全64ルートHTML/JS調査はコネクタ呼出上限のため未完了（動的・間接参照も未棚卸し）。旧結果ページは上流GAS依存を明示し既存日次・正式・収録状況へ導線を置く。公開監査の通常再取得から旧台帳2ファイルを分離し、利用者の明示ボタンでのみ読取。既存自動集計modeを旧手動modeと同様に許容し、他の検証条件は維持。旧JSON・URLは保存、公開件数・取得時刻・正式PASSは変更しない。既存UI回帰テストとCI対象を拡張。旧公開生成処理自体の停止・代替は別受入。新規原典取得なし。

@@ -82,3 +82,31 @@ const order=new Function(resultIndex.slice(orderStart,orderEnd)+'\nreturn compar
 const racesInFeedOrder=[{date:'2026-10-01',track:'奈良',race:1},{date:'2026-11-05',track:'大宮',race:10},{date:'2026-11-05',track:'大宮',race:2}];
 assert.deepEqual(racesInFeedOrder.sort(order).map(r=>r.race),[2,10,1]);
 assert.ok(resultIndex.includes('records=checked.sort(compareRaceOrder);'),'newest records must precede page slicing');
+
+// P0 migration: the default audit must not fetch legacy GAS-derived snapshots.
+const legacyAuditHtml=fs.readFileSync('publication-audit.html','utf8');
+const auditScript=[...legacyAuditHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).at(-1);
+new Function(auditScript);
+const modeStart=auditScript.indexOf('function acceptedLegacyMode('),modeEnd=auditScript.indexOf('let ledgerBusy',modeStart);
+assert.ok(modeStart>=0&&modeEnd>modeStart);
+const legacyMode={};vm.runInNewContext(auditScript.slice(modeStart,modeEnd)+';this.accept=acceptedLegacyMode;',legacyMode);
+for(const file of ['ledger-status-snapshot-v1.json','collection-status-snapshot-v1.json']){
+ const snapshot=JSON.parse(fs.readFileSync(file,'utf8'));
+ assert.equal(legacyMode.accept(snapshot.mode),true,file);
+}
+for(const mode of ['manual-read-only-snapshot','automated-read-only-snapshot'])assert.equal(legacyMode.accept(mode),true);
+for(const mode of [null,'','unverified','live','automated'])assert.equal(legacyMode.accept(mode),false);
+const defaultStart=auditScript.indexOf('async function refreshAll()'),defaultEnd=auditScript.indexOf('async function refreshLegacy()',defaultStart);
+assert.ok(defaultStart>=0&&defaultEnd>defaultStart);
+const defaultCode=auditScript.slice(defaultStart,defaultEnd);
+assert.ok(defaultCode.includes('refresh(),loadHold(),loadEvidence()'));
+assert.ok(!/loadLedger|loadCollection/.test(defaultCode));
+assert.ok(auditScript.includes("$('legacyRefresh').onclick=refreshLegacy"));
+assert.ok(auditScript.includes('await Promise.all([loadLedger(),loadCollection()])'));
+assert.ok(legacyAuditHtml.includes('未読取（0件ではありません）'));
+const oldData=fs.readFileSync('data-feed.html','utf8');
+assert.ok(oldData.includes('旧V96～V99由来'));
+assert.ok(oldData.includes('上流の収集は旧GASに依存'));
+assert.ok(!oldData.includes('自動更新ではありません'));
+for(const page of ['daily-board.html','race-index-live.html','data-volume.html','publication-audit.html'])assert.ok(oldData.includes('href="./'+page+'"'));
+console.log('P0_LEGACY_AUDIT_ISOLATION_OK: default audit independent; legacy snapshots explicit and mode-compatible');
