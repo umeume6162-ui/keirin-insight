@@ -31733,8 +31733,93 @@
           "dailyIntake": true
         }
       ],
-      "results": [],
-      "status": "entry_only",
+      "results": [
+        {
+          "number": 3,
+          "name": "保科 千春",
+          "prefecture": "宮城",
+          "period": "100",
+          "finish": "1",
+          "method": "捲",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 1,
+          "name": "龍野 琳太郎",
+          "prefecture": "岡山",
+          "period": "123",
+          "finish": "2",
+          "method": "捲",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 2,
+          "name": "片山 智晴",
+          "prefecture": "岡山",
+          "period": "92",
+          "finish": "3",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 6,
+          "name": "白川 有司",
+          "prefecture": "福岡",
+          "period": "76",
+          "finish": "4",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 5,
+          "name": "加賀美 智史",
+          "prefecture": "山梨",
+          "period": "87",
+          "finish": "5",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 4,
+          "name": "桜木 雄太",
+          "prefecture": "福岡",
+          "period": "123",
+          "finish": "6",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 7,
+          "name": "佐々木 孝司",
+          "prefecture": "青森",
+          "period": "84",
+          "finish": "7",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612123808",
+          "capturedAt": "2026-12-13 20:55 JST",
+          "dailyIntake": true
+        }
+      ],
+      "status": "results_recorded",
       "entrySource": "KI｜日次出走表",
       "resultSource": "KI｜日次結果",
       "trackCode": "38",
@@ -47980,6 +48065,6 @@
   "summary": {
     "races": 241,
     "entries": 1729,
-    "resultRows": 727
+    "resultRows": 734
   }
 }
