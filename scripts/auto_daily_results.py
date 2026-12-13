@@ -785,6 +785,7 @@ def self_test():
     assert accepted["savedCount"] == 1
     assert accepted["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
     assert writer.call_args_list[1].kwargs["append_guard"] is guard
+    del calls[1:]  # isolate this additional mock test from the existing fixture assertions
     try:
         process(records, [], start, start, write=True, v2_append_guard=guard)
     except ValueError:
