@@ -298,6 +298,25 @@ jobs:
           assert metric.index('Validate isolated metric request') < metric.index('python scripts/collect_historical_pair.py --date')
           assert '--include-result-metrics --out /tmp/ki-metric-candidate.json' in metric
           assert 'retention-days: 7' in metric
+          import os, json, subprocess, sys
+          guard = metric.split("          python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
+          guard = '\n'.join(line[10:] for line in guard.splitlines())
+          valid = dict(race_date="2026-09-10", track_code="27", track_name="京王閣",
+                       race_number="2", historical_class="A3", historical_cars="7",
+                       historical_result_url="https://keirin.netkeiba.com/race/result/?race_id=202609102702",
+                       historical_second_url="https://www.lotoplace.jp/keirin/results/27/2026-09-10/")
+          def test_metric_guard(request, actor="owner", ref="refs/heads/main"):
+              return subprocess.run([sys.executable, "-c", guard], capture_output=True, text=True,
+                                    env={**os.environ, "REQUEST_JSON":json.dumps(request),
+                                         "GITHUB_ACTOR":actor, "REPOSITORY_OWNER":"owner", "GITHUB_REF":ref})
+          accepted = test_metric_guard(valid)
+          assert accepted.returncode == 0 and json.loads(accepted.stdout)["writes"] == 0
+          for changed in ({"apply_intake":True}, {"retry_daily_results":True},
+                          {"historical_batch_plan":"[]"}, {"historical_second_url":""},
+                          {"race_date":"2099-01-01"}, {"race_number":"13"}):
+              assert test_metric_guard({**valid, **changed}).returncode != 0, changed
+          assert test_metric_guard(valid, actor="other").returncode != 0
+          assert test_metric_guard(valid, ref="refs/heads/test").returncode != 0
           print('P0_METRIC_ACCEPTANCE_ISOLATION_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
