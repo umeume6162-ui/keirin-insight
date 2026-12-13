@@ -19,7 +19,7 @@ let response=original, status=200;
 const homeDay='2026-12-12', kiTrack='静岡', jraKey=homeDay+'-CHUKYO-11';
 const homeBoard={schema:'ki-daily-board-v1',verification:'source_sheet_unverified_do_not_treat_as_formal_PASS',windowStart:homeDay,windowEnd:homeDay,races:[{date:homeDay,track:kiTrack,trackCode:'38',race:8,className:'A3',expectedCount:7,entries:[],results:[]}]};
 const homeCoverage={schema:'jra-public-prediction-coverage-v1',reports:{[jraKey]:{state:'HOLD_UNKNOWN_IDENTITY',asOf:homeDay+'T12:00:00+09:00',expectedCount:14,missingIdCount:14,missingFormCount:0,heldFormCount:0}}};
-const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js']);
+const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js','prediction-log.html','prediction-log.js','prediction-workbench.js']);
 const server=createServer(async(req,res)=>{
  try{
   const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1);
@@ -85,10 +85,27 @@ try{
      assert.equal(new URL(await menu.nth(1).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
      assert.equal(new URL(await menu.nth(2).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
      assert.equal(new URL(await menu.nth(4).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
+     const exactKey=sport==='ki'?homeDay+'|38|8':jraKey;
+     assert.equal(new URL(await menu.nth(1).getAttribute('href'),home.url()).searchParams.get('raceId'),exactKey);
      await menu.nth(1).click();
-     await home.waitForURL('**/saved-predictions.html?sport='+sport);
+     await home.waitForURL(u=>u.pathname.endsWith('/saved-predictions.html')&&u.searchParams.get('sport')===sport&&u.searchParams.get('raceId')===exactKey);
      await waitText(home,'#pv-status','取得成功');
      assert.equal(await home.locator('#pv-sport').inputValue(),sport);
+     assert.equal(await home.locator('#pv-race').inputValue(),exactKey);
+     if(sport==='ki')await waitText(home,'#pv-output','指定レースの予想は未登録');
+     await home.goBack();
+     await home.waitForFunction(value=>document.querySelector('#one-race')?.value===value,selected);
+     await menu.nth(2).click();
+     await home.waitForURL(u=>u.pathname.endsWith('/prediction-log.html')&&u.searchParams.get('sport')===sport);
+     for(const [id,value] of Object.entries({sport,day:homeDay,venue:sport==='ki'?kiTrack:'中京',race:sport==='ki'?'8':'11'})){
+       assert.equal(await home.locator('#'+id).inputValue(),value);
+       assert.equal(await home.locator('#filter'+(id==='sport'?'':'-'+id)).inputValue(),value);
+     }
+     await home.locator('#nav-other').click();
+     assert.equal(await home.locator('#venue').inputValue(),'');
+     assert.equal(await home.locator('#race').inputValue(),'');
+     assert.equal(await home.locator('#filter-venue').inputValue(),'');
+     assert.equal(new URL(home.url()).searchParams.has('race'),false);
      await home.goBack();
      await home.waitForFunction(value=>document.querySelector('#one-race')?.value===value,selected);
    });
@@ -108,6 +125,11 @@ try{
    await home.locator('#horse-preview summary').click();
    await waitText(home,'#horse-preview','個別馬データ接続待ち');
    assert.equal(await home.locator('#horse-preview tbody tr').count(),1);
+ });
+ await check('V2 unresolved keirin ID remains unavailable',async()=>{
+   await home.goto(url+'?sport=ki&raceId='+encodeURIComponent(homeDay+'|??|8'));
+   await waitText(home,'#pv-output','レースID未確認');
+   assert.equal(await home.locator('#pv-race').inputValue(),homeDay+'|??|8');
  });
  await check('V2 homes no uncaught browser exceptions',async()=>assert.deepEqual(homeErrors,[]));
  await home.close();
