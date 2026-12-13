@@ -1005,6 +1005,91 @@
       "startTime": "23:20",
       "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261212_36469",
       "signature": "2a371ccd539da3de7aedbba0671765d81ff20dc1aea313fe200eb6b5bd1aa61e"
+    },
+    "2026-12-14|小田原|1": {
+      "startTime": "11:05",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30885",
+      "signature": "b3a307c9bd34015446fac3991bc3ec35cc12a2393f4f2859b94572911b017368"
+    },
+    "2026-12-14|小田原|10": {
+      "startTime": "14:55",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30868",
+      "signature": "a7d259adb609508bc36effd065b8d47122cad316505c542fd22b967506efa904"
+    },
+    "2026-12-14|小田原|11": {
+      "startTime": "15:23",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30865",
+      "signature": "97c6fc712ddd94eb1f92694262f02976750b992e99598c3df1f22393fa3a207b"
+    },
+    "2026-12-14|小田原|12": {
+      "startTime": "15:52",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30863",
+      "signature": "e2a37795dfe2faf4df71756130e9c6b17dbf4be2ee51524bf00b2c3a874d9c28"
+    },
+    "2026-12-14|小田原|2": {
+      "startTime": "11:29",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30884",
+      "signature": "40d2f8d37135172268e4eb0c2f0f964e6154b059944117fdcc99b26ca1df10ab"
+    },
+    "2026-12-14|小田原|3": {
+      "startTime": "11:53",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30883",
+      "signature": "9eab78b061ba0ddf4435f83f4936405e3f814c4255d5ebe8dd0e5a81bf11cc14"
+    },
+    "2026-12-14|小田原|4": {
+      "startTime": "12:18",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30880",
+      "signature": "b2581a509b83dc21adf2754e0eba488e697751adbcec892483c0bd83f672a88b"
+    },
+    "2026-12-14|小田原|5": {
+      "startTime": "12:44",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30877",
+      "signature": "b148b1336aacba787cfecd82952b870de4668804b16d6777c56424cb86b8879a"
+    },
+    "2026-12-14|小田原|6": {
+      "startTime": "13:10",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30876",
+      "signature": "106052a32109df13590eb31d03a814c5416301b4cb9612e2c0dce7885cb3f4d7"
+    },
+    "2026-12-14|小田原|7": {
+      "startTime": "13:36",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30875",
+      "signature": "b59eb98a3475df4af89cd09c932348fa9e63102b5dd479af2ea73255ef07562c"
+    },
+    "2026-12-14|小田原|8": {
+      "startTime": "14:02",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30872",
+      "signature": "bad06bb257a2be1904a680e8abd71ab4d503ff7b120a3e63a772cbe567c91fa7"
+    },
+    "2026-12-14|小田原|9": {
+      "startTime": "14:28",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30869",
+      "signature": "9a2be166493b25746d9c76debc1e8e4d79e19de238a33e81d5364f4d12709881"
+    },
+    "2026-12-14|立川|3": {
+      "startTime": "09:31",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30306",
+      "signature": "af76ba8458b1bea4256a54abdb40213e5ddcde376d96a9712548e9945dd0ff98"
+    },
+    "2026-12-14|立川|4": {
+      "startTime": "09:52",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30302",
+      "signature": "4ee102120eb23d77851ca65c557a4566d11c0ad794e5a7c4077c711155d38a08"
+    },
+    "2026-12-14|立川|5": {
+      "startTime": "10:13",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30301",
+      "signature": "f26c8236f6527c9af53b8459aa4eb4d8204f1d4440faf68a96ca17f225306d83"
+    },
+    "2026-12-14|立川|6": {
+      "startTime": "10:34",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30300",
+      "signature": "fe51049a0eba58e6c8e585cbf1803adf34a14c874fde596a8d50c719a9acacfa"
+    },
+    "2026-12-14|立川|7": {
+      "startTime": "10:55",
+      "sourceUrl": "https://keirin.tokyo-sports.co.jp/list/race/20261213_30299",
+      "signature": "8f08ede56653ae10dbed02625a7a3af48b2ac59495f91f8c97c208bce37f59e8"
     }
   }
 }
