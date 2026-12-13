@@ -42,6 +42,19 @@ def compact(value):
     return re.sub(r"\s+", "", norm(value))
 
 
+def result_metric_columns(names):
+    """Explicit source-labelled result fields only; ambiguous columns are unavailable."""
+    return {field: names.index(label) if names.count(label) == 1 else None
+            for field, label in (("lastLapRaw", "上り"), ("startBackRaw", "S/B"))}
+
+
+def raw_result_metrics(cells, columns):
+    """None means unobserved, empty string means an observed empty cell."""
+    return {field: (cells[index].get_text(" ", strip=True)
+                    if index is not None and index < len(cells) else None)
+            for field, index in columns.items()}
+
+
 def validate_url(url, day, code):
     parsed = urlsplit(url)
     expected = f"/keirin/results/{int(code)}/{day}"
@@ -107,7 +120,7 @@ def closest_race_number(table):
     return None
 
 
-def parse_result(html, day, code, track, race, class_name, cars, url):
+def parse_result(html, day, code, track, race, class_name, cars, url, *, include_result_metrics=False):
     date.fromisoformat(day)
     if not 1 <= int(code) <= 99 or race not in range(1, 13) or cars not in (7, 9):
         raise ValueError("Invalid race metadata")
@@ -135,6 +148,7 @@ def parse_result(html, day, code, track, race, class_name, cars, url):
                     mapping[field] = matched[0]
             if all(f in mapping for f in ("finish", "number", "name", "prefecture", "period", "method")):
                 headers, header_at = mapping, index
+                metric_columns = result_metric_columns(names) if include_result_metrics else None
                 break
         if header_at is None:
             continue
@@ -172,6 +186,8 @@ def parse_result(html, day, code, track, race, class_name, cars, url):
             result = dict(number=int(car_raw), name=name, prefecture=pref,
                           period=period, finish=finish,
                           method=get("method"), exception=ex)
+            if include_result_metrics:
+                result["resultMetricsRaw"] = raw_result_metrics(cells, metric_columns)
             if pref == "外国":
                 result["foreignSourceMarker"] = dict(
                     rawPrefecture="外国", number=int(car_raw), sourceUrl=url,
@@ -219,6 +235,17 @@ def self_test():
     html = html.replace("<h2>2R チャレンジ一般</h2>", "<h2>第2レース A級</h2>")
     observation = parse_result(html, day, code, track, race, grade, cars, url)
     assert len(observation["results"]) == 7
+    assert all("resultMetricsRaw" not in x for x in observation["results"])
+    metrics = parse_result(html, day, code, track, race, grade, cars, url, include_result_metrics=True)
+    assert all(x["resultMetricsRaw"] == {"lastLapRaw": "12.0", "startBackRaw": ""} for x in metrics["results"])
+    assert [{k:v for k,v in x.items() if k != "resultMetricsRaw"} for x in metrics["results"]] == observation["results"]
+    marked = html.replace("<td>差</td><td></td><td></td>", "<td>差</td><td>SB</td><td></td>", 1)
+    observed = parse_result(marked, day, code, track, race, grade, cars, url, include_result_metrics=True)
+    assert observed["results"][0]["resultMetricsRaw"]["startBackRaw"] == "SB"
+    ambiguous = html.replace("<th>着差</th>", "<th>上り</th>").replace("<th>S/B</th>", "<th>不明</th>")
+    observed = parse_result(ambiguous, day, code, track, race, grade, cars, url, include_result_metrics=True)
+    assert all(x["resultMetricsRaw"] == {"lastLapRaw": None, "startBackRaw": None} for x in observed["results"])
+    print("P0_OPTIONAL_DAY_RESULT_METRICS_OK")
     from compare_race_results import normalized_results, invited_identity
     guest = parse_result(html.replace("<td>京都</td><td>93</td>", "<td>外国</td><td>—</td>", 1), day, code, track, race, grade, cars, url)
     assert len(normalized_results(guest, cars)) == cars

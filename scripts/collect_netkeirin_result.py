@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 
 # Shared race-class compatibility policy; source-specific parsing stays here.
-from collect_lotoplace_result import compact, grade_matches, norm
+from collect_lotoplace_result import compact, grade_matches, norm, result_metric_columns, raw_result_metrics
 
 EXCEPTIONS = {
     "失": "失格", "失格": "失格",
@@ -39,7 +39,7 @@ def validate_url(url, event_date, code, race):
     return url
 
 
-def extract(html, event_date, code, track, race, class_name, expected_cars, url):
+def extract(html, event_date, code, track, race, class_name, expected_cars, url, *, include_result_metrics=False):
     date.fromisoformat(event_date)
     if expected_cars not in (7, 9) or not 1 <= race <= 12 or not 1 <= int(code) <= 99:
         raise ValueError("Invalid race metadata")
@@ -68,6 +68,7 @@ def extract(html, event_date, code, track, race, class_name, expected_cars, url)
                     headers[wanted] = indexes[0]
             if len(headers) < 3 or not all(k in headers for k in ("finish", "number", "rider")):
                 continue
+            metric_columns = result_metric_columns(names) if include_result_metrics else None
             found = []
             for row in tr.find_next_siblings("tr"):
                 cells = row.find_all(["th", "td"], recursive=False)
@@ -108,6 +109,8 @@ def extract(html, event_date, code, track, race, class_name, expected_cars, url)
                     "period": period, "finish": finish, "method": method,
                     "exception": exception
                 }
+                if include_result_metrics:
+                    result["resultMetricsRaw"] = raw_result_metrics(cells, metric_columns)
                 if prefecture == "外国":
                     result["period"] = period if period.isdigit() else ""
                     result["foreignSourceMarker"] = dict(
@@ -153,6 +156,15 @@ def self_test():
     args = ("2026-09-10", "27", "京王閣", 2, "A3", 7, url)
     r = extract(html, *args)
     assert len(r["results"]) == 7 and r["results"][0]["finish"] == "1"
+    assert all("resultMetricsRaw" not in x for x in r["results"])
+    metrics = extract(html, *args, include_result_metrics=True)
+    assert all(x["resultMetricsRaw"] == {"lastLapRaw": "12.0", "startBackRaw": None} for x in metrics["results"])
+    assert [{k:v for k,v in x.items() if k != "resultMetricsRaw"} for x in metrics["results"]] == r["results"]
+    missing = extract(html.replace("<td>12.0</td>", "<td></td>", 1), *args, include_result_metrics=True)
+    assert missing["results"][0]["resultMetricsRaw"]["lastLapRaw"] == ""
+    ambiguous = extract(html.replace("<th>着差</th>", "<th>上り</th>"), *args, include_result_metrics=True)
+    assert all(x["resultMetricsRaw"]["lastLapRaw"] is None for x in ambiguous["results"])
+    print("P0_OPTIONAL_NETKEIRIN_RESULT_METRICS_OK")
     from compare_race_results import normalized_results, invited_identity
     guest = extract(html.replace("福島 48歳 83期", "外国 48歳 —", 1), *args)
     assert len(normalized_results(guest, 7)) == 7
