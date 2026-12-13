@@ -313,11 +313,14 @@ jobs:
           assert accepted.returncode == 0 and json.loads(accepted.stdout)["writes"] == 0
           for changed in ({"apply_intake":True}, {"retry_daily_results":True},
                           {"historical_batch_plan":"[]"}, {"historical_second_url":""},
-                          {"race_date":"2099-01-01"}, {"race_number":"13"}):
+                          {"race_date":"2099-01-01"}, {"race_number":"13"},
+                          {"race_number":"1"}, {"track_name":"立川"}, {"historical_cars":"9"},
+                          {"historical_second_url":"https://www.chariloto.com/keirin/results/27/2026-09-10/"}):
               assert test_metric_guard({**valid, **changed}).returncode != 0, changed
           assert test_metric_guard(valid, actor="other").returncode != 0
           assert test_metric_guard(valid, ref="refs/heads/test").returncode != 0
           print('P0_METRIC_ACCEPTANCE_ISOLATION_OK')
+          print('P0_METRIC_ACCEPTANCE_EXACT_SCOPE_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
       # One read-only snapshot; counts never authorize formal PASS or GAS shutdown.
@@ -826,6 +829,12 @@ jobs:
               raise SystemExit('Only completed past dates are accepted')
           if not re.fullmatch('[0-9]{2}', x['track_code']) or not 1 <= int(x['track_code']) <= 99 or not re.fullmatch('(?:[1-9]|1[0-2])', x['race_number']) or x['historical_cars'] not in ('7', '9'):
               raise SystemExit('Invalid race selector')
+          approved = dict(race_date="2026-09-10", track_code="27", track_name="京王閣",
+                          race_number="2", historical_class="A3", historical_cars="7",
+                          historical_result_url="https://keirin.netkeiba.com/race/result/?race_id=202609102702",
+                          historical_second_url="https://www.lotoplace.jp/keirin/results/27/2026-09-10/")
+          if any(x[k] != v for k, v in approved.items()):
+              raise SystemExit('Outside documented P0 acceptance scope; no source retrieval')
           print(json.dumps({'purpose':'P0 actual metric layout and candidate provenance acceptance','raceKey':f"{day}|{x['track_code']}|{x['race_number']}",'scope':'one past race; two explicit publications; no fallback to other races','acceptance':'full field, explicit raw metric observations, provenance, candidate only','writes':0,'formalPass':False}, ensure_ascii=False))
           PY
       - uses: actions/checkout@v4
