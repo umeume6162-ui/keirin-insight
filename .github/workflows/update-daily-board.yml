@@ -82,6 +82,11 @@ on:
         description: 'Optional Chariloto or LotoPlace event-day results URL'
         required: false
         type: string
+      historical_metric_acceptance:
+        description: 'P0 one past race metric evidence acceptance only; owner main, two explicit URLs'
+        required: false
+        default: false
+        type: boolean
       historical_class:
         description: 'Class for historical race, e.g. A3'
         required: false
@@ -140,6 +145,7 @@ concurrency:
   queue: max
 jobs:
   update:
+    if: github.event_name != 'workflow_dispatch' || !inputs.historical_metric_acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -283,6 +289,16 @@ jobs:
           scheduled = [line for line in intake.splitlines() if 'python scripts/auto_daily_results.py --apply --v2-batch' in line]
           assert len(scheduled) == 1 and '--migration-acceptance --max-races 1 --max-seconds 720 --lookback-days 1' in scheduled[0], scheduled
           print('P0_SCHEDULED_RESULT_SCOPE_OK')
+          assert "if: github.event_name != 'workflow_dispatch' || !inputs.historical_metric_acceptance" in text
+          metric = text.split('  metric_acceptance:\n', 1)[1]
+          assert "if: github.event_name == 'workflow_dispatch' && inputs.historical_metric_acceptance" in metric
+          assert 'contents: read' in metric and 'secrets.' not in metric
+          assert 'persist-credentials: false' in metric and 'git push' not in metric
+          assert metric.index('Validate isolated metric request') < metric.index('actions/checkout@v4')
+          assert metric.index('Validate isolated metric request') < metric.index('python scripts/collect_historical_pair.py --date')
+          assert '--include-result-metrics --out /tmp/ki-metric-candidate.json' in metric
+          assert 'retention-days: 7' in metric
+          print('P0_METRIC_ACCEPTANCE_ISOLATION_OK')
           PY
       # Migration acceptance: compare yesterday and seven completed JST days.
       # One read-only snapshot; counts never authorize formal PASS or GAS shutdown.
@@ -761,3 +777,62 @@ jobs:
           done
           echo "::error::Daily feed publication retries exhausted; main unchanged."
           exit 1
+
+  metric_acceptance:
+    if: github.event_name == 'workflow_dispatch' && inputs.historical_metric_acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Validate isolated metric request
+        env:
+          REQUEST_JSON: ${{ toJSON(inputs) }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from datetime import date, datetime
+          from zoneinfo import ZoneInfo
+          x = json.loads(os.environ['REQUEST_JSON'])
+          if os.environ['GITHUB_ACTOR'] != os.environ['REPOSITORY_OWNER'] or os.environ['GITHUB_REF'] != 'refs/heads/main':
+              raise SystemExit('Owner main required; no source retrieval')
+          required = ('race_date', 'track_code', 'track_name', 'race_number', 'historical_class', 'historical_cars', 'historical_result_url', 'historical_second_url')
+          if not all(isinstance(x.get(k), str) and x[k].strip() for k in required):
+              raise SystemExit('Exact one-race metadata and both source URLs required')
+          if any(x.get(k) for k in ('historical_batch_plan', 'source_url', 'verify_writer', 'apply_intake', 'retry_daily_results', 'retry_result_date', 'retry_track_code', 'retry_race')):
+              raise SystemExit('Mixed mode rejected; no source retrieval')
+          day = date.fromisoformat(x['race_date'])
+          if day.isoformat() != x['race_date'] or day >= datetime.now(ZoneInfo('Asia/Tokyo')).date():
+              raise SystemExit('Only completed past dates are accepted')
+          if not re.fullmatch('[0-9]{2}', x['track_code']) or not 1 <= int(x['track_code']) <= 99 or not re.fullmatch('(?:[1-9]|1[0-2])', x['race_number']) or x['historical_cars'] not in ('7', '9'):
+              raise SystemExit('Invalid race selector')
+          print(json.dumps({'purpose':'P0 actual metric layout and candidate provenance acceptance','raceKey':f"{day}|{x['track_code']}|{x['race_number']}",'scope':'one past race; two explicit publications; no fallback to other races','acceptance':'full field, explicit raw metric observations, provenance, candidate only','writes':0,'formalPass':False}, ensure_ascii=False))
+          PY
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing source adapter dependencies
+        run: pip install 'requests==2.32.3' 'beautifulsoup4==4.14.2'
+      - name: Collect exact metric acceptance candidate
+        env:
+          RACE_DATE: ${{ inputs.race_date }}
+          TRACK_CODE: ${{ inputs.track_code }}
+          TRACK_NAME: ${{ inputs.track_name }}
+          RACE_NUMBER: ${{ inputs.race_number }}
+          CLASS_NAME: ${{ inputs.historical_class }}
+          EXPECTED_CARS: ${{ inputs.historical_cars }}
+          LEFT_URL: ${{ inputs.historical_result_url }}
+          RIGHT_URL: ${{ inputs.historical_second_url }}
+        run: |
+          python scripts/collect_historical_pair.py --date "$RACE_DATE" --track-code "$TRACK_CODE" --track "$TRACK_NAME" --race "$RACE_NUMBER" --class-name "$CLASS_NAME" --expected-cars "$EXPECTED_CARS" --left-url "$LEFT_URL" --right-url "$RIGHT_URL" --include-result-metrics --out /tmp/ki-metric-candidate.json
+      - name: Upload unapproved metric candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-metric-acceptance-candidate
+          path: /tmp/ki-metric-candidate.json
+          retention-days: 7
+          if-no-files-found: error
