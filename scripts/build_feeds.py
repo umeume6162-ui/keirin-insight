@@ -299,6 +299,24 @@ def validate_id_baseline(old,new):
             raise ValueError('Previously published ID missing or identity changed: '+r['id'])
 
 
+def refresh_research_ids(secret, root, stamp, *, read_ids=fetch_id_sheet):
+    """Publish only the existing research ID scope, independent of result tabs."""
+    formal_ids=json.loads((root/'verified-rider-ids-feed-v1.json').read_text(encoding='utf-8'))['riders']
+    baseline=root/'rider-ids-feed-v1.json'
+    if not baseline.is_file():
+        raise ValueError('Missing research ID baseline')
+    old=json.loads(baseline.read_text(encoding='utf-8'))
+    if old.get('schema') != 'ki-official-rider-ids-v1':
+        raise ValueError('Research ID baseline schema mismatch')
+    feed=construct_ids(read_ids(secret),stamp,formal_ids)
+    validate_id_baseline(old,feed)
+    if dict(feed,snapshotDate=old['snapshotDate']) == old:
+        print('ID_FEED_UNCHANGED')
+        return
+    write_atomic(baseline,feed)
+    print(f'ID_FEED {feed["summary"]}')
+
+
 def write_atomic(path, payload):
     data=json.dumps(payload,ensure_ascii=False,separators=(',',':'))+'\n'
     with tempfile.NamedTemporaryFile('w',encoding='utf-8',dir=path.parent,delete=False) as f:
@@ -984,6 +1002,31 @@ def integrated_source_self_test(root):
         write_status_snapshots(path, fields, '2026-12-14')
         assert legacy.read_bytes() == b'unchanged legacy fixture'
     print('P0_INDEPENDENT_ID_STATUS_OK: isolated source, invalid input rejection, no legacy writes, idempotence')
+    # The real research ID writer requires only its own baseline and formal IDs.
+    # Synthetic ledger has an official URL; no profile request is made.
+    with TemporaryDirectory() as directory:
+        path = Path(directory)
+        write_atomic(path/'verified-rider-ids-feed-v1.json', {'riders': []})
+        fixture_id = ['合成選手','静岡','115','1','','','123456','公式照合済',
+                      'https://keirin.jp/pc/racerprofile?snum=123456','2026-12-13','']
+        fixture_values = [ID_HEADERS, fixture_id]
+        fixture_feed = construct_ids(fixture_values,'2026-12-13',[])
+        write_atomic(path/'rider-ids-feed-v1.json', fixture_feed)
+        baseline = path/'rider-ids-feed-v1.json'
+        before = baseline.read_bytes()
+        refresh_research_ids('fixture',path,'2026-12-14',read_ids=lambda _:fixture_values)
+        assert baseline.read_bytes() == before
+        invalid = list(fixture_id)
+        invalid[8] = 'https://example.org/invalid'
+        try:
+            refresh_research_ids('fixture',path,'2026-12-14',read_ids=lambda _:[ID_HEADERS,invalid])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Invalid research ID source accepted')
+        assert baseline.read_bytes() == before
+        assert sorted(x.name for x in path.iterdir()) == ['rider-ids-feed-v1.json','verified-rider-ids-feed-v1.json']
+    print('P0_INDEPENDENT_RESEARCH_ID_FEED_OK: no result tabs or files, invalid source rejected, stable replay')
 
     gap = v99_baseline_diagnostic(20244, 20929)
     assert gap['definitionGap'] == 685 and gap['dailyNewSaved'] is None and not gap['comparable']
@@ -1040,6 +1083,8 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--fixtures',help='Local CSV test file (not for scheduled publishing)')
     parser.add_argument('--root',default='.')
+    parser.add_argument('--research-ids-only', action='store_true', help='Refresh existing research ID feed without legacy result tabs')
+    parser.add_argument('--results-only', action='store_true', help='Legacy result and line feeds only; do not read ID ledger')
     parser.add_argument('--status-only', action='store_true', help='Refresh existing ledger aggregates only')
     parser.add_argument('--legacy-status-only', action='store_true', help='Refresh only existing V100/quality/line aggregates')
     parser.add_argument('--identity-status-only', action='store_true', help='Refresh only existing rider ID ledger aggregates without GAS tabs')
@@ -1051,6 +1096,13 @@ def main():
     parser.add_argument('--independent-volume-preview', action='store_true', help='Read-only V2 quantity candidate without legacy GAS tab requests; retain legacy section')
     parser.add_argument('--integrated-source-self-test', action='store_true')
     args=parser.parse_args()
+    if args.research_ids_only or args.results_only:
+        if len(sys.argv) != 2 or args.research_ids_only == args.results_only:
+            parser.error('Independent feed scope must run alone')
+    if args.research_ids_only:
+        refresh_research_ids(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'], Path(args.root),
+                             datetime.now(timezone.utc).strftime('%Y-%m-%d'))
+        return
     if args.integrated_source_self_test:
         integrated_source_self_test(Path(args.root))
         return
@@ -1121,16 +1173,11 @@ def main():
             print(f'LINE_FEED {line_feed["summary"]}')
         except Exception as e:
             print(f'WARNING: Line feed unchanged: {e}',file=sys.stderr)
-    if not args.fixtures:
+    if not args.fixtures and not args.results_only:
         try:
-            formal_ids=json.loads((root/'verified-rider-ids-feed-v1.json').read_text(encoding='utf-8'))['riders']
-            id_feed=construct_ids(fetch_id_sheet(secret),stamp,formal_ids)
-            baseline=root/'rider-ids-feed-v1.json'
-            if baseline.exists(): validate_id_baseline(json.loads(baseline.read_text(encoding='utf-8')),id_feed)
-            write_atomic(baseline,id_feed)
-            print(f'ID_FEED {id_feed["summary"]}')
+            refresh_research_ids(secret, root, stamp)
         except Exception as e:
-            print(f'WARNING: ID feed unchanged: {e}',file=sys.stderr)
+            print(f'WARNING: ID feed unchanged: {type(e).__name__}',file=sys.stderr)
     # Stage both serialized feeds before replacing either baseline.
     # GitHub Actions will only commit if this entire step succeeds.
     index_json=json.dumps(index,ensure_ascii=False,separators=(',',':'))+'\n'

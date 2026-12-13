@@ -33,11 +33,17 @@ jobs:
       - name: Install Google authentication client
         id: auth_client
         run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
-      - name: Read Google Sheets and validate result, line and rider ID feeds
+      - name: Read legacy result and line feeds without ID ledger
         id: research
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-        run: python scripts/build_feeds.py --root .
+        run: python scripts/build_feeds.py --results-only
+      - name: Refresh research rider ID feed independently of legacy results
+        id: research_ids
+        if: ${{ !cancelled() && steps.auth_client.outcome == 'success' }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python scripts/build_feeds.py --research-ids-only
       - name: Refresh existing legacy aggregate snapshot
         id: aggregates
         if: ${{ !cancelled() && steps.auth_client.outcome == 'success' }}
@@ -51,18 +57,20 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python scripts/build_feeds.py --identity-status-only
       - name: Publish only independently validated changes
-        if: ${{ !cancelled() && (steps.research.outcome == 'success' || steps.aggregates.outcome == 'success' || steps.identity_status.outcome == 'success') }}
+        if: ${{ !cancelled() && (steps.research.outcome == 'success' || steps.research_ids.outcome == 'success' || steps.aggregates.outcome == 'success' || steps.identity_status.outcome == 'success') }}
         env:
           RESEARCH_OK: ${{ steps.research.outcome == 'success' }}
+          RESEARCH_IDS_OK: ${{ steps.research_ids.outcome == 'success' }}
           AGGREGATES_OK: ${{ steps.aggregates.outcome == 'success' }}
           IDENTITY_STATUS_OK: ${{ steps.identity_status.outcome == 'success' }}
         run: |
           set -euo pipefail
           if [ "$RESEARCH_OK" = true ]; then
             git add -- results-feed-v1.json rider-results-feed-v1.json
-            for file in line-snapshots-feed-v1.json rider-ids-feed-v1.json; do
-              if [ -f "$file" ]; then git add -- "$file"; fi
-            done
+            if [ -f line-snapshots-feed-v1.json ]; then git add -- line-snapshots-feed-v1.json; fi
+          fi
+          if [ "$RESEARCH_IDS_OK" = true ]; then
+            git add -- rider-ids-feed-v1.json
           fi
           if [ "$AGGREGATES_OK" = true ]; then
             git add -- collection-status-snapshot-v1.json
