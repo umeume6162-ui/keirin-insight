@@ -208,7 +208,8 @@ def reconcile_explicit_racecards(v99_rows, cards):
 
 def daily_coverage(v99_rows, entry_rows, result_rows, day):
     """Compare stored coverage and give bounded, read-only race review samples."""
-    from auto_daily_results import eligible_races
+    from auto_daily_results import eligible_races, canonical_prefecture
+    from compare_race_results import canonical_method
     from upsert_daily_sheets import HEADERS
 
     if (not v99_rows or v99_rows[0][:len(HEADER)] != HEADER
@@ -313,6 +314,40 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
             "notComparable": len(shared_same_cars - usable),
         }
 
+    # Retain strict text diagnostics. Equivalence is a separate, limited
+    # migration observation and cannot grant identity or formal PASS.
+    equivalence = {}
+    for label, old_header, daily_col, canonical in (
+            ("prefecture", "府県", 7, canonical_prefecture),
+            ("finish", "着順原文", 9, lambda value: "失格" if value == "失" else value),
+            ("method", "決まり手", 10, canonical_method)):
+        stats = dict(textMatch=0, equivalentOnly=0, mismatch=0, bothBlank=0,
+                     oneBlank=0, unavailable=0)
+        if v99_rows[0].count(old_header) != 1:
+            stats["unavailable"] = sum(len(legacy[key]) for key in shared_same_cars)
+        else:
+            previous = field_groups(v99_rows, 2, 4, 7, v99_rows[0].index(old_header))
+            current = field_groups(result_rows, 1, 3, 5, daily_col)
+            for key in shared_same_cars:
+                left = dict(previous[key])
+                right = dict(current[key])
+                # Counter keys are (car, value); each car is already unique.
+                left = {car: value for car, value in left}
+                right = {car: value for car, value in right}
+                for car in legacy[key]:
+                    a, b = left[car], right[car]
+                    if not a and not b:
+                        stats["bothBlank"] += 1
+                    elif not a or not b:
+                        stats["oneBlank"] += 1
+                    elif a == b:
+                        stats["textMatch"] += 1
+                    elif canonical(a) == canonical(b):
+                        stats["equivalentOnly"] += 1
+                    else:
+                        stats["mismatch"] += 1
+        equivalence[label] = stats
+
     def counts(races, keys):
         return {"races": len(keys), "carRows": sum(sum(races[key].values()) for key in keys)}
 
@@ -339,6 +374,7 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
         "sharedRankComparable": len(rank_comparable),
         "sharedRankTextMismatch": len(shared_rank_mismatch),
         "sharedExtraRiderFieldText": extra_fields,
+        "sharedRiderRowEquivalence": equivalence,
         "legacyOnlyEntrySameUniqueCars": len(entry_same_cars),
         "legacyOnlyEntryNameComparable": len(entry_name_comparable),
         "legacyOnlyEntryNameTextMismatch": sum(old_names[key] != entry_names[key] for key in entry_name_comparable),
@@ -404,7 +440,7 @@ def daily_coverage_window(v99_rows, entry_rows, result_rows, end_day):
         day = (end - timedelta(days=offset)).isoformat()
         current = daily_coverage(v99_rows, entry_rows, result_rows, day)
         days.append({key: current[key] for key in (
-            "date", *count_fields, *scalar_fields, "duplicateCarRaces", "reviewBuckets", "sharedExtraRiderFieldText")})
+            "date", *count_fields, *scalar_fields, "duplicateCarRaces", "reviewBuckets", "sharedExtraRiderFieldText", "sharedRiderRowEquivalence")})
     totals = {key: {unit: sum(day[key][unit] for day in days)
                     for unit in ("races", "carRows")} for key in count_fields}
     totals.update({key: sum(day[key] for day in days) for key in scalar_fields})
@@ -415,6 +451,10 @@ def daily_coverage_window(v99_rows, entry_rows, result_rows, end_day):
         field: {metric: sum(day["sharedExtraRiderFieldText"][field][metric] for day in days)
                 for metric in ("comparable", "mismatch", "notComparable")}
         for field in ("prefecture", "period", "riderClass")}
+    totals["sharedRiderRowEquivalence"] = {
+        field: {metric: sum(day["sharedRiderRowEquivalence"][field][metric] for day in days)
+                for metric in days[0]["sharedRiderRowEquivalence"][field]}
+        for field in ("prefecture", "finish", "method")}
     totals["reviewBuckets"] = {
         group: {label: sum(day["reviewBuckets"][group][label] for day in days)
                 for label in days[0]["reviewBuckets"][group]}
@@ -668,6 +708,34 @@ def test_daily_coverage():
     extended_old[1][-2] = ""
     assert daily_coverage(extended_old, entries, results, day)["sharedExtraRiderFieldText"]["period"]["notComparable"] == 1
     print("P0_MIGRATION_RIDER_FIELDS_OK: class, prefecture, period text comparison")
+    # Established notation pairs, genuine differences, and blank values.
+    equivalent_old = [extended_old[0] + ["決まり手"]]
+    equivalent_old += [row + [""] for row in extended_old[1:]]
+    equivalent_results = [list(row) for row in results]
+    for i in range(1, 8):
+        equivalent_old[i][6] = str(i)
+        equivalent_results[i][9] = str(i)
+        equivalent_results[i][7] = "東京"
+    equivalent_old[1][10] = "神奈"
+    equivalent_results[1][7] = "神奈川"
+    equivalent_old[2][10] = "大阪"
+    equivalent_old[1][6] = "失"
+    equivalent_results[1][9] = "失格"
+    equivalent_old[1][-1] = "逃げ"
+    equivalent_results[1][10] = "逃"
+    equivalent_results[2][10] = "差"
+    eq = daily_coverage(equivalent_old, entries, equivalent_results, day)
+    fields = eq["sharedRiderRowEquivalence"]
+    assert fields["prefecture"]["equivalentOnly"] == 1
+    assert fields["prefecture"]["mismatch"] == 1
+    assert fields["finish"]["equivalentOnly"] == 1
+    assert eq["sharedRankTextMismatch"] == 1
+    assert fields["method"]["equivalentOnly"] == 1
+    assert fields["method"]["oneBlank"] == 1
+    assert fields["method"]["bothBlank"] == 5
+    for values in fields.values():
+        assert sum(values.values()) == 7
+    print("P0_MIGRATION_NOTATION_EQUIVALENCE_OK: strict text retained, bounded notation equivalents only")
     assert comparison["legacyOnlyEntrySameUniqueCars"] == 1
     assert comparison["legacyOnlyEntryNameTextMismatch"] == 0
     assert comparison["reviewBuckets"] == {
