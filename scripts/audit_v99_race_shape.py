@@ -329,11 +329,9 @@ def daily_coverage(v99_rows, entry_rows, result_rows, day):
             previous = field_groups(v99_rows, 2, 4, 7, v99_rows[0].index(old_header))
             current = field_groups(result_rows, 1, 3, 5, daily_col)
             for key in shared_same_cars:
-                left = dict(previous[key])
-                right = dict(current[key])
                 # Counter keys are (car, value); each car is already unique.
-                left = {car: value for car, value in left}
-                right = {car: value for car, value in right}
+                left = dict(previous[key].keys())
+                right = dict(current[key].keys())
                 for car in legacy[key]:
                     a, b = left[car], right[car]
                     if not a and not b:
