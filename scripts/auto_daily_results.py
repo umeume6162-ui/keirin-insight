@@ -426,7 +426,9 @@ def select_daily_races(eligible, limit, now):
 def process(entries, results, start, end, limit=4, write=False,
             collect_fn=collect, apply_fn=apply, max_seconds=720,
             monotonic_fn=time.monotonic, start_times=None, now=None,
-            target_race_key=None, v2_append_guard=None, v2_batch=False):
+            target_race_key=None, v2_append_guard=None, v2_batch=False, migration_acceptance=False):
+    if migration_acceptance and (not v2_batch or limit != 1 or (end-start).days != 1):
+        raise ValueError("Migration acceptance requires guarded V2 one-race today/yesterday scope")
     if v2_batch and (not write or target_race_key is not None or v2_append_guard is None):
         raise ValueError("V2 batch requires an untargeted guarded write")
     if v2_append_guard is not None and (not write or (not v2_batch and
@@ -453,7 +455,9 @@ def process(entries, results, start, end, limit=4, write=False,
                 and not flagged["duplicateCarNumbers"] and
                 not flagged["identityMismatchCars"] and key in available):
             partial_candidates.append((key, available[key]))
-    all_due_candidates = sorted(eligible + partial_candidates)
+    # During migration only complete new races can prove the V2 append contract.
+    # Preserve and report partial rows without acquiring or repairing them.
+    all_due_candidates = sorted(eligible + ([] if migration_acceptance else partial_candidates))
     not_due = []
     due = all_due_candidates
     if start_times is not None:
@@ -557,6 +561,7 @@ def process(entries, results, start, end, limit=4, write=False,
             "writeUnconfirmedCount": unconfirmed,
             "stoppedAfterUnconfirmedWrite": bool(unconfirmed),
             "savedCount": sum(bool(r["saved"]) for r in reports),
+            "migrationAcceptance": migration_acceptance,
             "partialExistingCount": len(incomplete_stored),
             "partialExisting": incomplete_stored,
             "results": reports}
@@ -1101,6 +1106,38 @@ def self_test():
             pass
         else:
             raise AssertionError("Invalid V2 batch accepted")
+    # Migration acceptance is not a backlog repair: an existing partial
+    # result cannot trigger collection, even if it is otherwise eligible.
+    held_collect, held_writer = Mock(), Mock()
+    migration = process(records, preexisting, start-timedelta(days=1), start,
+                        write=True, collect_fn=held_collect, apply_fn=held_writer,
+                        limit=1, v2_append_guard=guard, v2_batch=True,
+                        migration_acceptance=True)
+    assert migration["migrationAcceptance"] and migration["partialExistingCount"] == 1
+    assert migration["eligibleExamined"] == 0 and migration["savedCount"] == 0
+    held_collect.assert_not_called()
+    held_writer.assert_not_called()
+    batch_writer.reset_mock(side_effect=True)
+    with patch.dict(globals(), {"verify_approved_editor": lambda: None,
+                                "candidate": lambda *args, **kwargs: complete_candidate}):
+        migration = process(records + second_records, [], start-timedelta(days=1), start,
+                            write=True, apply_fn=batch_writer, limit=1,
+                            v2_append_guard=guard, v2_batch=True, migration_acceptance=True)
+    assert migration["eligibleExamined"] == 1 and migration["savedCount"] == 1
+    assert migration["eligibleDeferred"] == 1 and batch_writer.call_count == 2
+    assert migration["results"][0]["v2SaveVerification"] == "VERIFIED_SAVED"
+    for bad_limit, bad_start in ((2, start-timedelta(days=1)), (1, start-timedelta(days=7))):
+        try:
+            process(records, [], bad_start, start, write=True, limit=bad_limit,
+                    v2_append_guard=guard, v2_batch=True, migration_acceptance=True,
+                    collect_fn=held_collect, apply_fn=held_writer)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unbounded migration acceptance allowed")
+    held_collect.assert_not_called()
+    held_writer.assert_not_called()
+    print("P0_MIGRATION_ACCEPTANCE_BOUND_OK: one full-new race, no partial repair")
     print("SELF_TEST_OK: guarded V2 batch, stop on uncertainty, legacy partial completion")
     # Repeated source failures at the start of the backlog must not starve later races.
     rotation = [(f"race-{i}", []) for i in range(13)]
@@ -1170,6 +1207,7 @@ def main():
     p.add_argument("--parse-exact-retry-message", action="store_true", help="Offline validation of one past-race commit selector from stdin")
     p.add_argument("--apply", action="store_true")
     p.add_argument("--v2-batch", action="store_true", help="Guard each new complete race in the existing scheduled batch")
+    p.add_argument("--migration-acceptance", action="store_true", help="Only one full-new V2 race within today/yesterday; no partial repair")
     p.add_argument("--date", help="Optional exact event date YYYY-MM-DD")
     p.add_argument("--track-code", help="Exact track code, only with --date and --race")
     p.add_argument("--race", type=int, help="Exact 1..12 race, only with --date and --track-code")
@@ -1205,6 +1243,8 @@ def main():
     target = f"{args.date}|{args.track_code}|{args.race}" if args.track_code else None
     if args.v2_batch and (not args.apply or args.date or target is not None):
         raise ValueError("V2 batch requires untargeted apply")
+    if args.migration_acceptance and (not args.v2_batch or args.max_races != 1 or args.lookback_days != 1):
+        raise ValueError("Migration acceptance requires V2 batch, max-races 1 and lookback-days 1")
     entries, results = read_existing()
     guard = None
     if args.apply and (args.v2_batch or (target is not None and args.max_races == 1)):
@@ -1214,7 +1254,8 @@ def main():
     report = process(entries, results, start, end, limit=args.max_races,
                      write=args.apply, max_seconds=args.max_seconds,
                      start_times=load_start_time_cache(), target_race_key=target,
-                     v2_append_guard=guard, v2_batch=args.v2_batch)
+                     v2_append_guard=guard, v2_batch=args.v2_batch,
+                     migration_acceptance=args.migration_acceptance)
     print(json.dumps(report, ensure_ascii=False))
 
 
