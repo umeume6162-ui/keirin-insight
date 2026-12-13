@@ -19,7 +19,7 @@ let response=original, status=200;
 const homeDay='2026-12-12', kiTrack='静岡', jraKey=homeDay+'-CHUKYO-11';
 const homeBoard={schema:'ki-daily-board-v1',verification:'source_sheet_unverified_do_not_treat_as_formal_PASS',windowStart:homeDay,windowEnd:homeDay,races:[{date:homeDay,track:kiTrack,trackCode:'38',race:8,className:'A3',expectedCount:7,entries:[],results:[]}]};
 const homeCoverage={schema:'jra-public-prediction-coverage-v1',reports:{[jraKey]:{state:'HOLD_UNKNOWN_IDENTITY',asOf:homeDay+'T12:00:00+09:00',expectedCount:14,missingIdCount:14,missingFormCount:0,heldFormCount:0}}};
-const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js','prediction-log.html','prediction-log.js','prediction-workbench.js']);
+const files=new Set(['saved-predictions.html','saved-predictions.js','site-ui.css','index.html','jra-coverage.html','verified-publication-guard-v138.js','daily-line-groups.js','prediction-log.html','prediction-log.js','prediction-workbench.js','race-detail-tabs.js']);
 const server=createServer(async(req,res)=>{
  try{
   const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1);
@@ -85,6 +85,15 @@ try{
      assert.equal(new URL(await menu.nth(1).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
      assert.equal(new URL(await menu.nth(2).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
      assert.equal(new URL(await menu.nth(4).getAttribute('href'),home.url()).searchParams.get('sport'),sport);
+     const detail=home.locator('#v2-race-tabs button');
+     assert.deepEqual(await detail.allTextContents(),['概要・出走表','分析・予想','確定結果','事後検証']);
+     for(const name of ['prediction','result','review','overview']){
+       await home.locator('[data-race-tab='+name+']').click();
+       assert.equal(await home.locator('[data-race-panel]:visible').count(),1);
+       assert.equal(await home.locator('#v2-'+name).isVisible(),true);
+       assert.equal(await home.locator('#one-race').inputValue(),selected);
+       assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     }
      const exactKey=sport==='ki'?homeDay+'|38|8':jraKey;
      assert.equal(new URL(await menu.nth(1).getAttribute('href'),home.url()).searchParams.get('raceId'),exactKey);
      await menu.nth(1).click();
@@ -130,6 +139,19 @@ try{
    await home.goto(url+'?sport=ki&raceId='+encodeURIComponent(homeDay+'|??|8'));
    await waitText(home,'#pv-output','レースID未確認');
    assert.equal(await home.locator('#pv-race').inputValue(),homeDay+'|??|8');
+ });
+ await check('V2 direct detail tab retains race and separates unavailable result',async()=>{
+   await home.goto(jraUrl+'&tab=result');
+   await home.waitForFunction(()=>!document.querySelector('#v2-result').hidden);
+   assert.equal(await home.locator('#race').inputValue(),jraKey);
+   await waitText(home,'#v2-result','正式結果公開フィードは未接続');
+   assert.equal(await home.locator('#request-panel').isVisible(),false);
+   await home.reload();
+   await home.waitForFunction(()=>!document.querySelector('#v2-result').hidden);
+   assert.equal(await home.locator('#race').inputValue(),jraKey);
+   await home.locator('#today').click();
+   assert.equal(await home.locator('#v2-race-tabs').isVisible(),false);
+   assert.equal(new URL(home.url()).searchParams.has('tab'),false);
  });
  await check('V2 homes no uncaught browser exceptions',async()=>assert.deepEqual(homeErrors,[]));
  await home.close();
