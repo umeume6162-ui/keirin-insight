@@ -91,6 +91,11 @@ on:
         required: false
         type: boolean
         default: false
+      independent_volume:
+        description: 'Owner-only read-only V2 quantity preview without legacy GAS tabs'
+        required: false
+        type: boolean
+        default: false
       official_profile:
         description: 'Owner-only read-only profile: URL | name | prefecture | period'
         required: false
@@ -108,8 +113,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Reject mixed or unauthorized manual profile requests
-        if: github.event_name == 'workflow_dispatch' && inputs.official_profile != '' && (inputs.preview_volume == true || github.ref != 'refs/heads/main' || github.actor != 'umeume6162-ui')
+      - name: Reject mixed or unauthorized manual requests
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          ((inputs.official_profile != '' && (inputs.preview_volume == true || inputs.independent_volume == true || github.ref != 'refs/heads/main' || github.actor != 'umeume6162-ui')) ||
+           (inputs.independent_volume == true && (inputs.preview_volume == true || github.ref != 'refs/heads/main' || github.actor != 'umeume6162-ui')))
         run: exit 1
       - uses: actions/checkout@v4
         with:
@@ -251,6 +259,32 @@ jobs:
       - name: Test integrated quantity source reconciliation offline
         run: PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --integrated-source-self-test
 
+      - name: Check independent quantity manual route isolation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path('.github/workflows/check-publication-feeds.yml').read_text()
+          # Inspect the actual route conditions, not a second scheduling system.
+          def condition(job):
+              body = source.split('\n  ' + job + ':\n', 1)[1]
+              return body.split('    if:', 1)[1].split('\n    runs-on:', 1)[0]
+          independent = condition('independent-volume-preview')
+          assert "github.ref == 'refs/heads/main'" in independent
+          assert "github.actor == 'umeume6162-ui'" in independent
+          assert "[preview-v2-volume-independent]" in independent
+          assert "github.event_name == 'workflow_dispatch' && inputs.independent_volume == true && inputs.preview_volume != true && inputs.official_profile == ''" in independent
+          assert "inputs.independent_volume != true" in condition('jra-volume-preview')
+          assert "inputs.independent_volume != true" in condition('official-profile-readonly')
+          assert "inputs.independent_volume != true" in condition('deployed')
+          rejection = source.split('      - name: Reject mixed or unauthorized manual requests', 1)[1].split('        run: exit 1', 1)[0]
+          assert "inputs.independent_volume == true && (inputs.preview_volume == true || github.ref != 'refs/heads/main' || github.actor != 'umeume6162-ui')" in rejection
+          assert "inputs.official_profile != '' && (inputs.preview_volume == true || inputs.independent_volume == true" in rejection
+          body = source.split('\n  independent-volume-preview:\n', 1)[1].split('\n  jra-readonly-probe:', 1)[0]
+          assert 'contents: read' in body and 'persist-credentials: false' in body
+          assert '--independent-volume-preview' in body and 'git diff --exit-code' in body
+          print('V2_INDEPENDENT_MANUAL_ROUTE_ISOLATION_OK')
+          PY
+
       - name: Check data volume history preservation
         run: |
           python - <<'PY'
@@ -285,7 +319,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-jra-volume]')) ||
-       (github.event_name == 'workflow_dispatch' && inputs.preview_volume == true && inputs.official_profile == ''))
+       (github.event_name == 'workflow_dispatch' && inputs.preview_volume == true && inputs.independent_volume != true && inputs.official_profile == ''))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -310,7 +344,8 @@ jobs:
   independent-volume-preview:
     if: >-
       github.ref == 'refs/heads/main' && github.actor == 'umeume6162-ui' &&
-      github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-v2-volume-independent]')
+      ((github.event_name == 'push' && contains(github.event.head_commit.message, '[preview-v2-volume-independent]')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.independent_volume == true && inputs.preview_volume != true && inputs.official_profile == ''))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -372,7 +407,7 @@ jobs:
 
   deployed:
     # Use current main for scheduled/manual checks or an explicitly tagged push.
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.official_profile == '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-pages]')))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.official_profile == '' && inputs.independent_volume != true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-pages]')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -429,7 +464,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' && github.actor == 'umeume6162-ui' &&
       ((github.event_name == 'push' && contains(github.event.head_commit.message, 'KI-Read-Official-Profile:')) ||
-       (github.event_name == 'workflow_dispatch' && inputs.official_profile != '' && inputs.preview_volume != true))
+       (github.event_name == 'workflow_dispatch' && inputs.official_profile != '' && inputs.preview_volume != true && inputs.independent_volume != true))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
