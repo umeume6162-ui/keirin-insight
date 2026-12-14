@@ -859,6 +859,22 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
             previous = old[sport][name]
             if item['total'] == previous['total'] and item['history'] != previous['history']:
                 item['change'] = 0
+    # asOf is the historical fallback for unmeasured sections, including V99.
+    # Update only the latest measured date and its explanatory display text.
+    # Never label the retained baseline as a fresh observation.
+    if old.get('latestVerifiedAt') and day < old['latestVerifiedAt']:
+        raise ValueError('latest quantity verification date regressed')
+    candidate['latestVerifiedAt'] = day
+    note_prefix = '件数を再集計した項目だけに'
+    note_matches = [i for i, note in enumerate(candidate['notes']) if note.startswith(note_prefix)]
+    if len(note_matches) != 1:
+        raise ValueError('quantity observation note missing or ambiguous')
+    candidate['notes'][note_matches[0]] = (
+        '件数を再集計した項目だけに個別の確認日を表示しています。'
+        '日付のない項目は旧基準日（'+old['asOf']+'）です。'
+        '品質指標の観測日は各履歴を参照してください。')
+    if candidate['asOf'] != old['asOf']:
+        raise ValueError('historical fallback date changed')
     from data_volume_history_guard import validate_candidate
     validate_candidate(old, candidate)
     validate_integrated_sources(old, candidate, ledger, formal, jra)
@@ -1246,6 +1262,15 @@ def integrated_source_self_test(root):
             assert candidate['jra']['pedigree']['total'] == 726
             assert candidate['ki']['results']['joinRate'][0]['history'][-1]['numerator'] == 5123
             assert candidate['quality']['jra'][1]['numerator'] == 277
+            assert candidate['latestVerifiedAt'] == observation_day
+            assert candidate['asOf'] == old['asOf']
+            assert candidate['ki']['form'] == old['ki']['form']
+            assert candidate['notes'][1:] == old['notes'][1:]
+            assert old['asOf'] in candidate['notes'][0]
+            assert '確認日：2026-12-05' not in candidate['notes'][0]
+            for sport, names in (('ki', ('cards','results','races','lines','identity','verifiedRiderResults')),
+                                 ('jra', ('results','horses','pedigree','tracks'))):
+                assert all(candidate[sport][name]['measuredOn'] == observation_day for name in names)
             rendered = summary_file.read_text(encoding='utf-8')
             for expected in ('| 競輪日次出走表 | 1,265 | R |',
                              '| 競輪日次出走行 | 8,955 | 行 |',
