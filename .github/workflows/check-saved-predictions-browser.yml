@@ -53,7 +53,8 @@ jobs:
           import {readFile} from 'node:fs/promises';
           import {createHash} from 'node:crypto';
           const base='https://umeume6162-ui.github.io/keirin-insight/';
-          const files=['saved-predictions.html','saved-predictions.js','saved-predictions-v1.json','index.html','jra-coverage.html','race-detail-tabs.js','site-ui.css'];
+          // Include all three formal-result display dependencies introduced/reused by PR #199.
+          const files=['saved-predictions.html','saved-predictions.js','saved-predictions-v1.json','index.html','jra-coverage.html','race-detail-tabs.js','site-ui.css','verified-race-selection.js','race-result-detail.html','verified-publication-guard-v138.js'];
           const digest=b=>createHash('sha256').update(b).digest('hex');
           for(const name of files){
             const expected=await readFile(name);
