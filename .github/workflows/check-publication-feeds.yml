@@ -253,6 +253,110 @@ jobs:
                 'literal_refs_only; comments may match; dynamic/indirect references not proven')
           PY
 
+      - name: Compare legacy result coverage with formal results (read-only)
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter, defaultdict
+          from pathlib import Path
+
+          fields = ('name', 'prefecture', 'period', 'finishRaw', 'riderClass',
+                    'winningMethod', 'startBackRaw', 'lastLapRaw')
+          key_fields = ('date', 'trackCode', 'race', 'number')
+
+          def index(data):
+              if data['schema'] != 'ki-rider-results-v1':
+                  raise ValueError('Unexpected result schema')
+              columns = data['columns']
+              if len(set(columns)) != len(columns) or not set(fields + key_fields) <= set(columns):
+                  raise ValueError('Unexpected result columns')
+              result = {}
+              for row in data['rows']:
+                  if len(row) != len(columns):
+                      raise ValueError('Unexpected result row width')
+                  item = dict(zip(columns, row))
+                  key = tuple(str(item[k]).strip() for k in key_fields)
+                  if not all(key) or key in result:
+                      raise ValueError('Invalid or duplicate result key')
+                  result[key] = item
+              if len(result) != data['summary']['rows']:
+                  raise ValueError('Result row count mismatch')
+              if len({k[:3] for k in result}) != data['summary']['races']:
+                  raise ValueError('Result race count mismatch')
+              return result
+
+          def compare(old, formal):
+              by_field = {f: Counter() for f in fields}
+              old_races, formal_races = defaultdict(set), defaultdict(set)
+              for key in old:
+                  old_races[key[:3]].add(key[3])
+              for key in formal:
+                  formal_races[key[:3]].add(key[3])
+              shared = old.keys() & formal.keys()
+              row_states = Counter()
+              race_states = defaultdict(set)
+              for key in shared:
+                  states = set()
+                  for f in fields:
+                      a, b = (str(row[key].get(f) or '').strip() for row in (old, formal))
+                      # Only whitespace in names is ignored. No alias, finish,
+                      # class or lap inference; blank is not verified agreement.
+                      if f == 'name':
+                          a, b = ''.join(a.split()), ''.join(b.split())
+                      state = ('bothBlank' if not a and not b else
+                               'legacyBlank' if not a else 'formalBlank' if not b else
+                               'match' if a == b else 'conflict')
+                      by_field[f][state] += 1
+                      states.add(state)
+                  row_state = ('conflict' if 'conflict' in states else
+                               'incomplete' if states - {'match'} else 'allPresentMatch')
+                  row_states[row_state] += 1
+                  race_states[key[:3]].add(row_state)
+              shared_races = old_races.keys() & formal_races.keys()
+              race_out = Counter()
+              for race in shared_races:
+                  if old_races[race] != formal_races[race]:
+                      race_out['carSetMismatch'] += 1
+                  elif 'conflict' in race_states[race]:
+                      race_out['fieldConflict'] += 1
+                  elif 'incomplete' in race_states[race]:
+                      race_out['incomplete'] += 1
+                  else:
+                      race_out['allPresentMatch'] += 1
+              assert sum(row_states.values()) == len(shared)
+              assert sum(race_out.values()) == len(shared_races)
+              assert all(sum(x.values()) == len(shared) for x in by_field.values())
+              return dict(legacyRows=len(old), formalRows=len(formal),
+                          sharedRows=len(shared), legacyOnlyRows=len(old.keys()-formal.keys()),
+                          formalOnlyRows=len(formal.keys()-old.keys()),
+                          legacyRaces=len(old_races), formalRaces=len(formal_races),
+                          sharedRaces=len(shared_races),
+                          legacyOnlyRaces=len(old_races.keys()-formal_races.keys()),
+                          formalOnlyRaces=len(formal_races.keys()-old_races.keys()),
+                          rowStates=dict(row_states), raceStates=dict(race_out),
+                          fields={k:dict(v) for k,v in by_field.items()},
+                          replacementAuthorized=False)
+
+          key = ('2026-01-01','25','1','1')
+          row = dict.fromkeys(fields, 'x')
+          test = compare({key:row}, {key:dict(row, name=' x ')})
+          assert test['rowStates'] == {'allPresentMatch':1}
+          test = compare({key:row}, {key:dict(row, lastLapRaw='')})
+          assert test['fields']['lastLapRaw'] == {'formalBlank':1}
+          assert test['raceStates'] == {'incomplete':1}
+          test = compare({key:row}, {key:dict(row, finishRaw='2', lastLapRaw='')})
+          assert test['rowStates'] == {'conflict':1}
+          assert test['raceStates'] == {'fieldConflict':1}
+          test = compare({key:row}, {key:row, (*key[:3],'2'):row})
+          assert test['raceStates'] == {'carSetMismatch':1}
+          assert test['formalOnlyRows'] == 1
+          assert not test['replacementAuthorized']
+          legacy = index(json.loads(Path('rider-results-feed-v1.json').read_text(encoding='utf-8')))
+          formal = index(json.loads(Path('verified-rider-results-feed-v1.json').read_text(encoding='utf-8')))
+          print('LEGACY_RESULT_COVERAGE', json.dumps(compare(legacy, formal), sort_keys=True))
+          print('P0_LEGACY_RESULT_COVERAGE_OK; aggregate comparison only, no replacement or source verification')
+          PY
+
       - name: Compare legacy line and ID coverage with formal feeds (read-only)
         run: |
           PYTHONDONTWRITEBYTECODE=1 python - <<'PY'
