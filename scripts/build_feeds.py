@@ -772,13 +772,31 @@ def jra_master_status_summary(status):
     return '\n'.join(lines) + '\n\n'
 
 
+def quantity_candidate_fingerprint(baseline_path, baseline_bytes, candidate):
+    """Read-only preflight; not a lock, a remote compare-and-swap, or publish permission."""
+    import hashlib
+    # A strict serialization round trip prevents non-JSON candidate values.
+    candidate_bytes = (json.dumps(candidate, ensure_ascii=False, indent=2,
+                                  allow_nan=False) + '\n').encode('utf-8')
+    if json.loads(candidate_bytes) != candidate:
+        raise ValueError('quantity candidate serialization mismatch')
+    # Even formatting-only changes indicate a different baseline version.
+    if baseline_path.read_bytes() != baseline_bytes:
+        raise ValueError('quantity baseline changed during preview; discard candidate')
+    return dict(baselineSha256=hashlib.sha256(baseline_bytes).hexdigest(),
+                candidateSha256=hashlib.sha256(candidate_bytes).hexdigest(),
+                baselineUnchanged=True)
+
+
 def preview_integrated_volume(secret, root, *, include_legacy=True):
     """Read-only integration preview; optionally retain legacy baseline without reading GAS-backed tabs."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
     from data_volume_history_guard import daily_quality_candidate, preserve
     from datetime import timedelta
-    old = json.loads((root / 'data-volume.json').read_text(encoding='utf-8'))
+    baseline_path = root / 'data-volume.json'
+    baseline_bytes = baseline_path.read_bytes()
+    old = json.loads(baseline_bytes)
     if old.get('schema') != 'race-data-volume-v1':
         raise ValueError('unexpected quantity schema')
     ledger = preview_ki_ledger_volume(secret, include_legacy=include_legacy)
@@ -878,6 +896,8 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
     from data_volume_history_guard import validate_candidate
     validate_candidate(old, candidate)
     validate_integrated_sources(old, candidate, ledger, formal, jra)
+    fingerprint = quantity_candidate_fingerprint(baseline_path, baseline_bytes, candidate)
+    print('QUANTITY_BASELINE_PREFLIGHT', json.dumps(fingerprint, sort_keys=True))
     # Other sections remain provisional until their full metric mapping is validated.
     print('INTEGRATED_VOLUME_PREVIEW', json.dumps(dict(
         dailyCandidateValidated=True, structuralPreflightPassed=True, formal=formal, jra=jra,
@@ -1294,8 +1314,37 @@ def integrated_source_self_test(root):
             assert repeated == candidate
             assert baseline_path.read_bytes() == fixture_bytes
             assert summary_file.read_text(encoding='utf-8') == rendered + rendered
+            fingerprint = quantity_candidate_fingerprint(baseline_path, fixture_bytes, repeated)
+            assert fingerprint == quantity_candidate_fingerprint(baseline_path, fixture_bytes, candidate)
+            assert fingerprint['baselineUnchanged']
+            # Simulate a concurrent formatting-only update during source reads.
+            # It must be left untouched, with no success summary for the stale candidate.
+            concurrent_bytes = fixture_bytes + b'\n'
+            def concurrent_read(_secret):
+                baseline_path.write_bytes(concurrent_bytes)
+                return observed_jra
+            with patch(__name__+'.preview_jra_volume', side_effect=concurrent_read):
+                try:
+                    preview_integrated_volume('offline-fixture',scratch,include_legacy=False)
+                except ValueError as exc:
+                    assert 'quantity baseline changed during preview' in str(exc)
+                else:
+                    raise AssertionError('concurrent baseline accepted')
+            assert baseline_path.read_bytes() == concurrent_bytes
+            assert summary_file.read_text(encoding='utf-8') == rendered + rendered
+            # Restore only this temporary fixture and verify byte-identical recovery.
+            baseline_path.write_bytes(fixture_bytes)
+            assert baseline_path.read_bytes() == fixture_bytes
+            assert quantity_candidate_fingerprint(baseline_path, fixture_bytes, candidate) == fingerprint
+            try:
+                quantity_candidate_fingerprint(baseline_path, fixture_bytes, {'invalid':float('nan')})
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('non-JSON candidate accepted')
             assert sorted(x.name for x in scratch.iterdir()) == ['actions-summary.md','data-volume.json']
         assert (root/'data-volume.json').read_bytes() == original_bytes
+    print('P0_QUANTITY_BASELINE_CONFLICT_REPLAY_OK; stale candidate rejected, fixture bytes preserved and restored')
     print('P0_INDEPENDENT_SUMMARY_REPLAY_OK; aggregate-only job summary, unknown status retained, repeat stable')
     print('P0_INDEPENDENT_FULL_CANDIDATE_REPLAY_OK; recorded aggregates, history preserved, stable repeat, no publication')
 
