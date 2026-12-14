@@ -872,11 +872,14 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
     if summary_path:
         rows = [
             ('競輪日次出走表', entries['races'], 'R'),
-            ('競輪日次結果', results['rows'], '行'),
+            ('競輪日次出走行', entries['rows'], '行'),
+            ('競輪日次結果', results['races'], 'R'),
+            ('競輪日次結果行', results['rows'], '行'),
             ('競輪正式選手結果', formal['riderRows'], '行'),
             ('競輪正式結果', formal['races'], 'R'),
             ('競輪正式ライン', formal['lines'], 'R'),
             ('競輪正式選手ID', formal['identity'], '人'),
+            ('競馬全レース台帳', jra['headcount']['denominator'], 'R'),
             ('競馬出走馬成績', jra['totals']['results'], '行'),
             ('競馬馬マスター', jra['totals']['horses'], '頭'),
             ('競馬血統', jra['totals']['pedigree'], '頭'),
@@ -1206,6 +1209,9 @@ def integrated_source_self_test(root):
                                  [('騎手',3837),('調教師',3837),('走破時計',3815),('上がり3F',3751),
                                   ('馬ID',1422),('血統充足',78),('馬マスター結合',672)]},
                         headcount=counts(266,277), adjusted=counts(277,277),
+                        # Synthetic status partition; these are not observed status totals.
+                        masterStatus=dict(officialRecorded=44, workRecorded=61, hold=100,
+                                          unknown=522, total=727, independentlyVerified=None),
                         period=dict(first='2026-11-07',last='2026-12-12',days=13))
     # The JRA period above is only a fixture for the observed race ledger range;
     # production calculates the result-linked event dates independently.
@@ -1223,7 +1229,8 @@ def integrated_source_self_test(root):
         baseline_path = scratch/'data-volume.json'
         original_bytes = (root/'data-volume.json').read_bytes()
         baseline_path.write_bytes(original_bytes)
-        with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': ''}), \
+        summary_file = scratch/'actions-summary.md'
+        with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': str(summary_file)}), \
              patch(__name__+'.datetime', ReplayClock), \
              patch(__name__+'.preview_ki_ledger_volume', return_value=observed_ledger) as read_ki, \
              patch(__name__+'.preview_ki_verified_volume', return_value=observed_formal), \
@@ -1239,6 +1246,19 @@ def integrated_source_self_test(root):
             assert candidate['jra']['pedigree']['total'] == 726
             assert candidate['ki']['results']['joinRate'][0]['history'][-1]['numerator'] == 5123
             assert candidate['quality']['jra'][1]['numerator'] == 277
+            rendered = summary_file.read_text(encoding='utf-8')
+            for expected in ('| 競輪日次出走表 | 1,265 | R |',
+                             '| 競輪日次出走行 | 8,955 | 行 |',
+                             '| 競輪日次結果 | 725 | R |',
+                             '| 競輪日次結果行 | 5,123 | 行 |',
+                             '| 競馬全レース台帳 | 277 | R |',
+                             '| 競馬出走馬成績 | 3,837 | 行 |',
+                             '| V99原本有効 | 未読取 | 行 |',
+                             '| 独立原典照合済み | 不明 | 不明 |',
+                             '| 再照合保留 | 100 / 727 |',
+                             '正式公開書込：無効（読み取り専用）'):
+                assert expected in rendered, expected
+            assert 'offline-fixture' not in rendered
             from data_volume_history_guard import preserve, validate_candidate
             preserve(old,candidate)
             validate_candidate(old,candidate)
@@ -1248,8 +1268,10 @@ def integrated_source_self_test(root):
             repeated = preview_integrated_volume('offline-fixture',scratch,include_legacy=False)
             assert repeated == candidate
             assert baseline_path.read_bytes() == fixture_bytes
-            assert sorted(x.name for x in scratch.iterdir()) == ['data-volume.json']
+            assert summary_file.read_text(encoding='utf-8') == rendered + rendered
+            assert sorted(x.name for x in scratch.iterdir()) == ['actions-summary.md','data-volume.json']
         assert (root/'data-volume.json').read_bytes() == original_bytes
+    print('P0_INDEPENDENT_SUMMARY_REPLAY_OK; aggregate-only job summary, unknown status retained, repeat stable')
     print('P0_INDEPENDENT_FULL_CANDIDATE_REPLAY_OK; recorded aggregates, history preserved, stable repeat, no publication')
 
     print('INTEGRATED_SOURCE_SELF_TEST_OK')
