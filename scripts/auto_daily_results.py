@@ -72,6 +72,12 @@ RIDER_NAME_ALIASES = {
     # Official profile read; result search snippet corroborates name/prefecture/period.
     # Live full-field retry remains required; no formal identity registration here.
     "平沢秀信": "平澤秀信",
+    # 2026-12-14 P0 name-only HOLD, run 49176817201, 12/13 立川3R car 3.
+    # Stored Tospo entry 駒寿 直人 / 福岡 / 129; same-key legacy result 駒壽 直人 / 福岡 / 129.
+    # Existing verified rider results 2026-10-03|31|2 car 5 and 2026-11-05|81|3 car 4
+    # both record 駒壽 直人 / 福岡 / 129. No new profile or result retrieval; no ID registration.
+    # Exact full-name spelling equivalence only. Live full-field acceptance remains required.
+    "駒寿直人": "駒壽直人",
 }
 
 
@@ -808,6 +814,7 @@ def self_test():
         ("斎木 翔多", "齋木翔多", "静岡", "115"),
         ("桜木 雄太", "櫻木雄太", "福岡", "123"),
         ("平沢 秀信", "平澤秀信", "北海道", "73"),
+        ("駒寿 直人", "駒壽直人", "福岡", "129"),
     ):
         alias_entries = [list(row) for row in records]
         alias_entries[0][6:9] = [display_name, prefecture, period]
@@ -831,7 +838,8 @@ def self_test():
             assert held["results"][0]["reasonCode"] == "ENTRY_RIDER_IDENTITY_MISMATCH"
             assert held["results"][0]["identityMismatch"] == {"car": 1, "fields": [field]}
     assert canonical_rider_name("平沢別人") != canonical_rider_name("平澤別人")
-    print("SELF_TEST_OK: three exact aliases through full candidate and no-write mismatch checks")
+    assert canonical_rider_name("駒寿別人") != canonical_rider_name("駒壽別人")
+    print("SELF_TEST_OK: four exact aliases through full candidate and no-write mismatch checks")
     guest_observation = {**left, "results": [dict(x) for x in riders]}
     guest_row = guest_observation["results"][0]
     guest_row.update(prefecture="", period="", invitedEvidence=dict(
