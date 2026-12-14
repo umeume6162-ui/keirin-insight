@@ -1185,6 +1185,73 @@ def integrated_source_self_test(root):
         except ValueError:
             continue
         raise AssertionError('source mismatch accepted: '+kind)
+    # Replay the recorded 2026-12-14 aggregate observation (PR200 comment
+    # 7697470627), not a live Sheets read or a new publication observation.
+    # Exercise the complete candidate builder, rather than validating old
+    # published totals against a source fixture derived from those same totals.
+    from unittest.mock import patch
+    from tempfile import TemporaryDirectory
+    def counts(n, d):
+        return dict(numerator=n, denominator=d)
+    observed_ledger = dict(
+        ledgers={'KI｜日次出走表': dict(rows=8955, races=1265, first='2026-11-23', last='2026-12-15', days=23),
+                 'KI｜日次結果': dict(rows=5123, races=725, first='2026-11-23', last='2026-12-14', days=22)},
+        lineField=counts(3924,8955), identityJoin=counts(5123,5123))
+    observed_formal = dict(races=355, lines=307, identity=432, riderRows=2487,
+                           lineJoin=counts(279,355), idRowJoin=counts(695,2487),
+                           idPersonJoin=counts(334,1525),
+                           period=preview_ki_verified_volume(root)['period'])
+    observed_jra = dict(totals=dict(results=3837,horses=727,pedigree=726,tracks=60),
+                        quality={field: counts(n,3837) for field,n in
+                                 [('騎手',3837),('調教師',3837),('走破時計',3815),('上がり3F',3751),
+                                  ('馬ID',1422),('血統充足',78),('馬マスター結合',672)]},
+                        headcount=counts(266,277), adjusted=counts(277,277),
+                        period=dict(first='2026-11-07',last='2026-12-12',days=13))
+    # The JRA period above is only a fixture for the observed race ledger range;
+    # production calculates the result-linked event dates independently.
+    from datetime import timedelta
+    observation_day = max(datetime.now(timezone(timedelta(hours=9))).date().isoformat(),
+                          old['asOf'], '2026-12-14')
+    # Freeze the observation date across both passes, including at JST midnight.
+    real_datetime = datetime
+    class ReplayClock(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return real_datetime.fromisoformat(observation_day+'T12:00:00+09:00').astimezone(tz)
+    with TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        baseline_path = scratch/'data-volume.json'
+        original_bytes = (root/'data-volume.json').read_bytes()
+        baseline_path.write_bytes(original_bytes)
+        with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': ''}), \
+             patch(__name__+'.datetime', ReplayClock), \
+             patch(__name__+'.preview_ki_ledger_volume', return_value=observed_ledger) as read_ki, \
+             patch(__name__+'.preview_ki_verified_volume', return_value=observed_formal), \
+             patch(__name__+'.preview_jra_volume', return_value=observed_jra):
+            candidate = preview_integrated_volume('offline-fixture',scratch,include_legacy=False)
+            read_ki.assert_called_once_with('offline-fixture',include_legacy=False)
+            assert baseline_path.read_bytes() == original_bytes
+            assert candidate['ki']['cards']['total'] == 1265
+            assert candidate['ki']['results']['total'] == 5123
+            assert candidate['ki']['cards']['missing'][0]['count'] == 5031
+            assert candidate['ki']['form'] == old['ki']['form']
+            assert candidate['jra']['results']['total'] == 3837
+            assert candidate['jra']['pedigree']['total'] == 726
+            assert candidate['ki']['results']['joinRate'][0]['history'][-1]['numerator'] == 5123
+            assert candidate['quality']['jra'][1]['numerator'] == 277
+            from data_volume_history_guard import preserve, validate_candidate
+            preserve(old,candidate)
+            validate_candidate(old,candidate)
+            # Only the temporary fixture baseline is replaced, never the repository.
+            baseline_path.write_text(json.dumps(candidate,ensure_ascii=False),encoding='utf-8')
+            fixture_bytes = baseline_path.read_bytes()
+            repeated = preview_integrated_volume('offline-fixture',scratch,include_legacy=False)
+            assert repeated == candidate
+            assert baseline_path.read_bytes() == fixture_bytes
+            assert sorted(x.name for x in scratch.iterdir()) == ['data-volume.json']
+        assert (root/'data-volume.json').read_bytes() == original_bytes
+    print('P0_INDEPENDENT_FULL_CANDIDATE_REPLAY_OK; recorded aggregates, history preserved, stable repeat, no publication')
+
     print('INTEGRATED_SOURCE_SELF_TEST_OK')
 
 
