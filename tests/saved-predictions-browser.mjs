@@ -194,7 +194,8 @@ try{
    try{
      const r=formalRace, day=r.date, code=r.key.split('|')[1];
      homeBoard.windowStart=[homeDay,day].sort()[0];homeBoard.windowEnd=[homeDay,day].sort().at(-1);
-     homeBoard.races.push({date:day,track:r.track,trackCode:code,race:Number(r.race),className:'',expectedCount:r.size,entries:[],results:[]});
+     const dailyRace={key:[day,r.track,Number(r.race)].join('|'),date:day,track:r.track,trackCode:code,race:Number(r.race),className:'',expectedCount:r.size,entries:[],results:[]};
+     homeBoard.races.push(dailyRace);
      const exact=homeOrigin+'/index.html?'+new URLSearchParams({day,track:r.track,race:r.race});
      const before=formalRequests;
      await home.goto(exact);
@@ -204,6 +205,16 @@ try{
      await waitText(home,'#v2-verified-status','Kドリームス単一原本確認済み');
      assert.equal(await home.locator('#v2-verified-table tbody tr').count(),r.size);
      assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
+     // Both existing key formats must resolve to the same canonical result and prediction links.
+     for(const key of [[day,r.track,Number(r.race)].join('|'),r.key]){
+       dailyRace.key=key;
+       await home.goto(exact+'&tab=result');
+       await waitText(home,'#v2-verified-status','Kドリームス単一原本確認済み');
+       assert.equal(await home.locator('#v2-verified-table tbody tr').count(),r.size);
+       assert.equal(new URL(await home.locator('#v2-formal-result-link').getAttribute('href'),home.url()).searchParams.get('key'),r.key);
+       assert.equal(new URL(await home.locator('#v2-detail-saved').getAttribute('href'),home.url()).searchParams.get('raceId'),r.key);
+       assert.equal(await home.locator('#v2-daily-result-table tbody tr').count(),0);
+     }
      await home.goto(homeOrigin+'/race-result-detail.html?'+new URLSearchParams({key:r.key}));
      await waitText(home,'#status','Kドリームス単一原本確認済み');
      assert.equal(await home.locator('#content table').first().locator('tbody tr').count(),r.size);
