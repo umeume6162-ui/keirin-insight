@@ -253,6 +253,107 @@ jobs:
                 'literal_refs_only; comments may match; dynamic/indirect references not proven')
           PY
 
+      - name: Compare legacy line and ID coverage with formal feeds (read-only)
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.build_feeds import id_key
+
+          def load(name, schema, field):
+              data = json.loads(Path(name).read_text(encoding='utf-8'))
+              if data['schema'] != schema or not isinstance(data[field], list):
+                  raise ValueError('Unexpected migration audit schema: ' + name)
+              return data[field]
+
+          def unique(rows, key):
+              indexed = {}
+              for row in rows:
+                  k = key(row)
+                  if k in indexed:
+                      raise ValueError('Ambiguous migration comparison key')
+                  indexed[k] = row
+              return indexed
+
+          def compare_ids(old, formal):
+              old_ids = unique(old, lambda r: r['id'])
+              formal_ids = unique(formal, lambda r: r['id'])
+              unique(old, id_key)
+              formal_people = unique(formal, id_key)
+              out = dict(legacy=len(old_ids), formal=len(formal_ids), matched=0,
+                         missing=0, identityConflict=0, otherIdConflict=0)
+              for rid, row in old_ids.items():
+                  newer = formal_ids.get(rid)
+                  other = formal_people.get(id_key(row))
+                  if other is not None and other['id'] != rid:
+                      out['otherIdConflict'] += 1
+                  if newer is None:
+                      out['missing'] += 1
+                  elif all(id_key(row)) and id_key(row) == id_key(newer):
+                      out['matched'] += 1
+                  else:
+                      out['identityConflict'] += 1
+              assert out['legacy'] == out['matched'] + out['missing'] + out['identityConflict']
+              return out
+
+          def compare_lines(old, formal):
+              # Legacy records have no canonical trackCode: use date/venue/R
+              # only as a comparison candidate, never as a formal ID proof.
+              key = lambda r: (r['date'], r['track'], int(r['race']))
+              old_races, formal_races = unique(old, key), unique(formal, key)
+              out = dict(legacyRaces=len(old_races), formalRaces=len(formal_races),
+                         commonRaces=0, missingRaces=0, carStructureMismatch=0,
+                         comparedCars=0, lineupMatch=0, identityMatch=0,
+                         identityIncomplete=0, identityConflict=0)
+              for k, row in old_races.items():
+                  newer = formal_races.get(k)
+                  if newer is None:
+                      out['missingRaces'] += 1
+                      continue
+                  out['commonRaces'] += 1
+                  a = unique(row['riders'], lambda r: int(r['number']))
+                  b = unique(newer['riders'], lambda r: int(r['number']))
+                  if set(a) != set(b):
+                      out['carStructureMismatch'] += 1
+                      continue
+                  for n, r in a.items():
+                      out['comparedCars'] += 1
+                      s = b[n]
+                      out['lineupMatch'] += int(r['line'] == s['line'])
+                      if not all(id_key(r)) or not all(id_key(s)):
+                          out['identityIncomplete'] += 1
+                      elif id_key(r) == id_key(s):
+                          out['identityMatch'] += 1
+                      else:
+                          out['identityConflict'] += 1
+              assert out['comparedCars'] == sum(out[k] for k in ('identityMatch', 'identityIncomplete', 'identityConflict'))
+              return out
+
+          # Synthetic boundary cases: same number is not proof of identity;
+          # missing prefecture/period is incomplete, not a mismatch or match.
+          rider = dict(id='000001', name='試験', prefecture='東京', period='100', number=1, line=[1])
+          changed = dict(rider, name='別人')
+          incomplete = dict(rider, prefecture='')
+          assert compare_ids([rider], [rider])['matched'] == 1
+          assert compare_ids([rider], [])['missing'] == 1
+          assert compare_ids([rider], [changed])['identityConflict'] == 1
+          assert compare_ids([rider], [dict(rider, id='000002')])['otherIdConflict'] == 1
+          race = dict(date='2026-11-21', track='福井', race=4, riders=[rider])
+          result = compare_lines([dict(race, riders=[incomplete])], [race])
+          assert result['lineupMatch'] == result['identityIncomplete'] == 1
+          assert result['identityMatch'] == result['identityConflict'] == 0
+          assert compare_lines([race], [])['missingRaces'] == 1
+          assert compare_lines([race], [dict(race, riders=[])])['carStructureMismatch'] == 1
+
+          ids = compare_ids(load('rider-ids-feed-v1.json', 'ki-official-rider-ids-v1', 'riders'),
+                            load('verified-rider-ids-feed-v1.json', 'ki-official-rider-ids-v1', 'riders'))
+          lines = compare_lines(load('line-snapshots-feed-v1.json', 'ki-line-snapshots-v1', 'races'),
+                                load('verified-line-snapshots-feed-v1.json', 'ki-line-snapshots-v1', 'races'))
+          print('LEGACY_ID_COVERAGE', json.dumps(ids, sort_keys=True))
+          print('LEGACY_LINE_COVERAGE', json.dumps(lines, sort_keys=True))
+          print('LEGACY_MIGRATION_COVERAGE_ONLY; no replacement, publication, source acquisition or GAS stop authorization')
+          PY
+
       - name: Check Python syntax without writing bytecode
         run: python -c "import ast; from pathlib import Path; ast.parse(Path('scripts/build_feeds.py').read_text(encoding='utf-8'))"
 
