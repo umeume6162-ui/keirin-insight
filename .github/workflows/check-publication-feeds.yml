@@ -255,10 +255,11 @@ jobs:
 
       - name: Compare legacy result coverage with formal results (read-only)
         run: |
-          python - <<'PY'
+          PYTHONDONTWRITEBYTECODE=1 python - <<'PY'
           import json
           from collections import Counter, defaultdict
           from pathlib import Path
+          from scripts.build_feeds import id_key
 
           fields = ('name', 'prefecture', 'period', 'finishRaw', 'riderClass',
                     'winningMethod', 'startBackRaw', 'lastLapRaw')
@@ -295,6 +296,8 @@ jobs:
               shared = old.keys() & formal.keys()
               row_states = Counter()
               race_states = defaultdict(set)
+              prefecture_diagnostic = Counter()
+              finish_diagnostic = Counter()
               for key in shared:
                   states = set()
                   for f in fields:
@@ -308,6 +311,19 @@ jobs:
                                'match' if a == b else 'conflict')
                       by_field[f][state] += 1
                       states.add(state)
+                      if state == 'conflict' and f == 'prefecture':
+                          old_key, new_key = (id_key(row[key]) for row in (old, formal))
+                          # Reuse existing identity comparison only as a diagnostic.
+                          # Never replace the original value or erase a raw conflict.
+                          label = ('existingIdentityKeyMatch' if all(old_key) and old_key == new_key
+                                   else 'requiresReview')
+                          prefecture_diagnostic[label] += 1
+                      if state == 'conflict' and f == 'finishRaw':
+                          # No raw values or individual row identifiers in logs.
+                          label = ('bothNumeric' if a.isdecimal() and b.isdecimal() else
+                                   'numericVsNonNumeric' if a.isdecimal() != b.isdecimal()
+                                   else 'bothNonNumeric')
+                          finish_diagnostic[label] += 1
                   row_state = ('conflict' if 'conflict' in states else
                                'incomplete' if states - {'match'} else 'allPresentMatch')
                   row_states[row_state] += 1
@@ -326,6 +342,8 @@ jobs:
               assert sum(row_states.values()) == len(shared)
               assert sum(race_out.values()) == len(shared_races)
               assert all(sum(x.values()) == len(shared) for x in by_field.values())
+              assert sum(prefecture_diagnostic.values()) == by_field['prefecture']['conflict']
+              assert sum(finish_diagnostic.values()) == by_field['finishRaw']['conflict']
               return dict(legacyRows=len(old), formalRows=len(formal),
                           sharedRows=len(shared), legacyOnlyRows=len(old.keys()-formal.keys()),
                           formalOnlyRows=len(formal.keys()-old.keys()),
@@ -335,6 +353,8 @@ jobs:
                           formalOnlyRaces=len(formal_races.keys()-old_races.keys()),
                           rowStates=dict(row_states), raceStates=dict(race_out),
                           fields={k:dict(v) for k,v in by_field.items()},
+                          prefectureConflictDiagnostic=dict(prefecture_diagnostic),
+                          finishConflictDiagnostic=dict(finish_diagnostic),
                           replacementAuthorized=False)
 
           key = ('2026-01-01','25','1','1')
@@ -351,9 +371,23 @@ jobs:
           assert test['raceStates'] == {'carSetMismatch':1}
           assert test['formalOnlyRows'] == 1
           assert not test['replacementAuthorized']
+          test = compare({key:dict(row, prefecture='神奈')},
+                         {key:dict(row, prefecture='神奈川')})
+          assert test['prefectureConflictDiagnostic'] == {'existingIdentityKeyMatch':1}
+          assert test['fields']['prefecture'] == {'conflict':1}
+          assert test['rowStates'] == {'conflict':1}
+          test = compare({key:dict(row, prefecture='東京', finishRaw='1')},
+                         {key:dict(row, prefecture='大阪', finishRaw='失格')})
+          assert test['prefectureConflictDiagnostic'] == {'requiresReview':1}
+          assert test['finishConflictDiagnostic'] == {'numericVsNonNumeric':1}
+          test = compare({key:dict(row, finishRaw='1')}, {key:dict(row, finishRaw='2')})
+          assert test['finishConflictDiagnostic'] == {'bothNumeric':1}
+          test = compare({key:dict(row, finishRaw='失')}, {key:dict(row, finishRaw='失格')})
+          assert test['finishConflictDiagnostic'] == {'bothNonNumeric':1}
           legacy = index(json.loads(Path('rider-results-feed-v1.json').read_text(encoding='utf-8')))
           formal = index(json.loads(Path('verified-rider-results-feed-v1.json').read_text(encoding='utf-8')))
           print('LEGACY_RESULT_COVERAGE', json.dumps(compare(legacy, formal), sort_keys=True))
+          print('P0_LEGACY_RESULT_CONFLICT_DIAGNOSTIC_OK; raw conflicts retained, no authority change')
           print('P0_LEGACY_RESULT_COVERAGE_OK; aggregate comparison only, no replacement or source verification')
           PY
 
