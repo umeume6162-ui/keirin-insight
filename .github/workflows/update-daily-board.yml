@@ -286,9 +286,29 @@ jobs:
           assert 'Missing or invalid validated exact retry key; no result writes' in intake
           assert intake.index('Missing or invalid validated exact retry key') < intake.index('python scripts/auto_daily_results.py --apply')
           print('EXACT_RETRY_FAIL_CLOSED_GUARDS_OK')
-          scheduled = [line for line in intake.splitlines() if 'python scripts/auto_daily_results.py --apply --v2-batch' in line]
-          assert len(scheduled) == 1 and '--migration-acceptance --max-races 1 --max-seconds 720 --lookback-days 1' in scheduled[0], scheduled
-          print('P0_SCHEDULED_RESULT_SCOPE_OK')
+          # Exercise the real scheduled branch with a fail-on-call Python stub.
+          # No synthetic zero counts: an intentionally unattempted intake is NOT_RUN.
+          import os, subprocess, tempfile, textwrap
+          body = textwrap.dedent(intake.split('        run: |\n', 1)[1])
+          body = body.replace(chr(36) + '{{ github.event_name }}', 'schedule')
+          with tempfile.TemporaryDirectory() as tmp:
+              stub = Path(tmp) / 'python'
+              stub.write_text('#!/bin/sh\necho UNEXPECTED_PYTHON_CALL >&2\nexit 91\n')
+              stub.chmod(0o755)
+              summary = Path(tmp) / 'summary'
+              result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', body],
+                  env={**os.environ, 'PATH': tmp + os.pathsep + os.environ['PATH'],
+                       'GITHUB_STEP_SUMMARY': str(summary), 'EXACT_RETRY_REQUESTED': 'false'},
+                  capture_output=True, text=True)
+              assert result.returncode == 0 and 'UNEXPECTED_PYTHON_CALL' not in result.stderr, result.stderr
+              assert 'P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE; source_acquisition=NOT_RUN; writes=0' in summary.read_text()
+          assert '--migration-acceptance' not in intake
+          assert 'python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE"' in intake
+          assert 'python scripts/auto_daily_results.py --apply --max-races 48' in intake
+          for name in ('Build daily board', 'Archive daily observations by race date'):
+              block = text.split('      - name: ' + name + '\n', 1)[1].split('\n      - name:', 1)[0]
+              assert "github.event_name == 'schedule'" in block
+          print('P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE_GUARD_OK')
           assert "if: github.event_name != 'workflow_dispatch' || !inputs.historical_metric_acceptance" in text
           metric = text.split('  metric_acceptance:\n', 1)[1]
           assert "if: github.event_name == 'workflow_dispatch' && inputs.historical_metric_acceptance" in metric
@@ -596,6 +616,12 @@ jobs:
           EXACT_RETRY_REQUESTED: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Keirin-Retry-Race') }}
         run: |
           set -o pipefail
+          # The bounded migration proof is accepted (see V4 and V2 design).
+          # Retain the existing schedule and downstream board refresh.
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE; source_acquisition=NOT_RUN; writes=0" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$EXACT_RETRY_REQUESTED" = true ]; then
             if ! [[ "$EXACT_RETRY_KEY" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}\|[0-9]{2}\|([1-9]|1[0-2])$ ]]; then
               echo "::error::Missing or invalid validated exact retry key; no result writes"
@@ -617,9 +643,6 @@ jobs:
             else
               python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE" --max-races 12 --max-seconds 720 | tee /tmp/ki-daily-result-intake.json
             fi
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "P0 migration acceptance: one full-new race today/yesterday; prove scheduled V2 append, reread and publish; no partial repair" | tee -a "$GITHUB_STEP_SUMMARY"
-            python scripts/auto_daily_results.py --apply --v2-batch --migration-acceptance --max-races 1 --max-seconds 720 --lookback-days 1 | tee /tmp/ki-daily-result-intake.json
           else
             python scripts/auto_daily_results.py --apply --max-races 48 --max-seconds 720 --lookback-days 7 | tee /tmp/ki-daily-result-intake.json
           fi
