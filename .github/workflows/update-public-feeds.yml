@@ -13,6 +13,8 @@ concurrency:
   queue: max
 jobs:
   update:
+    # Connected legacy reads/publication are main-only, including manual runs.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
