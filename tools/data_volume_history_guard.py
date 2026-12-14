@@ -263,7 +263,90 @@ def preflight_self_test():
         raise AssertionError('invalid candidate accepted: '+kind)
 
 
+def git_publication_rehearsal():
+    """Offline Git transport rehearsal; never uses the production repo or remote."""
+    import subprocess
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        remote = root / 'remote.git'
+        first = root / 'first'
+        second = root / 'second'
+        def git(path, *args, expect=True):
+            result = subprocess.run(['git', '-C', str(path), *args],
+                                    capture_output=True, check=False)
+            if (result.returncode == 0) != expect:
+                raise AssertionError('unexpected fixture git status: ' + args[0])
+            return result.stdout
+        def configure(path):
+            git(path, 'config', 'user.name', 'Offline rehearsal')
+            git(path, 'config', 'user.email', 'fixture@example.invalid')
+            git(path, 'config', 'commit.gpgsign', 'false')
+        def head(path):
+            return git(path, 'rev-parse', 'HEAD').strip()
+        def remote_head():
+            return git(remote, 'rev-parse', 'refs/heads/main').strip()
+        def remote_quantity():
+            return git(remote, 'show', 'refs/heads/main:data-volume.json')
+        def commit_quantity(path, contents, message):
+            (path / 'data-volume.json').write_bytes(contents)
+            git(path, 'add', '--', 'data-volume.json')
+            assert git(path, 'diff', '--cached', '--name-only').splitlines() == [b'data-volume.json']
+            git(path, 'commit', '-m', message)
+            assert git(path, 'diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').splitlines() == [b'data-volume.json']
+            return head(path)
+
+        git(root, 'init', '--bare', '--initial-branch=main', str(remote))
+        git(root, 'clone', str(remote), str(first))
+        configure(first)
+        baseline = b'{"fixture":1}\n'
+        candidate = b'{"fixture":2}\n'
+        concurrent = b'{"fixture":3}\n'
+        (first / 'data-volume.json').write_bytes(baseline)
+        (first / 'unrelated.txt').write_bytes(b'unchanged\n')
+        git(first, 'add', '--', 'data-volume.json', 'unrelated.txt')
+        git(first, 'commit', '-m', 'fixture baseline')
+        git(first, 'push', 'origin', 'HEAD:refs/heads/main')
+        initial = remote_head()
+        git(root, 'clone', str(remote), str(second))
+        configure(second)
+        # Prepare two competing commits from the identical baseline.
+        publication = commit_quantity(first, candidate, 'fixture publish')
+        stale = commit_quantity(second, concurrent, 'fixture competing publish')
+        assert publication != stale
+        assert git(first, 'rev-parse', 'HEAD^').strip() == initial
+        assert git(second, 'rev-parse', 'HEAD^').strip() == initial
+        git(first, 'push', 'origin', 'HEAD:refs/heads/main')
+        assert remote_head() == publication and remote_quantity() == candidate
+        git(second, 'push', 'origin', 'HEAD:refs/heads/main', expect=False)
+        assert remote_head() == publication and remote_quantity() == candidate
+
+        # Exact recovery as a NEW commit, never reset/force the remote.
+        recovery = commit_quantity(first, baseline, 'fixture recover baseline')
+        git(first, 'push', 'origin', 'HEAD:refs/heads/main')
+        assert remote_head() == recovery and remote_quantity() == baseline
+        assert git(remote, 'show', 'refs/heads/main:unrelated.txt') == b'unchanged\n'
+
+        # A concurrent newer publication wins over an already-prepared rollback.
+        git(second, 'fetch', 'origin', 'main')
+        git(second, 'reset', '--hard', 'origin/main')  # disposable fixture only
+        publication = commit_quantity(first, candidate, 'fixture publish again')
+        git(first, 'push', 'origin', 'HEAD:refs/heads/main')
+        git(second, 'fetch', 'origin', 'main')
+        git(second, 'reset', '--hard', 'origin/main')  # disposable fixture only
+        recovery = commit_quantity(first, baseline, 'fixture stale recovery')
+        newer = commit_quantity(second, concurrent, 'fixture newer publication')
+        git(second, 'push', 'origin', 'HEAD:refs/heads/main')
+        git(first, 'push', 'origin', 'HEAD:refs/heads/main', expect=False)
+        assert remote_head() == newer and remote_quantity() == concurrent
+        assert git(remote, 'show', 'refs/heads/main:unrelated.txt') == b'unchanged\n'
+        assert git(remote, 'show', initial.decode() + ':data-volume.json') == baseline
+    print('P0_QUANTITY_GIT_REHEARSAL_OK; normal push rejects stale publish and rollback, fixture recovery exact')
+
+
 def self_test():
+    git_publication_rehearsal()
     preflight_self_test()
     observation_self_test()
     candidate_self_test()
