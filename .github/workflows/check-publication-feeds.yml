@@ -277,6 +277,7 @@ jobs:
           assert len(feeds) == 12
           base = 'https://umeume6162-ui.github.io/keirin-insight/'
           sample = 'daily-history/2026-12-01.json'
+          recent = 'daily-history/2026-12-02.json'
           current = Path.cwd()
           class Response(io.BytesIO):
               def __init__(self, data, url):
@@ -289,11 +290,13 @@ jobs:
               try:
                   os.chdir(tmp)
                   Path('daily-history').mkdir()
-                  for name in (*feeds, sample):
-                      Path(name).write_text(json.dumps({'windowStart':'2026-12-02'}), encoding='utf-8')
+                  for name in (*feeds, sample, recent):
+                      Path(name).write_text(json.dumps({'windowStart':'2026-12-02', 'targetDate':'2026-12-03'}), encoding='utf-8')
                   Path('data-feed.html').write_bytes(b'<html>archive fixture</html>')
-                  for mode in ('match', 'html_retry', 'html_mismatch', 'json_mismatch'):
+                  for mode in ('match', 'html_retry', 'html_mismatch', 'json_mismatch', 'recent_mismatch', 'deduplicate'):
                       calls = []
+                      target = '2026-12-02' if mode == 'deduplicate' else '2026-12-03'
+                      Path('daily-board-feed-v1.json').write_text(json.dumps({'windowStart':'2026-12-02', 'targetDate':target}), encoding='utf-8')
                       def mock_open(req, timeout):
                           assert req.full_url.startswith(base)
                           name = urlsplit(req.full_url).path.removeprefix('/keirin-insight/')
@@ -302,7 +305,7 @@ jobs:
                           if name == 'data-feed.html' and (mode == 'html_mismatch' or
                                   mode == 'html_retry' and calls.count(name) == 1):
                               raw += b' stale'
-                          if name == feeds[0] and mode == 'json_mismatch':
+                          if (name == feeds[0] and mode == 'json_mismatch') or (name == recent and mode == 'recent_mismatch'):
                               raw = b'{}'
                           return Response(raw, req.full_url)
                       output = io.StringIO()
@@ -310,19 +313,20 @@ jobs:
                           try:
                               exec(compile(tree, '<deployed fixture>', 'exec'), {})
                           except SystemExit:
-                              assert mode in ('html_mismatch', 'json_mismatch')
+                              assert mode in ('html_mismatch', 'json_mismatch', 'recent_mismatch')
                           else:
-                              assert mode in ('match', 'html_retry')
+                              assert mode in ('match', 'html_retry', 'deduplicate')
                       result = output.getvalue()
                       assert calls.count(sample) == 1
-                      assert calls.count('data-feed.html') == {'match':1,'html_retry':2,'html_mismatch':3,'json_mismatch':1}[mode]
-                      assert ('PAGES_LEGACY_ARCHIVE_HTML_MATCH' in result) == (mode in ('match','html_retry'))
-                      assert ('PAGES_JSON_MATCH_ALL' in result) == (mode in ('match','html_retry'))
+                      assert calls.count(recent) == (0 if mode == 'deduplicate' else 3 if mode == 'recent_mismatch' else 1)
+                      assert calls.count('data-feed.html') == {'match':1,'html_retry':2,'html_mismatch':3,'json_mismatch':1,'recent_mismatch':1,'deduplicate':1}[mode]
+                      assert ('PAGES_LEGACY_ARCHIVE_HTML_MATCH' in result) == (mode in ('match','html_retry','deduplicate'))
+                      assert ('PAGES_JSON_MATCH_ALL' in result) == (mode in ('match','html_retry','deduplicate'))
                       if mode == 'json_mismatch':
                           assert calls.count(feeds[0]) == 3
               finally:
                   os.chdir(current)
-          print('P0_LEGACY_ARCHIVE_PAGES_AUDIT_OK; exact HTML bytes, retry and JSON failure guard')
+          print('P0_LEGACY_ARCHIVE_PAGES_AUDIT_OK; old and recent archive, deduplication, exact HTML bytes, retry and JSON failure guard')
           PY
 
       - name: Compare legacy result coverage with formal results (read-only)
@@ -745,7 +749,11 @@ jobs:
           outside_daily = [p for p in archive if p.stem < daily['windowStart']]
           sample = (outside_daily or archive)[-1]
           html_files = ('data-feed.html',)
-          pending = [*feeds, sample.as_posix(), *html_files]
+          # Preserve the older archive sample and also audit the most recent
+          # archived day before the board's target date (deduplicated).
+          completed = [p for p in archive if p.stem < daily['targetDate']]
+          samples = list(dict.fromkeys([sample, *completed[-1:]]))
+          pending = [*feeds, *(p.as_posix() for p in samples), *html_files]
           for attempt in range(3):
               failures = []
               for name in pending:
