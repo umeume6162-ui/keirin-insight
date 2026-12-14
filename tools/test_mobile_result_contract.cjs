@@ -119,6 +119,45 @@ assert.ok(!oldData.includes('自動更新ではありません'));
 for(const page of ['daily-board.html','race-index-live.html','data-volume.html','publication-audit.html'])assert.ok(oldData.includes('href="./'+page+'"'));
 console.log('P0_LEGACY_AUDIT_ISOLATION_OK: default audit independent; legacy snapshots explicit and mode-compatible');
 
+(async()=>{
+ const script=[...oldData.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).at(-1);
+ const els=new Map(),calls=[];
+ const el=id=>{if(!els.has(id))els.set(id,{value:'',disabled:false,innerHTML:'',textContent:'',addEventListener(type,fn){this[type]=fn}});return els.get(id)};
+ const archive={schema:'ki-public-results-index-v1',source_snapshot_date:'2026-12-14',latest_race_date:'2026-12-13',
+  races:[{key:'2026-12-13|81|1',date:'2026-12-13',track:'小倉',race:1,grade:'A3',size:7,non_numeric:0},
+         {key:'2026-12-13|81|2',date:'2026-12-13',track:'小倉',race:2,grade:'S級',size:9,non_numeric:0}],
+  summary:{races:2,rider_rows:16,by_grade:{'S級':1,'A3':1}}};
+ let mode='ok';
+ const ctx={document:{getElementById:el},location:{href:'https://example.test/data-feed.html'},URL,fetch:async url=>{calls.push(String(url));if(mode==='http')return {ok:false,status:503};const body=structuredClone(archive);if(mode==='mismatch')body.summary.rider_rows++;return {ok:true,json:async()=>body}}};
+ await vm.runInNewContext(script,ctx);
+ assert.equal(calls.length,1);
+ assert.ok(calls[0].startsWith('https://example.test/results-feed-v1.json?'));
+ assert.equal(el('races').textContent,2);
+ assert.ok(el('list').innerHTML.includes('小倉'));
+ assert.equal(el('q').disabled,false);
+ for(const failure of ['http','mismatch']){
+  mode=failure;
+  await el('reload').click();
+  assert.equal(el('races').textContent,'―');
+  assert.equal(el('snap').textContent,'―');
+  assert.equal(el('q').disabled,true);
+  assert.equal(el('grade').disabled,true);
+  assert.equal(el('list').innerHTML,'');
+  assert.ok(el('count').textContent.includes('0件ではありません'));
+  el('q').input();el('grade').change();
+  assert.equal(el('list').innerHTML,'');
+  assert.ok(el('count').textContent.includes('0件ではありません'));
+  mode='ok';
+  await el('reload').click();
+  assert.equal(el('races').textContent,2);
+  assert.equal(el('q').disabled,false);
+  assert.ok(el('list').innerHTML.includes('小倉'));
+ }
+ assert.equal(calls.length,5);
+ console.log('P0_LEGACY_ARCHIVE_READ_GUARD_OK: order-independent grade counts; failed refresh clears stale data; retry restores archive');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+
  // P0: legacy recent form stays available but cannot fetch on page entry.
 const recentLegacy=fs.readFileSync('rider-recent-form.html','utf8');
 const recentScript=[...recentLegacy.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).at(-1);
