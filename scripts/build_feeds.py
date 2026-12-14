@@ -500,13 +500,20 @@ def preview_jra_volume(secret):
         if response.status_code != 200:
             raise ValueError('JRA preview HTTP ' + str(response.status_code))
         ranges = response.json()['valueRanges']
-    if len(ranges) != len(specs):
+    return summarize_jra_volume(specs, ranges)
+
+
+def summarize_jra_volume(specs, ranges):
+    """Validate supplied Sheets snapshots before deriving independent aggregate counts."""
+    if len(ranges) != len(specs) or len(specs) != 4:
         raise ValueError('JRA preview missing range')
     tables = []
     for (name, _, headers), item in zip(specs, ranges):
         values = item.get('values', [])
         if not values or values[0] != headers:
             raise ValueError('JRA preview header mismatch: ' + name)
+        if any(len(row) > len(headers) and any(cleaned(x) for x in row[len(headers):]) for row in values[1:]):
+            raise ValueError('JRA preview unexpected trailing values: ' + name)
         tables.append([dict(zip(headers, [cleaned(x) for x in row] + [''] * (len(headers)-len(row))))
                        for row in values[1:] if any(cleaned(x) for x in row)])
     race_ledger, results, horses, tracks = tables
@@ -515,13 +522,30 @@ def preview_jra_volume(secret):
         if any(not all(k) for k in keys) or len(keys) != len(set(keys)):
             raise ValueError('JRA preview missing or duplicate key')
         return len(keys)
-    totals = dict(results=unique(results, ['レースID','馬番']),
+    # Numeric horse number is the identity within a race; 1 and 01 must not
+    # count as two runners. Do not modify stored rows or infer missing numbers.
+    runner_keys = []
+    for row in results:
+        number = row['馬番']
+        if not row['レースID'] or not re.fullmatch(r'[0-9]{1,2}', number) or not 1 <= int(number) <= 18:
+            raise ValueError('JRA preview invalid runner key')
+        runner_keys.append((row['レースID'], int(number)))
+    if len(runner_keys) != len(set(runner_keys)):
+        raise ValueError('JRA preview duplicate numeric runner key')
+    totals = dict(results=len(runner_keys),
                   horses=unique(horses, ['公式馬ID']),
                   tracks=unique(tracks, ['コースID']))
     unique(race_ledger, ['レースID'])
     race_counts = Counter(row['レースID'] for row in results)
-    if any(not row['頭数'].isdigit() for row in race_ledger):
+    if any(not re.fullmatch(r'[0-9]{1,2}', row['頭数']) or not 1 <= int(row['頭数']) <= 18 for row in race_ledger):
         raise ValueError('JRA race headcount missing or invalid')
+    # Reject orphan results and malformed dates before emitting any counts.
+    from datetime import date
+    race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
+    if any(row['レースID'] not in race_dates for row in results):
+        raise ValueError('JRA result missing race ledger key')
+    if any(date.fromisoformat(day).isoformat() != day for day in race_dates.values()):
+        raise ValueError('JRA preview invalid event date')
     simple = sum(race_counts[row['レースID']] == int(row['頭数']) for row in race_ledger)
     print('JRA_HEADCOUNT_PREVIEW', json.dumps(dict(numerator=simple,denominator=len(race_ledger)),ensure_ascii=False))
     # Only explicit non-starters, never race interruptions or disqualifications.
@@ -532,10 +556,6 @@ def preview_jra_volume(secret):
     master_status = jra_master_status_counts(horses)
     print('JRA_MASTER_STATUS_PREVIEW', json.dumps(master_status, ensure_ascii=False))
     totals['pedigree'] = sum(all(row[k] for k in ('父','母','母父')) for row in horses)
-    race_dates = {row['レースID']: row['開催日'] for row in race_ledger}
-    if any(row['レースID'] not in race_dates for row in results):
-        raise ValueError('JRA result missing race ledger key')
-    from datetime import date
     days = {date.fromisoformat(race_dates[row['レースID']]).isoformat() for row in results}
     period = dict(first=min(days) if days else None, last=max(days) if days else None, days=len(days))
     print('JRA_VOLUME_PREVIEW', json.dumps(totals, ensure_ascii=False))
@@ -1185,6 +1205,58 @@ def integrated_source_self_test(root):
         except ValueError:
             continue
         raise AssertionError('source mismatch accepted: '+kind)
+    # Exercise the same pure aggregate path as the read-only live JRA preview.
+    specs = [
+        ('race', 'C', ['レースID','開催日','頭数']),
+        ('runner', 'K', ['レースID','馬番','着順','馬ID','騎手','調教師','走破時計','上がり3F','父','母','母父']),
+        ('horse', 'E', ['公式馬ID','父','母','母父','検証状態']),
+        ('track', 'A', ['コースID']),
+    ]
+    fixture = [
+        {'values':[specs[0][2], ['fixture','2026-12-12','2']]},
+        {'values':[specs[1][2], ['fixture','1','1','1000000001','騎手','調教師','1:00','35.0','父','母','母父'],
+                    ['fixture','02','2','','騎手','調教師','1:01','35.5','','',''],
+                    ['fixture','3','取消','','騎手','調教師','','','','','']]},
+        {'values':[specs[2][2], ['1000000001','父','母','母父','']]},
+        {'values':[specs[3][2], ['fixture-course']]},
+    ]
+    observed = summarize_jra_volume(specs, fixture)
+    assert observed['totals'] == dict(results=3,horses=1,pedigree=1,tracks=1)
+    assert observed['headcount'] == dict(numerator=0,denominator=1)
+    assert observed['adjusted'] == dict(numerator=1,denominator=1)
+    assert observed['quality']['馬ID'] == dict(numerator=1,denominator=3)
+    assert observed['quality']['馬マスター結合'] == dict(numerator=1,denominator=3)
+    for kind in ('duplicate_number','zero_number','number19','blank_number','zero_heads',
+                 'heads19','orphan','trailing','invalid_date','compact_date'):
+        bad = deepcopy(fixture)
+        rr = bad[1]['values']
+        race = bad[0]['values'][1]
+        if kind == 'duplicate_number':
+            rr[2][1] = '01'
+        elif kind == 'zero_number':
+            rr[2][1] = '0'
+        elif kind == 'number19':
+            rr[2][1] = '19'
+        elif kind == 'blank_number':
+            rr[2][1] = ''
+        elif kind == 'zero_heads':
+            race[2] = '0'
+        elif kind == 'heads19':
+            race[2] = '19'
+        elif kind == 'orphan':
+            rr[2][0] = 'other'
+        elif kind == 'trailing':
+            rr[2].append('unexpected')
+        elif kind == 'invalid_date':
+            race[1] = '2026-02-30'
+        else:
+            race[1] = '20261212'
+        try:
+            summarize_jra_volume(specs, bad)
+        except ValueError:
+            continue
+        raise AssertionError('invalid JRA volume accepted: '+kind)
+    print('P0_JRA_VOLUME_STRUCTURAL_GUARD_OK: numeric runner keys, count bounds, orphan, trailing, event date; 10 rejection cases')
     print('INTEGRATED_SOURCE_SELF_TEST_OK')
 
 
