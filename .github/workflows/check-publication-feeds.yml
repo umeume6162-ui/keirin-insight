@@ -253,6 +253,78 @@ jobs:
                 'literal_refs_only; comments may match; dynamic/indirect references not proven')
           PY
 
+      - name: Test deployed archive audit without network access
+        run: |
+          python - <<'PY'
+          import ast
+          import contextlib
+          import io
+          import json
+          import os
+          import textwrap
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from unittest.mock import patch
+          from urllib.parse import urlsplit
+
+          workflow = Path('.github/workflows/check-publication-feeds.yml').read_text()
+          step = workflow.split('      - name: Compare deployed JSON and legacy archive page with the checked-out main revision\n', 1)[1]
+          code = textwrap.dedent(step.split("          python - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
+          # Exercise the exact deployed job body, not a separate implementation.
+          tree = ast.parse(code)
+          feeds = ast.literal_eval(next(n.value for n in tree.body if isinstance(n, ast.Assign)
+                                       and any(isinstance(t, ast.Name) and t.id == 'feeds' for t in n.targets)))
+          assert len(feeds) == 12
+          base = 'https://umeume6162-ui.github.io/keirin-insight/'
+          sample = 'daily-history/2026-12-01.json'
+          current = Path.cwd()
+          class Response(io.BytesIO):
+              def __init__(self, data, url):
+                  super().__init__(data)
+                  self.url = url
+              def geturl(self):
+                  return self.url
+
+          with TemporaryDirectory() as tmp:
+              try:
+                  os.chdir(tmp)
+                  Path('daily-history').mkdir()
+                  for name in (*feeds, sample):
+                      Path(name).write_text(json.dumps({'windowStart':'2026-12-02'}), encoding='utf-8')
+                  Path('data-feed.html').write_bytes(b'<html>archive fixture</html>')
+                  for mode in ('match', 'html_retry', 'html_mismatch', 'json_mismatch'):
+                      calls = []
+                      def mock_open(req, timeout):
+                          assert req.full_url.startswith(base)
+                          name = urlsplit(req.full_url).path.removeprefix('/keirin-insight/')
+                          calls.append(name)
+                          raw = Path(name).read_bytes()
+                          if name == 'data-feed.html' and (mode == 'html_mismatch' or
+                                  mode == 'html_retry' and calls.count(name) == 1):
+                              raw += b' stale'
+                          if name == feeds[0] and mode == 'json_mismatch':
+                              raw = b'{}'
+                          return Response(raw, req.full_url)
+                      output = io.StringIO()
+                      with patch('urllib.request.urlopen', side_effect=mock_open), patch('time.sleep'), contextlib.redirect_stdout(output):
+                          try:
+                              exec(compile(tree, '<deployed fixture>', 'exec'), {})
+                          except SystemExit:
+                              assert mode in ('html_mismatch', 'json_mismatch')
+                          else:
+                              assert mode in ('match', 'html_retry')
+                      result = output.getvalue()
+                      assert calls.count(sample) == 1
+                      assert calls.count('data-feed.html') == {'match':1,'html_retry':2,'html_mismatch':3,'json_mismatch':1}[mode]
+                      assert ('PAGES_LEGACY_ARCHIVE_HTML_MATCH' in result) == (mode in ('match','html_retry'))
+                      assert ('PAGES_JSON_MATCH_ALL' in result) == (mode in ('match','html_retry'))
+                      if mode == 'json_mismatch':
+                          assert calls.count(feeds[0]) == 3
+              finally:
+                  os.chdir(current)
+          print('P0_LEGACY_ARCHIVE_PAGES_AUDIT_OK; exact HTML bytes, retry and JSON failure guard')
+          PY
+
       - name: Compare legacy result coverage with formal results (read-only)
         run: |
           PYTHONDONTWRITEBYTECODE=1 python - <<'PY'
@@ -651,7 +723,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Compare deployed JSON with the checked-out main revision
+      - name: Compare deployed JSON and legacy archive page with the checked-out main revision
         run: |
           python - <<'PY'
           import json
@@ -672,7 +744,8 @@ jobs:
           daily = json.loads(Path('daily-board-feed-v1.json').read_text(encoding='utf-8'))
           outside_daily = [p for p in archive if p.stem < daily['windowStart']]
           sample = (outside_daily or archive)[-1]
-          pending = [*feeds, sample.as_posix()]
+          html_files = ('data-feed.html',)
+          pending = [*feeds, sample.as_posix(), *html_files]
           for attempt in range(3):
               failures = []
               for name in pending:
@@ -682,11 +755,12 @@ jobs:
                       with urlopen(req, timeout=8) as resp:
                           if not resp.geturl().startswith(base):
                               raise ValueError('unexpected redirect')
-                          remote = json.load(resp)
-                      local = json.loads(Path(name).read_text(encoding='utf-8'))
+                          remote = resp.read() if name in html_files else json.load(resp)
+                      local = (Path(name).read_bytes() if name in html_files else
+                               json.loads(Path(name).read_text(encoding='utf-8')))
                       if remote != local:
-                          raise ValueError('deployed JSON differs from checked-out main')
-                      print('PAGES_MATCH', name, flush=True)
+                          raise ValueError('deployed file differs from checked-out main')
+                      print('PAGES_HTML_MATCH' if name in html_files else 'PAGES_MATCH', name, flush=True)
                   except (OSError, ValueError, URLError) as exc:
                       print('PAGES_PENDING', name, type(exc).__name__, str(exc)[:160], flush=True)
                       failures.append(name)
@@ -698,6 +772,7 @@ jobs:
           if pending:
               raise SystemExit('Pages not synchronized or unavailable: ' + ', '.join(pending))
           print('PAGES_JSON_MATCH_ALL; browser/device rendering not verified')
+          print('PAGES_LEGACY_ARCHIVE_HTML_MATCH; byte equality only, browser/device rendering not verified')
           PY
   official-profile-readonly:
     if: >-
