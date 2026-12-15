@@ -266,9 +266,11 @@ class Ledger:
 
     def ensure(self):
         props = [x["properties"] for x in self.metadata()]
-        matches = [x for x in props if x["title"] == TAB]
+        matches = [x for x in props if x["title"] == TAB or x["sheetId"] == TAB_ID]
         if matches:
-            self.sheet_id = matches[0]["sheetId"]
+            if matches != [{"sheetId":TAB_ID,"title":TAB}]:
+                raise ValueError("RI3 ledger identity mismatch")
+            self.sheet_id = TAB_ID
         else:
             if any(x["sheetId"] == TAB_ID for x in props):
                 raise ValueError("reserved new ledger ID already used")
@@ -326,6 +328,18 @@ def accept():
                      "entry_use":"IDENTITY_ONLY_NOT_PRE_RACE_OBSERVATION"}))
     if not receipt.startswith("VERIFIED"):
         raise RuntimeError("acceptance did not verify new row")
+
+def read_only_audit():
+    ledger=Ledger()
+    props=[x["properties"] for x in ledger.metadata()]
+    matches=[x for x in props if x["title"]==TAB or x["sheetId"]==TAB_ID]
+    if matches != [{"sheetId":TAB_ID,"title":TAB}]:
+        raise ValueError("RI3 ledger identity mismatch")
+    rows=ledger.read()
+    print(canonical({"status":"RI3_KEIRIN_LEDGER_AUDIT_OK",
+                     "verified_races":len(rows),"verified_riders":sum(int(r[4]) for r in rows.values()),
+                     "hash_mismatches":0,"duplicate_keys":0,"source_requests":0,"writes":0}),flush=True)
+
 
 def self_test():
     day,code,track,race,url=ACCEPTANCE
@@ -394,11 +408,13 @@ def self_test():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["self-test","acceptance","policy-check"])
+    p.add_argument("mode",choices=["self-test","acceptance","policy-check","audit"])
     args=p.parse_args()
     if args.mode=="self-test":
         self_test()
     elif args.mode=="policy-check":
         policy_check()
+    elif args.mode=="audit":
+        read_only_audit()
     else:
         accept()
