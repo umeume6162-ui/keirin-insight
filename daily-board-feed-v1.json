@@ -23156,8 +23156,93 @@
           }
         }
       ],
-      "results": [],
-      "status": "entry_only",
+      "results": [
+        {
+          "number": 4,
+          "name": "小川 巧",
+          "prefecture": "岡山",
+          "period": "57",
+          "finish": "1",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 7,
+          "name": "岡田 大門",
+          "prefecture": "愛知",
+          "period": "87",
+          "finish": "2",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 3,
+          "name": "滝本 匡平",
+          "prefecture": "愛知",
+          "period": "97",
+          "finish": "3",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 5,
+          "name": "池上 孝之",
+          "prefecture": "兵庫",
+          "period": "69",
+          "finish": "4",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 1,
+          "name": "倉松 涼",
+          "prefecture": "高知",
+          "period": "117",
+          "finish": "5",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 2,
+          "name": "財満 伊織",
+          "prefecture": "熊本",
+          "period": "129",
+          "finish": "6",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 6,
+          "name": "大竹 慎吾",
+          "prefecture": "大分",
+          "period": "55",
+          "finish": "7",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142804",
+          "capturedAt": "2026-12-15 21:58 JST",
+          "dailyIntake": true
+        }
+      ],
+      "status": "results_recorded",
       "entrySource": "KI｜日次出走表",
       "resultSource": "KI｜日次結果",
       "trackCode": "28",
@@ -40795,6 +40880,6 @@
   "summary": {
     "races": 256,
     "entries": 1816,
-    "resultRows": 118
+    "resultRows": 125
   }
 }
