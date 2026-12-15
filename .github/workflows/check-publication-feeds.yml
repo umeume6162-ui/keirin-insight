@@ -597,6 +597,18 @@ jobs:
           body = source.split('\n  independent-volume-preview:\n', 1)[1].split('\n  jra-readonly-probe:', 1)[0]
           assert 'contents: read' in body and 'persist-credentials: false' in body
           assert '--independent-volume-preview' in body and 'git diff --exit-code' in body
+          legacy = condition('legacy-migration-audit')
+          assert "github.ref == 'refs/heads/main'" in legacy
+          assert "github.actor == 'umeume6162-ui'" in legacy
+          assert "github.event_name == 'push'" in legacy and '[audit-legacy-migration]' in legacy
+          assert 'workflow_dispatch' not in legacy and 'schedule' not in legacy
+          for tag in ('[preview-jra-volume]', '[preview-v2-volume-independent]', '[verify-jra-read]', '[verify-pages]', 'KI-Read-Official-Profile:'):
+              assert "!contains(github.event.head_commit.message, '" + tag + "')" in legacy
+          legacy_body = source.split('\n  legacy-migration-audit:\n', 1)[1].split('\n  independent-volume-preview:', 1)[0]
+          assert 'contents: read' in legacy_body and 'persist-credentials: false' in legacy_body
+          assert '--legacy-migration-audit' in legacy_body and 'git diff --exit-code' in legacy_body
+          assert 'git push' not in legacy_body
+          print('P0_LEGACY_FULL_AUDIT_ROUTE_ISOLATION_OK')
           print('V2_INDEPENDENT_MANUAL_ROUTE_ISOLATION_OK')
           PY
 
@@ -680,6 +692,36 @@ jobs:
           python scripts/build_feeds.py --jra-volume-preview
           python scripts/build_feeds.py --ki-verified-volume-preview
           PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --integrated-volume-preview
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
+  legacy-migration-audit:
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == 'umeume6162-ui' &&
+      github.event_name == 'push' && contains(github.event.head_commit.message, '[audit-legacy-migration]') &&
+      !contains(github.event.head_commit.message, '[preview-jra-volume]') &&
+      !contains(github.event.head_commit.message, '[preview-v2-volume-independent]') &&
+      !contains(github.event.head_commit.message, '[verify-jra-read]') &&
+      !contains(github.event.head_commit.message, '[verify-pages]') &&
+      !contains(github.event.head_commit.message, 'KI-Read-Official-Profile:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing authentication client
+        run: pip install 'google-auth==2.38.0' 'requests==2.32.3'
+      - name: Audit legacy mapping without writing or publishing
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python scripts/build_feeds.py --legacy-migration-audit
           git diff --exit-code
           test -z "$(git status --porcelain)"
 
