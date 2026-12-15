@@ -410,7 +410,13 @@ def status_fields(scope, values):
             raise ValueError('Invalid aggregate number')
         return int(raw)
     def labelled(rows, labels):
-        pairs = {row[0]: number(row[1]) for row in rows if len(row) >= 2 and row[0] in labels}
+        pairs = {}
+        for row in rows:
+            if not row or row[0] not in labels:
+                continue
+            if len(row) < 2 or row[0] in pairs:
+                raise ValueError('Missing value or duplicate status summary label')
+            pairs[row[0]] = number(row[1])
         if set(pairs) != set(labels):
             raise ValueError('Status summary label mismatch')
         return [pairs[k] for k in labels]
@@ -1092,6 +1098,28 @@ def integrated_source_self_test(root):
     print('P0_INDEPENDENT_DAILY_KEYS_OK: both tabs; date, canonical race key, venue, extra values')
     print('P0_INDEPENDENT_DAILY_SOURCES_OK: two daily tabs; legacy not required')
 
+    # Legacy monitor summary: duplicate or incomplete labels must not silently
+    # overwrite a valid aggregate. Keep unknown notes outside the required labels.
+    v100 = [['開催キー','開催日','競輪場','場コード','グレード','通常結果R','中止R','選手行','最終保存R','途中欠落R','収集状態','独立照合状態'],
+            ['fixture','2026-12-13','合成','31','F2','1','0','7','1','0','完了','未実施']]
+    quality = [['レースキー数','1'],['7車・着順整合（暫定）','1'],
+               ['勝者数または着順に要確認','0'],['出走人数が7人以外（追加確認）','0']]
+    line = [['監査対象数','1'],['並び記録あり・V99未接続','0'],['V99にレース行あり','1']]
+    summary = status_fields('legacy', [v100, quality, line])
+    assert summary['collection-status-snapshot-v1.json']['collection']['riderRows'] == 7
+    assert status_fields('legacy', [v100, quality+[['注意','任意']], line]) == summary
+    for bad_quality, bad_line in ((quality+[quality[0]],line),
+                                  (quality+[['レースキー数','99']],line),
+                                  ([['レースキー数']]+quality[1:],line),
+                                  (quality,line+[line[0]]),
+                                  (quality,line+[line[0][:1]]),
+                                  (quality[:-1],line)):
+        try:
+            status_fields('legacy', [v100,bad_quality,bad_line])
+        except ValueError:
+            continue
+        raise AssertionError('Ambiguous legacy monitor summary accepted')
+    print('P0_LEGACY_MONITOR_SUMMARY_LABEL_GUARD_OK')
     # Independent ID status generation must neither read nor replace legacy status.
     assert status_source_ranges('identity') == [('選手ID照合台帳', 'A1:H')]
     ledger = [ID_HEADERS[:8], ['合成','静岡','115','1','','','','未照合']]
