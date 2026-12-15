@@ -62,6 +62,38 @@ def check_venue_payload(day, track, data):
     return len(grouped)
 
 
+def schedule_observation(validated, failures):
+    """Only the already attempted, date-selected navigation, not a schedule.
+
+    Failed pages have not necessarily proven their individual date/venue/R.
+    Gaps in the observed navigation do not prove missing races or cancellations.
+    """
+    accepted = set(validated)
+    rejected = [item["race"] for item in failures]
+    if (any(type(r) is not int or not 1 <= r <= 12 for r in (*accepted, *rejected))
+            or len(rejected) != len(set(rejected)) or accepted.intersection(rejected)):
+        raise ValueError("Conflicting navigation observation")
+    observed = accepted | set(rejected)
+    return {"navigationRaceNumbers": sorted(observed) if observed else None,
+            "validatedEntryRaceNumbers": sorted(accepted),
+            "unvalidatedNavigationRaceNumbers": sorted(rejected),
+            "numberingGapsWithinObservedMax": sorted(set(range(1,max(observed)+1))-observed) if observed else None,
+            "expectedRaces": None, "cancelledRaces": None,
+            "scheduleComplete": None, "formalPass": False}
+
+
+def schedule_summary(details, listed):
+    observations = [x["scheduleObservation"] for x in details]
+    proven = [o for o in observations if o["navigationRaceNumbers"] is not None]
+    return {"indexVenueCandidates": listed, "dateSelectedNavigationVenues": len(proven),
+            "indexCandidatesWithoutObservedNavigation": listed-len(proven),
+            "observedNavigationRaces": sum(len(o["navigationRaceNumbers"]) for o in proven),
+            "validatedEntryRaces": sum(len(o["validatedEntryRaceNumbers"]) for o in proven),
+            "unvalidatedNavigationRaces": sum(len(o["unvalidatedNavigationRaceNumbers"]) for o in proven),
+            "expectedRaces": None, "cancelledRaces": None, "scheduleComplete": None,
+            "formalPass": False}
+
+
 def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
     """Process the public venue index without a *daily total* race cap.
 
@@ -75,14 +107,16 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
     listing = list_venue_links(index_html)
     if not listing:
         return {"day": day, "status": "INDEX_UNAVAILABLE_OR_EMPTY",
-                "listedVenues": 0, "coverageComplete": False, "venues": []}
+                "listedVenues": 0, "coverageComplete": False, "venues": [],
+                "scheduleObservation": schedule_summary([], 0)}
     if write:
         verify_approved_editor()
     names = list(listing)
     selected = names[:max_venues]
     details = []
     for track in selected:
-        record = {"track": track, "trackCode": VENUE_CODES[track], "saved": False}
+        record = {"track": track, "trackCode": VENUE_CODES[track], "saved": False,
+                  "scheduleObservation": schedule_observation([], [])}
         stage = "COLLECT_SOURCE"
         try:
             payload, missing = collect(day, track, VENUE_CODES[track], index_html, loader, before_start=True)
@@ -90,6 +124,8 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
                 record["raceFailures"] = missing
             stage = "VALIDATE_RACECARDS"
             race_count = check_venue_payload(day, track, payload)
+            record["scheduleObservation"] = schedule_observation(
+                {row["race"] for row in payload["entries"]}, missing)
             stage = "COMPARE_SHEET"
             dry = apply(payload, dry_run=True)
             summary = dry["summary"]["entries"]
@@ -125,6 +161,7 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
                 if exc.race_failures:
                     record["raceFailures"] = exc.race_failures
                     record["incompleteRaces"] = len(exc.race_failures)
+                    record["scheduleObservation"] = schedule_observation([], exc.race_failures)
         details.append(record)
         if record["status"] == "SHEETS_APPLY_UNCONFIRMED":
             break
@@ -143,6 +180,7 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
             "writeUnconfirmedCount": unconfirmed,
             "stoppedAfterUnconfirmedWrite": bool(unconfirmed),
             "coverageComplete": complete, "counts": counts, "venues": details,
+            "scheduleObservation": schedule_summary(details, len(names)),
             "formalPass": False}
 
 
@@ -191,6 +229,23 @@ def self_test():
     by_track = {x["track"]: x for x in result["venues"]}
     assert by_track["静岡"]["saved"] and not by_track["松山"]["saved"]
     assert result["counts"]["new"] == 252 and not result["coverageComplete"]
+    obs = result["scheduleObservation"]
+    assert obs["dateSelectedNavigationVenues"] == 4
+    assert obs["observedNavigationRaces"] == obs["validatedEntryRaces"] == 48
+    assert obs["expectedRaces"] is obs["cancelledRaces"] is obs["scheduleComplete"] is None
+    assert obs["formalPass"] is False
+    gap = schedule_observation([1,4], [{"race":2}])
+    assert gap["navigationRaceNumbers"] == [1,2,4]
+    assert gap["numberingGapsWithinObservedMax"] == [3]
+    assert gap["unvalidatedNavigationRaceNumbers"] == [2] and gap["cancelledRaces"] is None
+    assert schedule_observation([], [])["navigationRaceNumbers"] is None
+    for valid, failed in (([1],[{"race":1}]), ([],[{"race":2},{"race":2}]), ([13],[])):
+        try:
+            schedule_observation(valid, failed)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid navigation observation accepted")
     assert observed.count(("静岡", True)) == 1
     assert observed.count(("静岡", False)) == 1
     assert observed.count(("松山", True)) == 1
@@ -216,6 +271,9 @@ def self_test():
         result = run("2026-11-24", race_list, max_venues=1)
         assert result["counts"]["incompleteRaces"] == 1
         assert result["venues"][0]["raceFailures"] == failures
+        assert result["scheduleObservation"]["observedNavigationRaces"] == 1
+        assert result["scheduleObservation"]["unvalidatedNavigationRaces"] == 1
+        assert result["scheduleObservation"]["validatedEntryRaces"] == 0
         assert not result["venues"][0]["saved"]
         assert "private details" not in json.dumps(result)
         write_attempt.assert_not_called()
@@ -236,12 +294,15 @@ def self_test():
     stopped = reports[0]
     assert stopped["listedVenues"] == 4 and stopped["examinedVenues"] == 1
     assert stopped["deferredVenues"] == 3 and not stopped["coverageComplete"]
+    assert stopped["scheduleObservation"]["dateSelectedNavigationVenues"] == 1
+    assert stopped["scheduleObservation"]["indexCandidatesWithoutObservedNavigation"] == 3
     assert stopped["writeUnconfirmedCount"] == 1 and stopped["stoppedAfterUnconfirmedWrite"]
     assert stopped["counts"]["new"] == 0 and not stopped["venues"][0]["saved"]
     # Discovery returns canonical venue names in sorted order, not HTML order.
     assert list(list_venue_links(race_list)) == ["前橋", "奈良", "松山", "静岡"]
     assert stopped["venues"][0]["track"] == "前橋"
     assert observed == [("前橋", True), ("前橋", False)]
+    print("P0_SCHEDULE_OBSERVATION_BOUNDARY_OK")
     print("SELF_TEST_OK: uncertain entry append stops subsequent venues and dates")
     print("SELF_TEST_OK: 48R across four venues, isolated writes, conflict skip and incomplete coverage")
 
