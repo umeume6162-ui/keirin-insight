@@ -284,31 +284,37 @@ jobs:
           intake = text.split('      - name: Collect source-and-entry validated daily results for completed stored races\n', 1)[1].split('\n      - name:', 1)[0]
           assert 'if [ "$EXACT_RETRY_REQUESTED" = true ]; then' in intake
           assert 'Missing or invalid validated exact retry key; no result writes' in intake
-          assert intake.index('Missing or invalid validated exact retry key') < intake.index('python scripts/auto_daily_results.py --apply')
+          exact = intake.split('elif [ "$EXACT_RETRY_REQUESTED" = true ]; then', 1)[1].split('elif [', 1)[0]
+          assert exact.index('Missing or invalid validated exact retry key') < exact.index('python scripts/auto_daily_results.py --apply')
           print('EXACT_RETRY_FAIL_CLOSED_GUARDS_OK')
-          # Exercise the real scheduled branch with a fail-on-call Python stub.
-          # No synthetic zero counts: an intentionally unattempted intake is NOT_RUN.
+          # Run the actual scheduled branch with a recording, fail-closed stub.
+          # Assert the exact bounded write command; no real network or writes.
           import os, subprocess, tempfile, textwrap
           body = textwrap.dedent(intake.split('        run: |\n', 1)[1])
           body = body.replace(chr(36) + '{{ github.event_name }}', 'schedule')
           with tempfile.TemporaryDirectory() as tmp:
               stub = Path(tmp) / 'python'
-              stub.write_text('#!/bin/sh\necho UNEXPECTED_PYTHON_CALL >&2\nexit 91\n')
+              stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$COMMAND_LOG"\nexit 91\n')
               stub.chmod(0o755)
               summary = Path(tmp) / 'summary'
+              command_log = Path(tmp) / 'command'
               result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', body],
                   env={**os.environ, 'PATH': tmp + os.pathsep + os.environ['PATH'],
-                       'GITHUB_STEP_SUMMARY': str(summary), 'EXACT_RETRY_REQUESTED': 'false'},
+                       'GITHUB_STEP_SUMMARY': str(summary), 'COMMAND_LOG': str(command_log),
+                       'EXACT_RETRY_REQUESTED': 'false'},
                   capture_output=True, text=True)
-              assert result.returncode == 0 and 'UNEXPECTED_PYTHON_CALL' not in result.stderr, result.stderr
-              assert 'P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE; source_acquisition=NOT_RUN; writes=0' in summary.read_text()
-          assert '--migration-acceptance' not in intake
+              assert result.returncode == 91, result.stderr
+              assert command_log.read_text().splitlines() == [
+                  'scripts/auto_daily_results.py', '--apply', '--v2-batch',
+                  '--migration-acceptance', '--max-races', '1', '--max-seconds', '300',
+                  '--lookback-days', '1']
+          assert 'P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE' not in intake
           assert 'python scripts/auto_daily_results.py --apply --date "$RETRY_RESULT_DATE"' in intake
           assert 'python scripts/auto_daily_results.py --apply --max-races 48' in intake
           for name in ('Build daily board', 'Archive daily observations by race date'):
               block = text.split('      - name: ' + name + '\n', 1)[1].split('\n      - name:', 1)[0]
               assert "github.event_name == 'schedule'" in block
-          print('P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE_GUARD_OK')
+          print('P0_SCHEDULED_RESULT_BOUNDED_RESUME_OK')
           assert "if: github.event_name != 'workflow_dispatch' || !inputs.historical_metric_acceptance" in text
           metric = text.split('  metric_acceptance:\n', 1)[1]
           assert "if: github.event_name == 'workflow_dispatch' && inputs.historical_metric_acceptance" in metric
@@ -616,13 +622,11 @@ jobs:
           EXACT_RETRY_REQUESTED: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Keirin-Retry-Race') }}
         run: |
           set -o pipefail
-          # The bounded migration proof is accepted (see V4 and V2 design).
-          # Retain the existing schedule and downstream board refresh.
+          # Owner P0 update: resume real bounded scheduled collection.
+          # Reuse the accepted full-new-race contract; partial repairs stay held.
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "P0_SCHEDULED_RESULT_ACCEPTANCE_COMPLETE; source_acquisition=NOT_RUN; writes=0" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if [ "$EXACT_RETRY_REQUESTED" = true ]; then
+            python scripts/auto_daily_results.py --apply --v2-batch --migration-acceptance --max-races 1 --max-seconds 300 --lookback-days 1 | tee /tmp/ki-daily-result-intake.json
+          elif [ "$EXACT_RETRY_REQUESTED" = true ]; then
             if ! [[ "$EXACT_RETRY_KEY" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}\|[0-9]{2}\|([1-9]|1[0-2])$ ]]; then
               echo "::error::Missing or invalid validated exact retry key; no result writes"
               exit 1
