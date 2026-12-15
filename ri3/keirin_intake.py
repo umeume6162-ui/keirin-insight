@@ -177,7 +177,7 @@ def classify_policy(raw, content_type):
         body = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         return {**info,"status":"SOURCE_POLICY_INVALID_ENCODING"}
-    if mime != "text/plain" or re.search(r"<(?:!doctype|html|head|body)\\b",body,re.I):
+    if mime != "text/plain" or re.search(r"<(?:!doctype|html|head|body)\b",body,re.I):
         return {**info,"status":"SOURCE_POLICY_NON_TEXT_OR_HTML"}
     lines = [line.split("#",1)[0].strip() for line in body.splitlines()]
     active = [line for line in lines if line]
@@ -185,7 +185,7 @@ def classify_policy(raw, content_type):
         # RFC 9309 permits empty policies. Do not treat that as permission
         # to collect or store this provider's data while its terms are unresolved.
         return {**info,"status":"SOURCE_POLICY_EMPTY_TERMS_REVIEW"}
-    if not any(re.fullmatch(r"user-agent\\s*:\\s*(?:\\*|[A-Za-z_-]+)",line,re.I) for line in active):
+    if not any(re.fullmatch(r"user-agent\s*:\s*(?:\*|[A-Za-z_-]+)",line,re.I) for line in active):
         return {**info,"status":"SOURCE_POLICY_NO_VALID_AGENT"}
     return {**info,"status":"SOURCE_POLICY_GROUP_PRESENT"}
 
@@ -386,8 +386,8 @@ def self_test():
         (b"<html>denied</html>", "text/plain", "SOURCE_POLICY_NON_TEXT_OR_HTML"),
         (b"User-agent: *", "text/html", "SOURCE_POLICY_NON_TEXT_OR_HTML"),
         (b"access denied", "text/plain", "SOURCE_POLICY_NO_VALID_AGENT"),
-        (b"\\xff", "text/plain", "SOURCE_POLICY_INVALID_ENCODING"),
-        (b"User-agent: *\\nDisallow: /", "text/plain", "SOURCE_POLICY_GROUP_PRESENT"),
+        (b"\xff", "text/plain", "SOURCE_POLICY_INVALID_ENCODING"),
+        (b"User-agent: *\nDisallow: /", "text/plain", "SOURCE_POLICY_GROUP_PRESENT"),
     ):
         assert classify_policy(raw,mime)["status"] == status
     print("RI3_KEIRIN_INDEPENDENT_SELF_TEST_OK")
