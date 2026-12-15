@@ -26,6 +26,10 @@ jobs:
       - run: python ri3/official_source_probe.py --self-test
       - run: python ri3/tospo_roster_probe.py --self-test
       - run: python ri3/result_crosscheck.py --self-test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test ri3/jra-status.test.cjs
   acceptance:
     needs: test
     if: >-

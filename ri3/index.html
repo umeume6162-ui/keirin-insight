@@ -14,22 +14,22 @@ button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 <header><span>RACE INSIGHT / RI3</span><h1>新システム稼働状況</h1><div>GASを使用しない独立構成</div></header>
 <main id="main">
 <section class="panel" aria-labelledby="snapshot"><h2 id="snapshot">検証記録</h2>
-<p><strong>2026年12月15日 23:20:48 JST</strong></p>
-<p class="note">この日付は初期の開発検証記録です。JRA件数は公開監査集計から更新し、監査日時を個別表示します。競輪は確認済み固定記録です。旧台帳の件数は含めません。設定済みと実稼働成功を区別します。</p>
+<p><strong>2026年12月16日 01:05:18 JST</strong></p>
+<p class="note">この日付は収集経路の最新掲載検証記録です。JRA件数は公開監査集計から更新し、監査日時を個別表示します。競輪は日時付きの確認済み固定記録です。旧台帳の件数は含めません。設定済みと実稼働成功を区別します。</p>
 <nav aria-label="競技"><a href="#jra">競馬 JRA</a><a href="#keirin">競輪 KEIRIN</a></nav></section>
 <div class="sport-grid">
 <section class="panel" id="jra"><h2>競馬 JRA</h2>
 <div class="metrics"><div class="metric"><small>確定結果・検証済み</small><strong id="jra-results-races">1 R</strong></div><div class="metric"><small>出走馬・検証済み</small><strong id="jra-results-runners">8 頭</strong></div><div class="metric"><small>発走前・保存済み</small><strong id="jra-prerace-races">0 R</strong></div><div class="metric"><small>発走前・出走馬</small><strong id="jra-prerace-runners">0 頭</strong></div></div>
 <p class="note">台帳監査日時：<span id="jra-feed-time">2026-12-15 23:06:53 JST（初期検証値）</span></p><p role="status" aria-live="polite" id="jra-feed-status">監査集計を取得中</p><button type="button" id="jra-refresh">最新集計を再取得</button><noscript><p>JavaScript無効：初期検証時点の件数を表示しています。</p></noscript>
 <p class="note">一覧発見72Rは過去の構造検証実績です。発走前保存数には含みません。集計は日次監査の結果であり、定時収集成功を証明するものではありません。</p>
-<dl><div><dt>確定結果の保存・再読</dt><dd class="ok">実環境成功</dd></div><div><dt>発走前の全頭解析</dt><dd class="ok">16頭検証</dd></div><div><dt>発走前専用台帳</dt><dd class="ok">生成済み</dd></div><div><dt>確定結果・発走前の定時設定</dt><dd class="ok">反映済み</dd></div><div><dt>定時実保存</dt><dd class="hold">未確認</dd></div><div><dt>データ公開</dt><dd class="hold">未実施</dd></div></dl>
-<p><a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49556091964">結果台帳監査</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49558672242">発走前台帳生成</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49561557772">出馬表一覧検証</a></p>
+<dl><div><dt>確定結果の保存・再読</dt><dd class="ok">実環境成功</dd></div><div><dt>発走前の全頭解析</dt><dd class="ok">16頭検証</dd></div><div><dt>発走前専用台帳</dt><dd class="ok">生成済み</dd></div><div><dt>確定結果・発走前の定時設定</dt><dd class="ok">反映済み</dd></div><div><dt>確定結果の収集経路</dt><dd class="ok">本番試行・対象0R</dd></div><div><dt>発走前の収集経路</dt><dd class="ok">本番試行・対象0R</dd></div><div><dt>定時起動・新規実保存</dt><dd class="hold">未確認</dd></div><div><dt>集計公開／レース詳細公開</dt><dd>集計のみ</dd></div></dl>
+<p><a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49556091964">結果台帳監査</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49558672242">発走前台帳生成</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49561557772">出馬表一覧検証</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49583691637">発走前本番試行</a> · <a href="https://github.com/umeume6162-ui/jra-insight/actions/runs/49584366012">確定結果本番試行</a></p>
 </section>
 <section class="panel" id="keirin"><h2>競輪 KEIRIN</h2>
 <div class="metrics"><div class="metric"><small>確定結果・実保存確認</small><strong>0 R</strong></div><div class="metric"><small>発走前・実保存確認</small><strong>0 R</strong></div></div>
-<dl><div><dt>独立取得・保存コード</dt><dd class="ok">実装済み</dd></div><div><dt>Kドリームス</dt><dd class="hold">取得条件未確認</dd></div><div><dt>KEIRIN.JP検索ページ</dt><dd class="hold">自動取得禁止判定</dd></div><div><dt>実保存・定時設定</dt><dd class="hold">未達</dd></div><div><dt>データ公開</dt><dd class="hold">未実施</dd></div></dl>
-<p class="note">確認できない取得元からの自動収集は行いません。0RはRI3で確認した実保存件数で、旧資産の件数ではありません。</p>
-<p><a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49554831893">Kドリームス検証</a> · <a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49555616084">公式取得条件検証</a></p>
+<dl><div><dt>独立取得・保存コード</dt><dd class="ok">実装済み</dd></div><div><dt>Kドリームス</dt><dd class="hold">取得条件未確認</dd></div><div><dt>KEIRIN.JP検索ページ</dt><dd class="hold">自動取得禁止判定</dd></div><div><dt>東スポ／netkeirin技術照合</dt><dd class="ok">7/7車・4項目一致</dd></div><div><dt>公式原典確認・利用条件</dt><dd class="hold">未確立</dd></div><div><dt>専用台帳監査</dt><dd class="ok">0R・読取成功</dd></div><div><dt>実保存・定時設定</dt><dd class="hold">未達</dd></div><div><dt>データ公開</dt><dd class="hold">未実施</dd></div></dl>
+<p class="note">12月16日 00:54:36 JSTに2媒体の本人情報と全着順を技術照合。公式原典照合・利用条件確認・正式保存は未達です。台帳監査：12月16日 00:58:17 JST。0Rはこの監査時点のRI3実保存件数です。旧資産は含みません。</p>
+<p><a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49554831893">Kドリームス検証</a> · <a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49555616084">公式取得条件検証</a> · <a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49581986639">全7車技術照合</a> · <a href="https://github.com/umeume6162-ui/keirin-insight/actions/runs/49582849330">専用台帳監査</a></p>
 </section></div>
 <section class="panel"><h2>次の受入条件</h2><p>JRA：定時取得・保存・再読実績を確認。競輪：利用可能な取得元を確立し実保存を確認。両競技のレース詳細公開は利用条件・品質確認後に実施。</p></section>
 <footer>RI3 / 旧サイトのコード・GAS・旧集計に依存しない稼働状況ページ。公開するのは開発検証の集計と記録リンクのみ。</footer>
