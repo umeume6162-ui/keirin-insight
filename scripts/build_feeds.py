@@ -20,7 +20,7 @@ HEADERS = ['開催日','競輪場','場コード','グレード','R','レース�
 RIDER_COLUMNS = ['name','prefecture','period','date','track','trackCode','race','finishRaw','number','riderClass','winningMethod','sourceUrl','startBackRaw','lastLapRaw']
 
 
-def fetch_sheet(credentials_json):
+def fetch_sheet(credentials_json, *, raw_tables=False):
     """Google Sheets API read-only; never uses public/anonymous sheet publication."""
     from google.oauth2 import service_account
     from google.auth.transport.requests import AuthorizedSession
@@ -37,6 +37,10 @@ def fetch_sheet(credentials_json):
     ranges = response.json()['valueRanges']
     if len(ranges) != len(SHEET_NAMES):
         raise ValueError('Missing source tab; abort publishing')
+    if raw_tables:
+        # Preserve displayed values before normalization; validate the returned
+        # source tab names, not merely the number of ranges.
+        return legacy_audit_tables(ranges)
     merged = [HEADERS]
     for name, item in zip(SHEET_NAMES, ranges):
         values = item.get('values', [])
@@ -125,6 +129,101 @@ def preview_legacy_result_mapping(tables):
                                 status='HOLD_LEGACY_MAPPING_REVIEW',
                                 formalPass=False, writes=0))
     return records
+
+
+def legacy_audit_tables(ranges):
+    tables = {}
+    if len(ranges) != len(SHEET_NAMES):
+        raise ValueError('Missing legacy audit range')
+    for name, item in zip(SHEET_NAMES, ranges):
+        source, sep, extent = item.get('range', '').rpartition('!')
+        if (not sep or source.strip("'") != name
+                or not re.fullmatch(r'A1:W(?:[1-9]\d*)?', extent)):
+            raise ValueError('Unexpected legacy audit range')
+        values = item.get('values')
+        if not isinstance(values, list) or not values or values[0] != HEADERS:
+            raise ValueError('Missing legacy audit header')
+        tables[name] = values
+    return tables
+
+
+def summarize_legacy_migration(tables):
+    if set(tables) != set(SHEET_NAMES):
+        raise ValueError('Incomplete legacy audit scope')
+    records = preview_legacy_result_mapping(tables)
+    if not records:
+        raise ValueError('Empty legacy audit')
+    fields = ('グレード','年齢','選手級班','着差','上り','S/B','結果分類','正式選手ID','照合状態')
+    counts = {name: 0 for name in SHEET_NAMES}
+    populated = dict.fromkeys(fields, 0)
+    timestamp = Counter()
+    for record in records:
+        counts[record['sourceTab']] += 1
+        raw = record['raw']
+        values = dict(zip(HEADERS, list(raw) + [''] * (len(HEADERS)-len(raw))))
+        for field in fields:
+            if values[field] is not None and str(values[field]).strip():
+                populated[field] += 1
+        ts = str(values['取得日時'] or '')
+        if not ts:
+            timestamp['missing'] += 1
+        elif re.search(r'(?:JST|\+09:00)$', ts):
+            timestamp['explicitJstMarker'] += 1
+        else:
+            timestamp['jstUnproven'] += 1
+    return dict(status='HOLD_LEGACY_MAPPING_REVIEW', sourceRows=counts,
+                rows=len(records), uniqueKeys=len({r['key'] for r in records}),
+                raceKeys=len({r['key'][0] for r in records}),
+                populated=populated, timestamp=dict(timestamp),
+                formalPass=False, writes=0, publication=False,
+                representation='DISPLAYED_VALUES', transactionalSnapshot=False)
+
+
+def run_legacy_migration_audit(secret):
+    try:
+        summary = summarize_legacy_migration(fetch_sheet(secret, raw_tables=True))
+    except Exception as exc:
+        # Never emit raw data, credentials, response body, or keys to Actions.
+        print('P0_LEGACY_FULL_AUDIT_HELD', type(exc).__name__, file=sys.stderr)
+        raise SystemExit(1) from None
+    print('P0_LEGACY_FULL_AUDIT', json.dumps(summary, ensure_ascii=False, sort_keys=True))
+
+
+def test_legacy_migration_audit():
+    row = ['2026-12-12','合成','26','F2','1','A','失','1','合成選手',29,
+           '埼玉','93','A3','',0,'','B','失','失格','','未照合',
+           'https://example.test/result','2026-12-12 21:05:43']
+    ranges = [{'range': "'" + n + "'!A1:W1000",
+               'values': [HEADERS, row] if i == 0 else [HEADERS]}
+              for i, n in enumerate(SHEET_NAMES)]
+    tables = legacy_audit_tables(ranges)
+    summary = summarize_legacy_migration(tables)
+    assert summary['rows'] == summary['uniqueKeys'] == summary['raceKeys'] == 1
+    assert summary['populated']['上り'] == 1 and summary['populated']['着差'] == 0
+    assert summary['timestamp'] == {'jstUnproven': 1}
+    assert summary['writes'] == 0 and not summary['formalPass'] and not summary['publication']
+    assert '合成選手' not in json.dumps(summary, ensure_ascii=False)
+    assert 'example.test' not in json.dumps(summary)
+    for invalid in (ranges[:-1], [ranges[1], ranges[0], *ranges[2:]],
+                    [dict(ranges[0], range="'wrong'!A1:W1000"), *ranges[1:]],
+                    [dict(ranges[0], values=[]), *ranges[1:]]):
+        try:
+            legacy_audit_tables(invalid)
+        except ValueError:
+            continue
+        raise AssertionError('Incomplete or mismatched range accepted')
+    for invalid in ({SHEET_NAMES[0]: [HEADERS, row]},
+                    dict(tables, **{SHEET_NAMES[1]: [HEADERS, row]})):
+        try:
+            summarize_legacy_migration(invalid)
+        except ValueError:
+            continue
+        raise AssertionError('Incomplete or duplicate audit accepted')
+    from unittest.mock import patch
+    with patch(__name__ + '.fetch_sheet', return_value=tables) as fetch:
+        run_legacy_migration_audit('synthetic')
+        fetch.assert_called_once_with('synthetic', raw_tables=True)
+    print('P0_LEGACY_FULL_AUDIT_SELF_TEST_OK')
 
 
 def test_legacy_result_mapping():
@@ -1046,6 +1145,7 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
 
 def integrated_source_self_test(root):
     test_legacy_result_mapping()
+    test_legacy_migration_audit()
     # Scheduled legacy result pair: only observation timestamps may differ.
     old_index = dict(schema='ki-public-results-index-v1', source_snapshot_date='2026-12-12',
                      races=[{'key':'fixture'}], summary={'races':1})
@@ -1476,7 +1576,13 @@ def main():
     parser.add_argument('--integrated-volume-preview', action='store_true', help='Read-only integrated quantity preview; never publishes')
     parser.add_argument('--independent-volume-preview', action='store_true', help='Read-only V2 quantity candidate without legacy GAS tab requests; retain legacy section')
     parser.add_argument('--integrated-source-self-test', action='store_true')
+    parser.add_argument('--legacy-migration-audit', action='store_true', help='Read-only full legacy mapping aggregate; never publishes')
     args=parser.parse_args()
+    if args.legacy_migration_audit:
+        if len(sys.argv) != 2:
+            parser.error('--legacy-migration-audit must run alone')
+        run_legacy_migration_audit(os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', ''))
+        return
     if args.research_ids_only or args.research_lines_only or args.results_only:
         if len(sys.argv) != 2 or sum((args.research_ids_only,args.research_lines_only,args.results_only)) != 1:
             parser.error('Independent feed scope must run alone')
