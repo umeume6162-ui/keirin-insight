@@ -1,4 +1,4 @@
-"""One-time KEIRIN.JP public access check, never collects or stores races."""
+"""Bounded public source qualification, never collects or stores races."""
 import hashlib
 import json
 import re
@@ -27,9 +27,13 @@ def bounded_get(session, url, limit):
         return result, bytes(raw)
 
 
-def inspect(session):
-    meta, raw = bounded_get(session, POLICY, 128000)
-    report = {"provider":"KEIRIN.JP", "policy_url":POLICY, "public_page":TARGET,
+def inspect(session, provider="KEIRIN.JP"):
+    sources = {"KEIRIN.JP": (POLICY, TARGET),
+               "TOSPO": ("https://keirin.tokyo-sports.co.jp/robots.txt",
+                         "https://keirin.tokyo-sports.co.jp/list/race")}
+    policy, target = sources[provider]
+    meta, raw = bounded_get(session, policy, 128000)
+    report = {"provider":provider, "policy_url":policy, "public_page":target,
               "race_requests":0, "writes":0, "storage_permission":"UNCONFIRMED",
               "publication_permission":"UNCONFIRMED"}
     if meta["http_status"] != 200:
@@ -40,10 +44,10 @@ def inspect(session):
         return report
     parser = RobotFileParser()
     parser.parse(raw.decode("utf-8-sig").splitlines())
-    if not parser.can_fetch(AGENT, TARGET):
+    if not parser.can_fetch(AGENT, target):
         return {**report, "status":"PUBLIC_PAGE_POLICY_DENIED"}
     # Only the published search landing page, no undocumented API or race requests.
-    page, body = bounded_get(session, TARGET, 2000000)
+    page, body = bounded_get(session, target, 2000000)
     return {**report, "page_http_status":page["http_status"],
             "page_byte_count":len(body), "page_sha256":hashlib.sha256(body).hexdigest(),
             "status":"PUBLIC_LANDING_REACHABLE" if page["http_status"]==200 else "PUBLIC_LANDING_UNAVAILABLE"}
@@ -69,6 +73,14 @@ def self_test():
         assert result["race_requests"]==result["writes"]==0
         assert result["storage_permission"]=="UNCONFIRMED"
         assert get.call_count==2
+    with patch(__name__+".bounded_get",side_effect=[
+        ({"http_status":200,"content_type":"text/plain"},b"User-agent: *\nAllow: /\nDisallow: /*.pdf$"),
+        ({"http_status":200},b"<html>public list</html>")]) as get:
+        report=inspect(session,"TOSPO")
+        assert report["provider"]=="TOSPO" and report["status"]=="PUBLIC_LANDING_REACHABLE"
+        assert report["storage_permission"]=="UNCONFIRMED"
+        assert get.call_args_list[0].args[1]=="https://keirin.tokyo-sports.co.jp/robots.txt"
+        assert get.call_args_list[1].args[1]=="https://keirin.tokyo-sports.co.jp/list/race"
     print("RI3_OFFICIAL_SOURCE_PROBE_SELF_TEST_OK")
 
 
@@ -76,14 +88,15 @@ if __name__=="__main__":
     import sys
     if sys.argv[1:]==["--self-test"]:
         self_test()
-    elif not sys.argv[1:]:
+    elif sys.argv[1:] in ([],["--tospo"]):
+        provider="TOSPO" if sys.argv[1:] else "KEIRIN.JP"
         import requests
         with requests.Session() as session:
             session.headers["User-Agent"]=AGENT
             try:
-                result=inspect(session)
+                result=inspect(session,provider)
             except (requests.RequestException, RuntimeError) as exc:
-                result={"provider":"KEIRIN.JP","status":"SOURCE_TRANSPORT_OR_LIMIT_STOP",
+                result={"provider":provider,"status":"SOURCE_TRANSPORT_OR_LIMIT_STOP",
                         "error_type":type(exc).__name__,"race_requests":0,"writes":0}
         print(json.dumps(result,ensure_ascii=False,sort_keys=True))
         # A completed diagnostic is not collection success or authorization.
