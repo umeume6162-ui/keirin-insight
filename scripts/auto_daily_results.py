@@ -623,6 +623,9 @@ def parse_exact_retry_message(message, today):
     The standalone selector is used by the existing path-filtered daily board
     workflow. Selecting a key does not certify the source or permit bypassing
     the live ledger, due-time, identity, V2 and post-save verification guards.
+    The push must change a path watched by update-daily-board.yml; a tag on
+    an unwatched documentation-only commit is not evidence of a running job.
+    Prefer the existing exact workflow-dispatch inputs when available.
     """
     match = re.fullmatch(
         r"\[collect-daily-results\]\n\nKeirin-Retry-Race: (20[0-9]{2}-[0-9]{2}-[0-9]{2})\|([0-9]{2})\|([1-9]|1[0-2])\n?",
