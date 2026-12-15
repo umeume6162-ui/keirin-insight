@@ -80,6 +80,85 @@ def normalize(rows):
     return candidates
 
 
+# A migration preview is not a daily intake payload. Preserve the original
+# raw record (including empty trailing cells and original scalar types).
+LEGACY_DIRECT_FIELDS = ('開催日','競輪場','場コード','R','車番','選手名',
+                        '府県','期別','着順原文','決まり手')
+
+
+def preview_legacy_result_mapping(tables):
+    """Lossless in-memory staging only; no writes, publication or PASS.
+
+    Input: existing legacy tab names mapped to rows including their headers.
+    Never infer pre-start entries, daily class, exception vocabulary or JST.
+    Reject key collisions across supplied tabs rather than deduplicating.
+    """
+    if not tables or not set(tables).issubset(SHEET_NAMES):
+        raise ValueError('Unexpected legacy migration source')
+    records, seen = [], set()
+    for tab, rows in tables.items():
+        if not rows or rows[0] != HEADERS:
+            raise ValueError('Legacy migration header mismatch')
+        for index, row in enumerate(rows[1:], 2):
+            if len(row) > len(HEADERS):
+                raise ValueError('Unexpected legacy migration row width')
+            if not any(v is not None and str(v).strip() for v in row):
+                continue
+            raw = tuple(row)
+            cells = dict(zip(HEADERS, list(raw) + [''] * (len(HEADERS)-len(raw))))
+            day, code, race, car = (str(cells[x]) for x in ('開催日','場コード','R','車番'))
+            if (not re.fullmatch(r'20\d\d-\d\d-\d\d', day)
+                    or not re.fullmatch(r'\d{2}', code)
+                    or not re.fullmatch(r'(?:[1-9]|1[0-2])', race)
+                    or not re.fullmatch(r'[1-9]', car)
+                    or not str(cells['選手名'] or '').strip()
+                    or not str(cells['競輪場'] or '').strip()):
+                raise ValueError('Invalid legacy migration key or identity')
+            datetime.strptime(day, '%Y-%m-%d')
+            key = (day + '|' + code + '|' + race, car)
+            if key in seen:
+                raise ValueError('Duplicate legacy migration key')
+            seen.add(key)
+            records.append(dict(sourceTab=tab, sourceRow=index, raw=raw, key=key,
+                                directFields={x: cells[x] for x in LEGACY_DIRECT_FIELDS},
+                                heldFields=('級班','個人状況・例外','元URL','取得日時JST'),
+                                status='HOLD_LEGACY_MAPPING_REVIEW',
+                                formalPass=False, writes=0))
+    return records
+
+
+def test_legacy_result_mapping():
+    row = ['2026-12-12','合成','26','F2','1','A','失','1','合成選手',29,
+           '埼玉','93','A3','',0,'','B','失','失格','','未照合',
+           'https://example.test/result','2026-12-12 21:05:43']
+    records = preview_legacy_result_mapping({SHEET_NAMES[0]: [HEADERS,row]})
+    result = records[0]
+    assert result['raw'] == tuple(row) and len(result['raw']) == 23
+    assert result['raw'][14] == 0 and type(result['raw'][14]) is int
+    assert result['key'] == ('2026-12-12|26|1','1')
+    assert result['directFields']['着順原文'] == '失'
+    assert set(result['directFields']) == set(LEGACY_DIRECT_FIELDS)
+    assert len(result['directFields']) == 10 and len(result['heldFields']) == 4
+    assert '級班' not in result['directFields'] and '取得日時JST' not in result['directFields']
+    assert result['formalPass'] is False and result['writes'] == 0
+    assert result['status'] == 'HOLD_LEGACY_MAPPING_REVIEW'
+    short = row[:-1]
+    assert preview_legacy_result_mapping({SHEET_NAMES[0]:[HEADERS,short]})[0]['raw'] == tuple(short)
+    for invalid in ({SHEET_NAMES[0]:[HEADERS,row,row]},
+                    {SHEET_NAMES[0]:[HEADERS,row],SHEET_NAMES[1]:[HEADERS,row]},
+                    {SHEET_NAMES[0]:[list(reversed(HEADERS)),row]},
+                    {SHEET_NAMES[0]:[HEADERS,row+['extra']]},
+                    {SHEET_NAMES[0]:[HEADERS,['2026-02-30',*row[1:]]]},
+                    {SHEET_NAMES[0]:[HEADERS,[*row[:2],'6',*row[3:]]]},
+                    {'KI｜日次結果':[HEADERS,row]}):
+        try:
+            preview_legacy_result_mapping(invalid)
+        except ValueError:
+            continue
+        raise AssertionError('Unsafe legacy mapping accepted')
+    print('P0_LEGACY_LOSSLESS_MAPPING_PREVIEW_OK')
+
+
 def grade_of(records):
     rider_classes={x['選手級班'].upper() for x in records if x['選手級班']}
     grade_raw={x['レース級'].upper() for x in records}
@@ -966,6 +1045,7 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
 
 
 def integrated_source_self_test(root):
+    test_legacy_result_mapping()
     # Scheduled legacy result pair: only observation timestamps may differ.
     old_index = dict(schema='ki-public-results-index-v1', source_snapshot_date='2026-12-12',
                      races=[{'key':'fixture'}], summary={'races':1})
