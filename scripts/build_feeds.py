@@ -179,14 +179,161 @@ def summarize_legacy_migration(tables):
                 representation='DISPLAYED_VALUES', transactionalSnapshot=False)
 
 
+def summarize_legacy_cell_grid(tables, grids, chunks):
+    """Check typed cell metadata, not a persistent backup or restoration.
+
+    Compare formattedValue with the prior values batch, preserving the
+    distinction between literal strings, numbers, booleans and formulas.
+    Chunked reads are non-transactional. No raw cells are logged or written.
+    """
+    import hashlib
+    if set(grids) != set(SHEET_NAMES) or set(tables) != set(SHEET_NAMES):
+        raise ValueError('Incomplete typed grid scope')
+    digest = hashlib.sha256()
+    counts = Counter()
+    next_row = dict.fromkeys(SHEET_NAMES, 0)
+    types = ('stringValue','numberValue','boolValue','formulaValue')
+    for tab, start, stop, block in chunks:
+        height, width = grids[tab]
+        if (start != next_row[tab] or not start < stop <= height
+                or width != 26 or block.get('startRow', 0) != start
+                or block.get('startColumn', 0) != 0):
+            raise ValueError('Unexpected typed grid extent')
+        rows = block.get('rowData', [])
+        if len(rows) > stop-start:
+            raise ValueError('Excess typed grid rows')
+        for offset in range(stop-start):
+            index = start+offset
+            cells = rows[offset].get('values', []) if offset < len(rows) else []
+            if len(cells) > width:
+                raise ValueError('Excess typed grid columns')
+            expected = tables[tab][index] if index < len(tables[tab]) else []
+            actual = [c.get('formattedValue', '') for c in cells[:23]]
+            def padded(values):
+                return [str(v) if v is not None else '' for v in values] + ['']*(23-len(values))
+            if len(expected) > 23 or padded(actual) != padded(expected):
+                raise ValueError('Displayed values changed between audit reads')
+            # JSON round-trip of selected raw cell metadata in memory.
+            canonical = json.dumps([tab,index,cells], ensure_ascii=False, sort_keys=True,
+                                   separators=(',',':'), allow_nan=False)
+            if json.dumps(json.loads(canonical), ensure_ascii=False, sort_keys=True,
+                          separators=(',',':'), allow_nan=False) != canonical:
+                raise ValueError('Typed cell serialization mismatch')
+            digest.update(canonical.encode('utf-8') + b'\n')
+            for col, cell in enumerate(cells):
+                entered = cell.get('userEnteredValue', {})
+                if entered:
+                    if len(entered) != 1 or next(iter(entered)) not in types:
+                        raise ValueError('Unexpected entered cell type')
+                    counts[next(iter(entered))] += 1
+                    if col >= 23:
+                        counts['extraColumnEnteredCells'] += 1
+                effective = cell.get('effectiveValue', {})
+                if 'errorValue' in effective:
+                    counts['effectiveErrors'] += 1
+                if col >= 23 and (effective or cell.get('formattedValue')):
+                    counts['extraColumnEffectiveCells'] += 1
+            counts['gridRowsRead'] += 1
+        next_row[tab] = stop
+    if any(next_row[n] != grids[n][0] or len(tables[n]) > grids[n][0] for n in SHEET_NAMES):
+        raise ValueError('Incomplete typed grid coverage')
+    return dict(status='HOLD_LEGACY_MAPPING_REVIEW', counts=dict(counts),
+                selectedMetadataSha256=digest.hexdigest(), displayedValuesMatch=True,
+                representation='ENTERED_EFFECTIVE_FORMATTED_NUMBER_FORMAT',
+                inMemoryRoundTrip=True, persistentBackup=False,
+                transactionalSnapshot=False, formalPass=False, writes=0,
+                publication=False)
+
+
+def fetch_legacy_cell_grid(secret, tables):
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    creds = service_account.Credentials.from_service_account_info(
+        json.loads(secret), scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
+    url = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEET_ID
+    with AuthorizedSession(creds) as session:
+        def metadata():
+            response = session.get(url, params={
+                'fields':'sheets(properties(title,sheetId,gridProperties(rowCount,columnCount)))'},
+                timeout=45)
+            response.raise_for_status()
+            return {p['title']:(p['sheetId'],p['gridProperties']['rowCount'],
+                                p['gridProperties']['columnCount'])
+                    for sheet in response.json()['sheets']
+                    for p in [sheet['properties']] if p['title'] in SHEET_NAMES}
+        before = metadata()
+        if set(before) != set(SHEET_NAMES) or any(x[2] != 26 for x in before.values()):
+            raise ValueError('Legacy grid layout changed')
+        def chunks():
+            for tab in SHEET_NAMES:
+                sid, height, width = before[tab]
+                for start in range(0,height,4000):
+                    stop = min(start+4000,height)
+                    response = session.get(url, params={
+                        'ranges': "'" + tab + "'!A" + str(start+1) + ':Z' + str(stop),
+                        'fields': 'sheets(properties(title,sheetId),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue,formattedValue,userEnteredFormat(numberFormat)))) )'.replace(' ', ''),
+                        'includeGridData': 'true'}, timeout=45)
+                    response.raise_for_status()
+                    sheets = response.json()['sheets']
+                    if (len(sheets) != 1 or sheets[0]['properties']['title'] != tab
+                            or sheets[0]['properties']['sheetId'] != sid
+                            or len(sheets[0].get('data', [])) != 1):
+                        raise ValueError('Unexpected typed grid response')
+                    yield tab,start,stop,sheets[0]['data'][0]
+        result = summarize_legacy_cell_grid(tables, {n:(v[1],v[2]) for n,v in before.items()}, chunks())
+        if metadata() != before:
+            raise ValueError('Legacy grid dimensions changed during read')
+        return result
+
+
+def test_legacy_cell_grid():
+    from copy import deepcopy
+    tables = {n:[HEADERS] for n in SHEET_NAMES}
+    tables[SHEET_NAMES[0]].append(['2026-12-12','0','=literal',''])
+    grids = {n:(len(tables[n]),26) for n in SHEET_NAMES}
+    chunks = []
+    for n in SHEET_NAMES:
+        rows = [{'values':[{'userEnteredValue':{'stringValue':v},'formattedValue':v}
+                          for v in r]} for r in tables[n]]
+        if n == SHEET_NAMES[0]:
+            rows[1]['values'][1]['userEnteredValue'] = {'numberValue':0}
+            rows[1]['values'][3]['userEnteredValue'] = {'formulaValue':'=""'}
+            rows[1]['values'].extend([{}]*19 + [{'userEnteredValue':{'boolValue':True},
+                                                 'formattedValue':'TRUE'}])
+        chunks.append((n,0,grids[n][0],{'rowData':rows}))
+    report = summarize_legacy_cell_grid(tables,grids,chunks)
+    assert report['counts']['numberValue'] == report['counts']['formulaValue'] == 1
+    assert report['counts']['extraColumnEnteredCells'] == 1
+    assert report['displayedValuesMatch'] and report['inMemoryRoundTrip']
+    assert not report['persistentBackup'] and not report['publication'] and report['writes'] == 0
+    for invalid in (chunks[:-1], [chunks[0],chunks[0],*chunks[1:]]):
+        try:
+            summarize_legacy_cell_grid(tables,grids,invalid)
+        except ValueError:
+            continue
+        raise AssertionError('Incomplete or duplicated typed grid accepted')
+    altered = deepcopy(chunks)
+    altered[0][3]['rowData'][1]['values'][1]['formattedValue'] = '1'
+    try:
+        summarize_legacy_cell_grid(tables,grids,altered)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Changed displayed cell accepted')
+    print('P0_LEGACY_TYPED_GRID_SELF_TEST_OK')
+
+
 def run_legacy_migration_audit(secret):
     try:
-        summary = summarize_legacy_migration(fetch_sheet(secret, raw_tables=True))
+        tables = fetch_sheet(secret, raw_tables=True)
+        summary = summarize_legacy_migration(tables)
+        typed = fetch_legacy_cell_grid(secret, tables)
     except Exception as exc:
         # Never emit raw data, credentials, response body, or keys to Actions.
         print('P0_LEGACY_FULL_AUDIT_HELD', type(exc).__name__, file=sys.stderr)
         raise SystemExit(1) from None
     print('P0_LEGACY_FULL_AUDIT', json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    print('P0_LEGACY_TYPED_GRID_AUDIT', json.dumps(typed, ensure_ascii=False, sort_keys=True))
 
 
 def test_legacy_migration_audit():
@@ -220,9 +367,11 @@ def test_legacy_migration_audit():
             continue
         raise AssertionError('Incomplete or duplicate audit accepted')
     from unittest.mock import patch
-    with patch(__name__ + '.fetch_sheet', return_value=tables) as fetch:
+    with patch(__name__ + '.fetch_sheet', return_value=tables) as fetch, \
+         patch(__name__ + '.fetch_legacy_cell_grid', return_value={'writes':0}) as typed:
         run_legacy_migration_audit('synthetic')
         fetch.assert_called_once_with('synthetic', raw_tables=True)
+        typed.assert_called_once_with('synthetic', tables)
     print('P0_LEGACY_FULL_AUDIT_SELF_TEST_OK')
 
 
@@ -1146,6 +1295,7 @@ def preview_integrated_volume(secret, root, *, include_legacy=True):
 def integrated_source_self_test(root):
     test_legacy_result_mapping()
     test_legacy_migration_audit()
+    test_legacy_cell_grid()
     # Scheduled legacy result pair: only observation timestamps may differ.
     old_index = dict(schema='ki-public-results-index-v1', source_snapshot_date='2026-12-12',
                      races=[{'key':'fixture'}], summary={'races':1})
