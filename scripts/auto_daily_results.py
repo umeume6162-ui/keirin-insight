@@ -1385,3 +1385,5 @@ if __name__ == "__main__":
         else:
             print("DAILY_RESULT_ABORT: " + type(exc).__name__, file=sys.stderr)
         sys.exit(1)
+
+# P0 recovery: select the next complete stored entry group, 2026-12-14|28|4.
