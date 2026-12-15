@@ -960,6 +960,73 @@ def preview_ki_ledger_volume(secret, *, include_legacy=True):
     return summarize_ki_ledgers(names, ranges)
 
 
+def daily_collection_observation(entries, results):
+    """Observe stored daily coverage without V100 or an external schedule.
+
+    Inputs are already validated unique daily key -> identity tuples.
+    Observed meetings and complete-looking car sets are NOT official
+    schedules, cancellations, successful collection or formal PASS.
+    """
+    def grouped(records):
+        races = {}
+        for key, identity in records.items():
+            races.setdefault(key[:3], {})[key[3]] = identity
+        return races
+
+    a, b = grouped(entries), grouped(results)
+    shared = a.keys() & b.keys()
+    buckets = dict(entryOnly=len(a.keys()-b.keys()), resultOnly=len(b.keys()-a.keys()),
+                   sharedCarSetMismatch=0, sharedFieldShapeReview=0,
+                   sharedIdentityMismatch=0, sharedIdentityUnproven=0,
+                   sharedCompleteShapeAndIdentityMatch=0)
+    for key in shared:
+        left, right = a[key], b[key]
+        if left.keys() != right.keys():
+            buckets['sharedCarSetMismatch'] += 1
+        elif len(left) not in (7,9) or set(left) != set(range(1,len(left)+1)):
+            buckets['sharedFieldShapeReview'] += 1
+        elif any(all(left[c]) and all(right[c]) and left[c] != right[c] for c in left):
+            buckets['sharedIdentityMismatch'] += 1
+        elif any(not all(left[c]) or not all(right[c]) for c in left):
+            buckets['sharedIdentityUnproven'] += 1
+        else:
+            buckets['sharedCompleteShapeAndIdentityMatch'] += 1
+    union = a.keys() | b.keys()
+    if sum(buckets.values()) != len(union):
+        raise ValueError('Daily collection observation partition mismatch')
+    return dict(observedMeetings=len({k[:2] for k in union}),
+                entryMeetings=len({k[:2] for k in a}),
+                resultMeetings=len({k[:2] for k in b}),
+                entryRaces=len(a), resultRaces=len(b), sharedRaces=len(shared),
+                observedRaces=len(union), entryRows=len(entries), resultRows=len(results),
+                buckets=buckets, expectedRaces=None, cancelledRaces=None,
+                collectionComplete=None, formalPass=False, writes=0,
+                legacyReadRequired=False, publication=False)
+
+
+def test_daily_collection_observation():
+    def records(race, cars, name='合成', region='静岡', term='115'):
+        return {('2026-12-12',38,race,c):(name+str(c),region,term) for c in cars}
+    seven = range(1,8)
+    a = {**records(1,seven), **records(2,seven), **records(4,seven),
+         **records(5,range(1,7)), **records(6,seven), **records(7,seven)}
+    b = {**records(1,seven), **records(3,seven), **records(4,range(1,7)),
+         **records(5,range(1,7)), **records(6,seven,'別人'),
+         **records(7,seven,region='')}
+    s = daily_collection_observation(a,b)
+    assert s['observedMeetings'] == 1 and s['observedRaces'] == 7
+    assert s['entryRaces'] == s['resultRaces'] == 6 and s['sharedRaces'] == 5
+    assert all(v == 1 for v in s['buckets'].values())
+    assert s['expectedRaces'] is s['cancelledRaces'] is s['collectionComplete'] is None
+    assert s['formalPass'] is False and s['writes'] == 0 and not s['publication']
+    assert '合成' not in json.dumps(s,ensure_ascii=False)
+    empty = daily_collection_observation({}, {})
+    assert empty['observedRaces'] == 0 and empty['collectionComplete'] is None
+    other_day = {('2026-12-13',38,1,c):v for (_,_,_,c),v in records(1,seven).items()}
+    assert daily_collection_observation(records(1,seven),other_day)['observedMeetings'] == 2
+    print('P0_INDEPENDENT_DAILY_COLLECTION_OBSERVATION_OK')
+
+
 def summarize_ki_ledgers(names, ranges):
     """Pure validation and counting; no network or output file writes."""
     if names not in (ki_ledger_names(True), ki_ledger_names(False)) or len(ranges) != len(names):
@@ -1031,8 +1098,12 @@ def summarize_ki_ledgers(names, ranges):
     entries, results = identities[names[0]], identities[names[1]]
     joined = sum(1 for k,v in results.items() if all(v) and entries.get(k)==v)
     print('KI_DAILY_QUALITY_PREVIEW',json.dumps(dict(lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results))),ensure_ascii=False))
+    observation = daily_collection_observation(entries,results)
+    print('KI_DAILY_COLLECTION_OBSERVATION',json.dumps(observation,ensure_ascii=False,sort_keys=True))
     print('KI_LEDGER_RAW_PREVIEW_ONLY; key-valid counts are provisional; no writes')
-    return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),identityJoin=dict(numerator=joined,denominator=len(results)))
+    return dict(ledgers=summaries,lineField=dict(numerator=line_count,denominator=len(entries)),
+                identityJoin=dict(numerator=joined,denominator=len(results)),
+                collectionObservation=observation)
 
 
 def validate_integrated_sources(old, candidate, ledger, formal, jra):
@@ -1296,6 +1367,7 @@ def integrated_source_self_test(root):
     test_legacy_result_mapping()
     test_legacy_migration_audit()
     test_legacy_cell_grid()
+    test_daily_collection_observation()
     # Scheduled legacy result pair: only observation timestamps may differ.
     old_index = dict(schema='ki-public-results-index-v1', source_snapshot_date='2026-12-12',
                      races=[{'key':'fixture'}], summary={'races':1})
@@ -1394,6 +1466,7 @@ def integrated_source_self_test(root):
     result = summarize_ki_ledgers(daily_names, ranges)
     assert set(result['ledgers']) == set(daily_names)
     assert result['identityJoin'] == {'numerator':1,'denominator':1}
+    assert result['collectionObservation']['buckets']['sharedFieldShapeReview'] == 1
     assert result['lineField'] == {'numerator':1,'denominator':1}
     for bad in (ranges[:1], ranges+[{'values':[HEADERS]}],
                 [ranges[0], {'values':[rh,rr,rr]}],
