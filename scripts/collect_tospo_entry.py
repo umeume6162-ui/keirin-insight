@@ -20,6 +20,13 @@ JST=ZoneInfo("Asia/Tokyo")
 START_RE = re.compile(r"^発走\s*[:：]\s*((?:[01]\d|2[0-3]):[0-5]\d)$")
 
 
+class RacecardValidationError(ValueError):
+    """Finite diagnostic category; never publish raw HTML or rider details."""
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
 class RacecardNotPreStart(ValueError):
     """The source did not prove capture before the scheduled start."""
 
@@ -32,10 +39,10 @@ def race_number(soup, date, track):
     heading = " ".join(norm(x.get_text(" ", strip=True)) for x in soup.select("title,h1"))
     yyyy, mm, dd = map(int, date.split("-"))
     if not re.search(rf"{yyyy}年\s*{mm}月\s*{dd}日", heading):
-        raise ValueError("Race date not proven by source title/heading")
+        raise RacecardValidationError("DATE_HEADING_UNPROVEN", "Race date not proven by source title/heading")
     match = re.search(rf"{re.escape(track)}(?:競輪)?[^\n]{{0,45}}?(?<!\d)(1[0-2]|[1-9])\s*R(?!\d)", heading)
     if not match:
-        raise ValueError("Race track/number not proven by source title/heading")
+        raise RacecardValidationError("TRACK_RACE_HEADING_UNPROVEN", "Race track/number not proven by source title/heading")
     return int(match.group(1))
 
 
@@ -51,7 +58,7 @@ def parse(html,date,track_code,track,race,url,now=None,*,before_start=False):
     from bs4 import BeautifulSoup
     soup=BeautifulSoup(html,"html.parser")
     if race_number(soup, date, track) != race:
-        raise ValueError("Requested race number absent from main document heading")
+        raise RacecardValidationError("RACE_NUMBER_MISMATCH", "Requested race number absent from main document heading")
     now=now or datetime.now(JST).strftime("%Y-%m-%d %H:%M JST")
     if before_start:
         starts_at = start_time(soup)
@@ -82,14 +89,14 @@ def parse(html,date,track_code,track,race,url,now=None,*,before_start=False):
             grade_text=norm(td[grade_col].get_text(" ",strip=True))
             grade=re.match(r"^(A[123]|S[12S]|L1)(?=\s|$)",grade_text)
             if not match or not grade:
-                raise ValueError("Missing named rider/prefecture/period/class in source row for car "+car)
+                raise RacecardValidationError("RIDER_FIELDS_UNPROVEN", "Missing named rider/prefecture/period/class in source row for car "+car)
             name=match.group(1).strip()
             pref=match.group(3).strip()
             period=match.group(4)
             if pref == "外国" and period in ("", "-", "—"):
                 period=""
             if len(name)<2 or not pref:
-                raise ValueError("Incomplete rider identity")
+                raise RacecardValidationError("RIDER_IDENTITY_INCOMPLETE", "Incomplete rider identity")
             rows.append({"date":date,"trackCode":str(track_code).zfill(2),"track":track,
                          "race":race,"className":grade.group(1),"number":int(car),
                          "name":name,"prefecture":pref,"period":period,
@@ -98,7 +105,7 @@ def parse(html,date,track_code,track,race,url,now=None,*,before_start=False):
         nums=[x["number"] for x in rows]
         if len(rows) in (7,9) and sorted(nums)==list(range(1,len(rows)+1)):
             return sorted(rows,key=lambda x:x["number"])
-    raise ValueError("No complete seven/nine-car entry table, no save")
+    raise RacecardValidationError("COMPLETE_TABLE_UNPROVEN", "No complete seven/nine-car entry table, no save")
 def fetch(url):
     import requests
     u=urlsplit(url)
@@ -151,6 +158,18 @@ def self_test():
         pass
     else:
         raise AssertionError("Domestic missing period accepted")
+    for page, code in ((html.replace("11月23日", "11月22日"), "DATE_HEADING_UNPROVEN"),
+                       (html.replace("西武園", "松戸"), "TRACK_RACE_HEADING_UNPROVEN"),
+                       (html.replace(" 1R", " 11R"), "RACE_NUMBER_MISMATCH"),
+                       (html.replace("京都 / ９３期", "京都 / —", 1), "RIDER_FIELDS_UNPROVEN"),
+                       (html.replace("<td>7</td>", "<td>6</td>"), "COMPLETE_TABLE_UNPROVEN")):
+        try:
+            parse(page, **kwargs)
+        except RacecardValidationError as exc:
+            assert exc.code == code, (exc.code, code)
+        else:
+            raise AssertionError("Invalid synthetic racecard accepted")
+    print("P0_RACECARD_FINITE_VALIDATION_DIAGNOSTICS_OK")
     print("SELF_TEST_OK: Tospo full-width, foreign marker and duplicate car validation")
 def main():
     p=argparse.ArgumentParser()
