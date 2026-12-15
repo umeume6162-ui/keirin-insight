@@ -618,7 +618,12 @@ def process(entries, results, start, end, limit=4, write=False,
 
 
 def parse_exact_retry_message(message, today):
-    """Validate one owner-main results retry selector; no network or writes."""
+    """Validate one owner-main results retry selector; no network or writes.
+
+    The standalone selector is used by the existing path-filtered daily board
+    workflow. Selecting a key does not certify the source or permit bypassing
+    the live ledger, due-time, identity, V2 and post-save verification guards.
+    """
     match = re.fullmatch(
         r"\[collect-daily-results\]\n\nKeirin-Retry-Race: (20[0-9]{2}-[0-9]{2}-[0-9]{2})\|([0-9]{2})\|([1-9]|1[0-2])\n?",
         message)
