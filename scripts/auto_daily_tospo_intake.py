@@ -120,6 +120,8 @@ def run(day, index_html, loader=fetch, max_venues=MAX_VENUES, write=False):
                            "failurePhase": stage, "errorType": type(exc).__name__})
             if isinstance(exc, RacecardDiscoveryError):
                 record["reasonCode"] = exc.reason_code
+                if exc.candidate_diagnostics is not None:
+                    record["candidateDiagnostics"] = exc.candidate_diagnostics
                 if exc.race_failures:
                     record["raceFailures"] = exc.race_failures
                     record["incompleteRaces"] = len(exc.race_failures)
@@ -199,7 +201,15 @@ def self_test():
         assert hold["failurePhase"] == "COLLECT_SOURCE"
         assert hold["reasonCode"] == "NO_MATCHING_VENUE_DATE"
         assert "private details" not in json.dumps(hold)
-    failures = [{"race": 1, "reasonCode": "RACECARD_VALIDATION_ERROR"}]
+    diagnostic = {"candidateCount": 2, "DATE_HEADING_UNPROVEN": 1,
+                  "TRACK_RACE_HEADING_UNPROVEN": 1, "matchedCount": 0}
+    with patch.object(mod, "collect", side_effect=RacecardDiscoveryError(
+            "NO_MATCHING_VENUE_DATE", "private details", candidate_diagnostics=diagnostic)):
+        hold = run("2026-11-24", race_list, max_venues=1)["venues"][0]
+        assert hold["candidateDiagnostics"] == diagnostic
+        assert "private details" not in json.dumps(hold)
+    failures = [{"race": 1, "reasonCode": "RACECARD_VALIDATION_ERROR",
+                 "validationCode": "COMPLETE_TABLE_UNPROVEN"}]
     failure = RacecardDiscoveryError("RACECARD_VALIDATION_ERROR", "private details", race_failures=failures)
     with (patch.object(mod, "collect", side_effect=failure),
           patch.object(mod, "apply") as write_attempt):
