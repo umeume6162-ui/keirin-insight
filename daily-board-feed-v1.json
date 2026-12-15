@@ -22843,8 +22843,93 @@
           }
         }
       ],
-      "results": [],
-      "status": "entry_only",
+      "results": [
+        {
+          "number": 3,
+          "name": "古川 大輔",
+          "prefecture": "広島",
+          "period": "99",
+          "finish": "1",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 2,
+          "name": "森川 康輔",
+          "prefecture": "岐阜",
+          "period": "111",
+          "finish": "2",
+          "method": "差",
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 1,
+          "name": "国井 裕樹",
+          "prefecture": "神奈川",
+          "period": "113",
+          "finish": "3",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 4,
+          "name": "南 蓮",
+          "prefecture": "和歌山",
+          "period": "115",
+          "finish": "4",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 6,
+          "name": "奥山 雅士",
+          "prefecture": "静岡",
+          "period": "65",
+          "finish": "5",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 5,
+          "name": "林 洋二",
+          "prefecture": "岐阜",
+          "period": "82",
+          "finish": "6",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        },
+        {
+          "number": 7,
+          "name": "中井 修",
+          "prefecture": "滋賀",
+          "period": "75",
+          "finish": "7",
+          "method": null,
+          "exception": null,
+          "sourceUrl": "https://keirin.netkeiba.com/race/result/?race_id=202612142803",
+          "capturedAt": "2026-12-15 21:21 JST",
+          "dailyIntake": true
+        }
+      ],
+      "status": "results_recorded",
       "entrySource": "KI｜日次出走表",
       "resultSource": "KI｜日次結果",
       "trackCode": "28",
@@ -40710,6 +40795,6 @@
   "summary": {
     "races": 256,
     "entries": 1816,
-    "resultRows": 111
+    "resultRows": 118
   }
 }
