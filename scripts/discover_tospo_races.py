@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
-from collect_tospo_entry import RacecardNotPreStart, fetch, norm, parse, race_number
+from collect_tospo_entry import RacecardNotPreStart, RacecardValidationError, fetch, norm, parse, race_number
 
 LIST_URL = "https://keirin.tokyo-sports.co.jp/list/race"
 RACE_PATH = re.compile(r"^/list/race/[^/?#]+$")
@@ -37,10 +37,11 @@ VENUE_ALIASES = {"伊東":"伊東温泉"}
 
 
 class RacecardDiscoveryError(ValueError):
-    def __init__(self, reason_code, message, *, race_failures=None):
+    def __init__(self, reason_code, message, *, race_failures=None, candidate_diagnostics=None):
         super().__init__(message)
         self.reason_code = reason_code
         self.race_failures = race_failures or []
+        self.candidate_diagnostics = candidate_diagnostics
 
 
 def race_link(base, href):
@@ -61,18 +62,26 @@ def discover(list_html, track, loader, date):
     # The index may mix yesterday/today/tomorrow; select by the event date
     # shown on the racecard, never lexicographically by URL.
     matches = []
+    diagnostics = {"candidateCount": len(links), "DATE_HEADING_UNPROVEN": 0,
+                   "TRACK_RACE_HEADING_UNPROVEN": 0, "matchedCount": 0}
     for candidate in links:
         page = loader(candidate)
         soup = BeautifulSoup(page, "html.parser")
         try:
             seed_race = race_number(soup, date, track)
-        except ValueError:
+        except RacecardValidationError as exc:
+            if exc.code not in ("DATE_HEADING_UNPROVEN", "TRACK_RACE_HEADING_UNPROVEN"):
+                raise
+            diagnostics[exc.code] += 1
             continue
         matches.append((candidate, page, soup, seed_race))
+    diagnostics["matchedCount"] = len(matches)
     if not matches:
-        raise RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "No listed racecard proves the requested venue and date")
+        raise RacecardDiscoveryError("NO_MATCHING_VENUE_DATE", "No listed racecard proves the requested venue and date",
+                                     candidate_diagnostics=diagnostics)
     if len(matches) != 1:
-        raise RacecardDiscoveryError("AMBIGUOUS_VENUE_DATE", "Multiple listed 1R pages match the requested venue and date")
+        raise RacecardDiscoveryError("AMBIGUOUS_VENUE_DATE", "Multiple listed 1R pages match the requested venue and date",
+                                     candidate_diagnostics=diagnostics)
     first, page, nav, seed_race = matches[0]
     urls = {seed_race: first}
     for a in nav.select("a[href]"):
@@ -99,6 +108,9 @@ def collect(date, track, code, list_html, loader, *, before_start=False):
             entries.extend(parse(html, date, code, track, race, url, before_start=before_start))
         except RacecardNotPreStart:
             failed.append({"race": race, "reasonCode": "PRE_START_CAPTURE_UNPROVEN"})
+        except RacecardValidationError as exc:
+            failed.append({"race": race, "reasonCode": "RACECARD_VALIDATION_ERROR",
+                           "validationCode": exc.code})
         except (ValueError, RuntimeError, requests.exceptions.RequestException) as exc:
             # A failed page must not discard other fully validated races.
             # Keep only finite diagnostics; never output source HTML or raw URLs.
@@ -235,6 +247,26 @@ def self_test():
         1: "https://keirin.tokyo-sports.co.jp/list/race/first",
         12: "https://keirin.tokyo-sports.co.jp/list/race/last",
     }
+    double_index = ('<a href="/list/race/a">FⅡ 西武園 1R</a>'
+                    '<a href="/list/race/b">FⅡ 西武園 1R</a>')
+    pages = {"https://keirin.tokyo-sports.co.jp/list/race/a": "<h1>2026年11月22日 西武園 1R</h1>",
+             "https://keirin.tokyo-sports.co.jp/list/race/b": "<h1>2026年11月23日 松戸 1R</h1>"}
+    try:
+        discover(double_index, "西武園", pages.__getitem__, "2026-11-23")
+    except RacecardDiscoveryError as exc:
+        assert exc.reason_code == "NO_MATCHING_VENUE_DATE"
+        assert exc.candidate_diagnostics == {"candidateCount": 2, "DATE_HEADING_UNPROVEN": 1,
+                                             "TRACK_RACE_HEADING_UNPROVEN": 1, "matchedCount": 0}
+    else:
+        raise AssertionError("Unproven venue/date accepted")
+    with patch(__name__ + ".discover", return_value=({1: url_1, 2: url_2}, {})):
+        def read_invalid(url):
+            return header + (table if url == url_1 else table.replace("<td>7</td>", "<td>6</td>"))
+        payload, missing = collect("2026-11-23", "西武園", "26", index, read_invalid)
+    assert len(payload["entries"]) == 7
+    assert missing == [{"race": 2, "reasonCode": "RACECARD_VALIDATION_ERROR",
+                        "validationCode": "RACE_NUMBER_MISMATCH"}]
+    print("P0_RACECARD_DISCOVERY_DIAGNOSTICS_OK")
     print("SELF_TEST_OK: venue index regex and bounded race navigation")
 
 
