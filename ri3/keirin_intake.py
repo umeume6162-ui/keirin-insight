@@ -168,14 +168,69 @@ def audit(rows):
         found[row[0]]=row
     return found
 
+def classify_policy(raw, content_type):
+    """Return safe diagnostics only; an unverified policy never permits a fetch."""
+    mime = content_type.partition(";")[0].strip().lower()
+    info = {"http_status":200,"media_type":mime if mime in ("text/plain","text/html","application/json") else "OTHER_OR_MISSING",
+            "byte_count":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+    try:
+        body = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return {**info,"status":"SOURCE_POLICY_INVALID_ENCODING"}
+    if mime != "text/plain" or re.search(r"<(?:!doctype|html|head|body)\\b",body,re.I):
+        return {**info,"status":"SOURCE_POLICY_NON_TEXT_OR_HTML"}
+    lines = [line.split("#",1)[0].strip() for line in body.splitlines()]
+    active = [line for line in lines if line]
+    if not active:
+        # RFC 9309 permits empty policies. Do not treat that as permission
+        # to collect or store this provider's data while its terms are unresolved.
+        return {**info,"status":"SOURCE_POLICY_EMPTY_TERMS_REVIEW"}
+    if not any(re.fullmatch(r"user-agent\\s*:\\s*(?:\\*|[A-Za-z_-]+)",line,re.I) for line in active):
+        return {**info,"status":"SOURCE_POLICY_NO_VALID_AGENT"}
+    return {**info,"status":"SOURCE_POLICY_GROUP_PRESENT"}
+
+def read_policy(session, targets, agent):
+    from urllib.robotparser import RobotFileParser
+    with session.get("https://"+HOST+"/robots.txt",allow_redirects=False,timeout=(10,20),stream=True) as response:
+        if response.status_code != 200:
+            print(canonical({"stage":"source_policy","http_status":response.status_code,
+                             "status":"SOURCE_POLICY_HTTP_STOP","race_requests":0}),flush=True)
+            raise RuntimeError("SOURCE_POLICY_HTTP_STOP")
+        raw=bytearray()
+        for chunk in response.iter_content(8192):
+            raw.extend(chunk)
+            if len(raw)>128000:
+                raise RuntimeError("SOURCE_POLICY_TOO_LARGE")
+        info=classify_policy(bytes(raw),response.headers.get("Content-Type",""))
+    if info["status"]=="SOURCE_POLICY_GROUP_PRESENT":
+        robots=RobotFileParser()
+        robots.parse(bytes(raw).decode("utf-8-sig").splitlines())
+        info["status"]="SOURCE_POLICY_RULES_ALLOW" if all(robots.can_fetch(agent,url) for url in targets) else "SOURCE_POLICY_DENIED"
+    print(canonical({"stage":"source_policy",**info,"race_requests":0}),flush=True)
+    return info["status"]
+
+def policy_check():
+    import requests
+    _,code,_,race,url=ACCEPTANCE
+    p=source_url(url,code,race)
+    agent="RACE-INSIGHT-RI3/1.0"
+    with requests.Session() as session:
+        session.headers["User-Agent"]=agent
+        status=read_policy(session,(p._replace(query="").geturl(),url),agent)
+    print(canonical({"status":status,"race_requests":0,"writes":0,"mode":"policy_only"}),flush=True)
+    if status!="SOURCE_POLICY_RULES_ALLOW":
+        raise RuntimeError(status)
+
 def fetch_pair(url,code,race):
     import requests
-    from urllib.robotparser import RobotFileParser
     p=source_url(url,code,race)
     entry=p._replace(query="").geturl()
     agent="RACE-INSIGHT-RI3/1.0"
     with requests.Session() as session:
         session.headers["User-Agent"]=agent
+        status=read_policy(session,(entry,url),agent)
+        if status!="SOURCE_POLICY_RULES_ALLOW":
+            raise RuntimeError(status)
         def get(target,limit):
             with session.get(target,allow_redirects=False,timeout=(10,20),stream=True) as response:
                 if response.status_code!=200:
@@ -186,13 +241,6 @@ def fetch_pair(url,code,race):
                     if len(data)>limit:
                         raise RuntimeError("SOURCE_TOO_LARGE")
                 return bytes(data).decode("utf-8-sig")
-        robots=RobotFileParser()
-        policy=get("https://"+HOST+"/robots.txt",128000)
-        if not re.search(r"(?im)^user-agent\s*:",policy):
-            raise RuntimeError("SOURCE_POLICY_UNVERIFIED")
-        robots.parse(policy.splitlines())
-        if not all(robots.can_fetch(agent,target) for target in (entry,url)):
-            raise RuntimeError("SOURCE_POLICY_DENIED")
         return get(entry,3000000),get(url,3000000)
 
 def cells(row):
@@ -332,13 +380,25 @@ def self_test():
         assert fake.calls==1
     else:
         raise AssertionError("unknown write accepted")
+    for raw,mime,status in (
+        (b"", "text/plain", "SOURCE_POLICY_EMPTY_TERMS_REVIEW"),
+        (b"# no rules", "text/plain", "SOURCE_POLICY_EMPTY_TERMS_REVIEW"),
+        (b"<html>denied</html>", "text/plain", "SOURCE_POLICY_NON_TEXT_OR_HTML"),
+        (b"User-agent: *", "text/html", "SOURCE_POLICY_NON_TEXT_OR_HTML"),
+        (b"access denied", "text/plain", "SOURCE_POLICY_NO_VALID_AGENT"),
+        (b"\\xff", "text/plain", "SOURCE_POLICY_INVALID_ENCODING"),
+        (b"User-agent: *\\nDisallow: /", "text/plain", "SOURCE_POLICY_GROUP_PRESENT"),
+    ):
+        assert classify_policy(raw,mime)["status"] == status
     print("RI3_KEIRIN_INDEPENDENT_SELF_TEST_OK")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["self-test","acceptance"])
+    p.add_argument("mode",choices=["self-test","acceptance","policy-check"])
     args=p.parse_args()
     if args.mode=="self-test":
         self_test()
+    elif args.mode=="policy-check":
+        policy_check()
     else:
         accept()
