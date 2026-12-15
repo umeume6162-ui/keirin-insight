@@ -90,3 +90,23 @@ jobs:
         run: |
           set -o pipefail
           python ri3/official_source_probe.py | tee -a "$GITHUB_STEP_SUMMARY"
+  tospo-source-check:
+    needs: test
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.event_name == 'push' &&
+      contains(github.event.head_commit.message, '[ri3-tospo-source-check]') &&
+      !contains(github.event.head_commit.message, '[ri3-keirin-accept]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests
+      - name: Tospo public listing qualification only
+        run: |
+          set -o pipefail
+          python ri3/official_source_probe.py --tospo | tee -a "$GITHUB_STEP_SUMMARY"
